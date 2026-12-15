@@ -5,6 +5,7 @@ import { useHistory } from "react-router-dom";
 // import Select from "react-select";
 import { toast } from "react-toastify";
 import exchangePhoto from "../../../assets/images/exchange.svg";
+import Icon from "../Icon";
 import { dateForm, getDropLocation, getPicLocation } from "../../../helpers.js";
 import {
   addBusName,
@@ -22,16 +23,8 @@ import {
   BookingPageReturnDate,
   BookingPageSearchBtn,
   Calendar,
-  Date,
   DateText,
-  ExchangePhoto,
   Form,
-  InnerForm,
-  JourneyDate,
-  Location,
-  ReturnDate,
-  SearchBtn,
-  SearchBtnArea,
   SearchLocation,
 } from "./SearchFrom.styles.js";
 
@@ -217,10 +210,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
       returnDate: searchInfo?.returnDate,
     };
 
-    let search = localStorage.getItem("searchInfo", JSON.stringify(searchData));
-    localStorage.setItem(
-      localStorage.setItem("searchInfo", JSON.stringify(...searchData, search))
-    );
+    localStorage.setItem("searchInfo", JSON.stringify(searchData));
 
     let updateLoc = [];
     for (var i = 0; i < location.length; i++) {
@@ -234,6 +224,23 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
       }
     }
     setPickLocation(updateLoc);
+  };
+
+  const [spun, setSpun] = useState(false);
+  const handleSwap = () => {
+    setSpun((v) => !v);
+    const all = (Array.isArray(location) ? location : []).map((item) => ({
+      value: item?.name,
+      label: item?.name,
+      id: item?.id,
+    }));
+    setPickLocation(all);
+    setDropLocation(all);
+    setValues((v) => ({
+      ...v,
+      pick_location: v.drop_location,
+      drop_location: v.pick_location,
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -336,36 +343,22 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
   return (
     <>
-      <Form onSubmit={handleSubmit}>
+      <Form onSubmit={handleSubmit} style={!isHome ? { padding: 0 } : undefined}>
         {!isHome ? (
-          // for home page
-          <>
-            <ExchangePhoto
-              headercolor={webSettingData?.buttoncolor}
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-6 w-6"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"
-              />
-            </ExchangePhoto>
-            <InnerForm>
-              <Location>
+          // for home page — 2026 layout
+          <div className="m-search" id="search">
+            <div className="m-search__grid">
+              <div className="m-field">
+                <span className="m-field__label">
+                  <Icon name="pin" /> {languageData?.search_form_from_input?.[webSettingData?.language] || "From"}
+                </span>
                 <SearchLocation
+                  classNamePrefix="rs"
                   styles={cursorStyles}
-                  placeholder={
-                    languageData?.search_form_from_input[
-                      webSettingData?.language
-                    ]
-                  }
+                  placeholder="Leaving from"
+                  aria-label="Leaving from"
                   options={pickLocation}
-                  value={pickLocation[getPicLocation(pickLocation, values)]}
+                  value={pickLocation[getPicLocation(pickLocation, values)] || null}
                   onChange={handleBoardingChange}
                   ref={locationRef}
                   components={{
@@ -373,75 +366,67 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                     IndicatorSeparator: () => null,
                   }}
                 />
+              </div>
+              <div className="m-field m-field--to">
+                <button
+                  type="button"
+                  className={`m-search__swap ${spun ? "is-spun" : ""}`}
+                  onClick={handleSwap}
+                  aria-label="Swap from and to"
+                  data-haptic="selection"
+                >
+                  <Icon name="swap" />
+                </button>
+                <span className="m-field__label">
+                  <Icon name="flag" /> {languageData?.search_form_to_input?.[webSettingData?.language] || "To"}
+                </span>
                 <SearchLocation
+                  classNamePrefix="rs"
                   styles={cursorStyles}
-                  placeholder={
-                    languageData?.search_form_to_input[webSettingData?.language]
-                  }
+                  placeholder="Going to"
+                  aria-label="Going to"
                   options={dropLocation}
-                  value={dropLocation[getDropLocation(dropLocation, values)]}
+                  value={dropLocation[getDropLocation(dropLocation, values)] || null}
                   onChange={handleDroppingChange}
                   components={{
                     DropdownIndicator: () => null,
                     IndicatorSeparator: () => null,
                   }}
                 />
-              </Location>
-
-              <Date>
-                <JourneyDate>
-                  <DateText>
-                    {
-                      languageData?.search_form_start_date[
-                        webSettingData?.language
-                      ]
-                    }
-                  </DateText>
-                  <Calendar
-                    onChange={startJourneyDateHandler}
-                    value={journeyStartDate}
-                    clearIcon={null}
-                    dateFormat="MM/dd/yyyy"
-                    minDate={moment().toDate()}
-                  />
-                </JourneyDate>
-                <ReturnDate>
-                  <DateText>
-                    {
-                      languageData?.search_form_retrurn_date[
-                        webSettingData?.language
-                      ]
-                    }
-                  </DateText>
-                  <Calendar
-                    onChange={returnJourneyDateHandler}
-                    valueDefault={journeyStartDate}
-                    value={journeyReturnDate}
-                    clearIcon={null}
-                    dateFormat="MM/dd/yyyy"
-                    minDate={journeyStartDate}
-                    dayPlaceholder="dd"
-                    monthPlaceholder="mm"
-                    yearPlaceholder="yyyy"
-                  />
-                </ReturnDate>
-              </Date>
-              <SearchBtnArea>
-                {languageData?.search_form_button ? (
-                  <SearchBtn
-                    searchbtnbgcolor={webSettingData?.buttoncolor}
-                    searchbtnbghvcolor={webSettingData?.buttoncolorhover}
-                    btntextcolor={webSettingData?.buttontextcolor}
-                    type="submit"
-                  >
-                    {languageData?.search_form_button[webSettingData?.language]}
-                  </SearchBtn>
-                ) : (
-                  ""
-                )}
-              </SearchBtnArea>
-            </InnerForm>
-          </>
+              </div>
+              <div className="m-field">
+                <span className="m-field__label">
+                  <Icon name="calendar" /> {languageData?.search_form_start_date?.[webSettingData?.language] || "Depart"}
+                </span>
+                <Calendar
+                  onChange={startJourneyDateHandler}
+                  value={journeyStartDate}
+                  clearIcon={null}
+                  dateFormat="MM/dd/yyyy"
+                  minDate={moment().toDate()}
+                />
+              </div>
+              <div className="m-field">
+                <span className="m-field__label">
+                  <Icon name="calendar" /> {languageData?.search_form_retrurn_date?.[webSettingData?.language] || "Return"}
+                </span>
+                <Calendar
+                  onChange={returnJourneyDateHandler}
+                  value={journeyReturnDate}
+                  clearIcon={null}
+                  dateFormat="MM/dd/yyyy"
+                  minDate={journeyStartDate || moment().toDate()}
+                  dayPlaceholder="dd"
+                  monthPlaceholder="mm"
+                  yearPlaceholder="yyyy"
+                />
+              </div>
+              <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
+                <Icon name="search" />
+                {languageData?.search_form_button?.[webSettingData?.language] || "Search buses"}
+              </button>
+            </div>
+          </div>
         ) : (
           <div>
             {/* for booking page */}
@@ -449,6 +434,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
             <BookingPageInnerForm>
               <BookingPageLocation>
                 <SearchLocation
+                  classNamePrefix="rs"
                   styles={cursorStyles}
                   placeholder={
                     languageData?.search_form_from_input[
@@ -464,6 +450,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                   }}
                 />
                 <SearchLocation
+                  classNamePrefix="rs"
                   styles={cursorStyles}
                   placeholder={
                     languageData?.search_form_to_input[webSettingData?.language]

@@ -1,227 +1,136 @@
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { Link, useHistory, useLocation } from "react-router-dom";
 import Popup from "reactjs-popup";
 import "reactjs-popup/dist/index.css";
-import navigationBarPhoto from "../../../../assets/images/navBar.png";
 import Container from "../../../../bootstrap/Container/";
-import SinglePhoto from "../../SinglePhoto/";
 import TrackOrder from "../../TrackOrder";
-import {
-  HeaderBottomWrapper,
-  Logo,
-  LogoLink,
-  NavigationBar,
-  NavigationBarIcon,
-  NavigationUl,
-  NavigationWithOutRes,
-  NavigationWrapper,
-  NavLink,
-  SingleNavItem,
-  Wrapper,
-} from "./HeaderBottom.styles.js";
-import { useHistory, useLocation } from "react-router-dom";
-import styled from "styled-components";
-import Button from "../../../../bootstrap/Button/index.jsx";
+import Icon from "../../Icon";
 
 const HeaderBottom = ({ userProfileInfo, isLoading }) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
-  const [showNavItem, setShowNavItem] = useState(false);
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
+  const lang = webSettingData?.language;
+  const t = (key, fallback) => languageData?.[key]?.[lang] || fallback;
+
+  const [open, setOpen] = useState(false);
   const [token, setToken] = useState(null);
   const history = useHistory();
-  useEffect(() => {
-    const storedToken = localStorage.getItem("token");
-    setToken(storedToken);
-  }, []); // Empty dependency array means this effect runs once on component mount
+  const { pathname } = useLocation();
 
-  const navigation = () => {
-    history.push("/login");
+  useEffect(() => {
+    setToken(localStorage.getItem("token"));
+  }, []);
+
+  // close the mobile menu on navigation / Escape
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const links = [
+    { to: "/", label: t("navigation_home_button", "Home") },
+    { to: "/work", label: t("navigation_work_button", "How it works") },
+    { to: "/blog", label: t("navigation_blog_button", "Blog") },
+    { to: "/contact-us", label: t("footer_top_contact_button", "Contact") },
+  ];
+  const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const signedIn = token && userProfileInfo;
+  const initial = (userProfileInfo?.first_name || "?").trim().charAt(0).toUpperCase();
+
+  const trackTrigger = (
+    <button type="button" className="m-nav__link">
+      {t("navigation_track_button", "Track ticket")}
+    </button>
+  );
+
+  const bookNow = () => {
+    if (pathname === "/") {
+      document.getElementById("search")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    } else {
+      history.push("/#search");
+    }
   };
-  const HeroBtn = styled(Button)`
-    text-transform: capitalize;
-    ${(props) => ` 
- background: ${props.btnbgcolor};
-  color: ${props.btntextcolor};
-  border: none;
-  border-radius: 0px;
-  padding: 13px 28px;
-  margin:  auto;
-  font-size: 14px;
-  border-radius: 3px;
-  transition: 0.4s;
-  &&:hover {
-    background: ${props.btnhvcolor};
-  }
-`}
-  `;
 
   return (
-    <Wrapper bg={webSettingData?.headercolor}>
+    <header className="m-header">
       <Container>
-        <HeaderBottomWrapper>
-          <Logo>
-            <LogoLink href="/">
-              <SinglePhoto
-                img={webSettingData?.headerlogo}
-                alt="logo"
-                style={{ height: "70px" }}
-              />
-            </LogoLink>
-            <NavigationBar>
-              <NavigationBarIcon
-                src={navigationBarPhoto}
-                alt="navigationIcon"
-                onClick={() => setShowNavItem((prevState) => !prevState)}
-              />
-            </NavigationBar>
-          </Logo>
-          <NavigationWrapper>
-            <NavigationWithOutRes>
-              <SingleNavItem>
-                <NavLink to="/">
-                  {
-                    languageData?.navigation_home_button[
-                      webSettingData?.language
-                    ]
-                  }
-                </NavLink>
-              </SingleNavItem>
-              <SingleNavItem>
-                <NavLink to="/work">
-                  {
-                    languageData?.navigation_work_button[
-                      webSettingData?.language
-                    ]
-                  }
-                </NavLink>
-              </SingleNavItem>
-              <SingleNavItem>
-                <NavLink to="/blog">
-                  {
-                    languageData?.navigation_blog_button[
-                      webSettingData?.language
-                    ]
-                  }
-                </NavLink>
-              </SingleNavItem>
-
-              <SingleNavItem>
-                <Popup
-                  trigger={
-                    <NavLink to="#">
-                      {
-                        languageData?.navigation_track_button[
-                          webSettingData?.language
-                        ]
-                      }
-                    </NavLink>
-                  }
-                  position="bottom center"
-                >
-                  <TrackOrder />
-                </Popup>
-              </SingleNavItem>
-
-              {!isLoading && (
-                <>
-                  {token && userProfileInfo ? (
-                    <SingleNavItem>
-                      <NavLink to="/tickets">
-                        {userProfileInfo?.first_name}
-                      </NavLink>
-                    </SingleNavItem>
-                  ) : (
-                    <HeroBtn
-                      btnbgcolor={webSettingData?.buttoncolor}
-                      btnhvcolor={webSettingData?.buttoncolorhover}
-                      btntextcolor={webSettingData?.buttontextcolor}
-                      onClick={navigation}
-                    >
-                      {
-                        languageData?.navigation_login_button[
-                          webSettingData?.language
-                        ]
-                      }
-                    </HeroBtn>
-                  )}
-                </>
-              )}
-            </NavigationWithOutRes>
-
-            {showNavItem && (
-              <NavigationUl>
-                <SingleNavItem>
-                  <NavLink to="/">
-                    {" "}
-                    {
-                      languageData?.navigation_home_button[
-                        webSettingData?.language
-                      ]
-                    }
-                  </NavLink>
-                </SingleNavItem>
-                <SingleNavItem>
-                  <NavLink to="/work">
-                    {
-                      languageData?.navigation_work_button[
-                        webSettingData?.language
-                      ]
-                    }
-                  </NavLink>
-                </SingleNavItem>
-                <SingleNavItem>
-                  <NavLink to="/blog">
-                    {" "}
-                    {
-                      languageData?.navigation_blog_button[
-                        webSettingData?.language
-                      ]
-                    }
-                  </NavLink>
-                </SingleNavItem>
-
-                <SingleNavItem>
-                  <Popup
-                    trigger={
-                      <NavLink to="#">
-                        {" "}
-                        {
-                          languageData?.navigation_track_button[
-                            webSettingData?.language
-                          ]
-                        }{" "}
-                      </NavLink>
-                    }
-                    position="bottom center"
-                  >
-                    <TrackOrder />
-                  </Popup>
-                </SingleNavItem>
-
-                {token ? (
-                  <SingleNavItem>
-                    <NavLink to="/tickets">
-                      {userProfileInfo?.first_name}
-                    </NavLink>
-                  </SingleNavItem>
-                ) : (
-                  <SingleNavItem>
-                    <NavLink to="/login">
-                      {
-                        languageData?.navigation_login_button[
-                          webSettingData?.language
-                        ]
-                      }
-                    </NavLink>
-                  </SingleNavItem>
-                )}
-              </NavigationUl>
+        <div className="m-header__bar">
+          <Link to="/" className="m-header__logo" aria-label="Home">
+            {webSettingData?.headerlogo ? (
+              <img src={webSettingData.headerlogo} alt={webSettingData?.logotext || "logo"} />
+            ) : (
+              <b>{webSettingData?.logotext}</b>
             )}
-          </NavigationWrapper>
-        </HeaderBottomWrapper>
+          </Link>
+
+          <nav className="m-nav" aria-label="Primary">
+            {links.map((l) => (
+              <Link key={l.to} to={l.to} className={isActive(l.to) ? "is-active" : ""}>
+                {l.label}
+              </Link>
+            ))}
+            <Popup trigger={trackTrigger} position="bottom center" closeOnDocumentClick>
+              <TrackOrder />
+            </Popup>
+          </nav>
+
+          <div className="m-header__actions">
+            {!isLoading &&
+              (signedIn ? (
+                <Link to="/tickets" className="m-user m-hide-sm">
+                  <span className="m-avatar">{initial}</span>
+                  {userProfileInfo?.first_name}
+                </Link>
+              ) : (
+                <Link to="/login" className="m-btn m-btn--ghost m-hide-sm" style={{ padding: "9px 16px" }}>
+                  {t("navigation_login_button", "Log in")}
+                </Link>
+              ))}
+            <button type="button" className="m-btn" style={{ padding: "10px 16px" }} onClick={bookNow} data-haptic="medium">
+              Book a seat
+            </button>
+            <button
+              type="button"
+              className={`m-burger ${open ? "is-open" : ""}`}
+              aria-label="Toggle menu"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              data-haptic="selection"
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          </div>
+        </div>
       </Container>
-    </Wrapper>
+
+      <nav className={`m-mobile-nav ${open ? "is-open" : ""}`} aria-label="Mobile" aria-hidden={!open}>
+        <Container>
+          <div className="m-mobile-nav__inner">
+            {links.map((l) => (
+              <Link key={l.to} to={l.to} tabIndex={open ? 0 : -1}>
+                {l.label} <Icon name="arrow" style={{ width: 16, height: 16, color: "#94a3b8" }} />
+              </Link>
+            ))}
+            <Link to="/ticket-tracking" tabIndex={open ? 0 : -1}>
+              {t("navigation_track_button", "Track ticket")} <Icon name="ticket" style={{ width: 16, height: 16, color: "#94a3b8" }} />
+            </Link>
+            {signedIn ? (
+              <Link to="/tickets" tabIndex={open ? 0 : -1}>
+                {userProfileInfo?.first_name} <span className="m-avatar">{initial}</span>
+              </Link>
+            ) : (
+              <Link to="/login" tabIndex={open ? 0 : -1}>
+                {t("navigation_login_button", "Log in")} <Icon name="arrow" style={{ width: 16, height: 16, color: "#94a3b8" }} />
+              </Link>
+            )}
+          </div>
+        </Container>
+      </nav>
+    </header>
   );
 };
 

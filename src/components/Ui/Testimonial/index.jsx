@@ -1,193 +1,68 @@
 import React, { useEffect, useState } from "react";
-import { useSelector } from "react-redux";
-import "slick-carousel/slick/slick.css";
+import { Link } from "react-router-dom";
 import Container from "../../../bootstrap/Container/";
-import SectionHeader from "../SectionHeader/";
-import {
-  Card,
-  CardIcon,
-  CompanyStatus,
-  Descreption,
-  ImageWrapper,
-  Name,
-  Person,
-  PersonImg,
-  ReadMoreBtn,
-  StyledSlider,
-  TestimonialCard,
-} from "./Testimonial.styles.js";
 import { userImageFallback } from "../../../utils/fallbackImgHandlers.js";
-import { Oval } from "react-loader-spinner";
-import styled from "styled-components";
+import { excerpt } from "../../../utils/text";
+import Icon from "../Icon";
 
 const Testimonial = () => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
-  const [header, setHeader] = useState([]);
-  const [testimonialData, setTestimonialData] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const getTestimonialHeader = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_DOMAIN}/testiimonial`
-    );
-    const result = await response.json();
-    if (result.status == "success") {
-      setLoading(false);
-      setHeader(result.data[0]);
-    }
-  };
-
-  const getTestimonialContent = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_DOMAIN}/comments`
-    );
-    const result = await response.json();
-    if (result.status == "success") {
-      setLoading(false);
-      setTestimonialData(result?.data);
-    }
-  };
+  const [header, setHeader] = useState({});
+  const [items, setItems] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    try {
-      getTestimonialHeader();
-      getTestimonialContent();
-      return () => {
-        setHeader({});
-        setTestimonialData({});
-      };
-    } catch (error) {
-      console.log("Testimonial error", error);
-    }
+    let alive = true;
+    Promise.all([
+      fetch(`${process.env.REACT_APP_API_DOMAIN}/testiimonial`).then((r) => r.json()).catch(() => null),
+      fetch(`${process.env.REACT_APP_API_DOMAIN}/comments`).then((r) => r.json()).catch(() => null),
+    ]).then(([h, c]) => {
+      if (!alive) return;
+      setHeader(h?.data?.[0] || {});
+      setItems(Array.isArray(c?.data) ? c.data : []);
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  const settings = {
-    dots: true,
-    arrows: false,
-    infinite: true,
-    // autoplay: true,
-    speed: 500,
-    slidesToShow: 3,
-    slidesToScroll: 3,
-
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 3,
-          slidesToScroll: 1,
-          infinite: true,
-          dots: false,
-        },
-      },
-      {
-        breakpoint: 768,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-          initialSlide: 2,
-        },
-      },
-      {
-        breakpoint: 576,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 480,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-    ],
-  };
-
-  const HeaderWrapper = styled.div`
-    padding-top: 50px;
-    width: 50%;
-    margin: 0 auto;
-    @media (max-width: 768px) {
-      width: 90%;
-    }
-  `;
+  // no reviews yet → hide the section instead of an empty carousel
+  if (!loaded || !items.length) return null;
 
   return (
-    <Container>
-      {loading ? (
-        <div
-          style={{
-            width: "100%",
-            height: "500px",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Oval
-            visible={true}
-            height="50"
-            width="50"
-            color="#4fa94d"
-            ariaLabel="oval-loading"
-            wrapperStyle={{}}
-            wrapperClass=""
-          />
+    <section className="m-section m-section--line" id="reviews">
+      <Container>
+        <div className="m-section-head m-section-head__row" data-reveal>
+          <div style={{ maxWidth: 640 }}>
+            <p className="m-kicker">Reviews</p>
+            <h2 className="m-h2" style={{ marginTop: 10 }}>{header.title || "Travellers love the ride"}</h2>
+            {header.sub_title && <p className="m-lead" style={{ marginTop: 14 }}>{header.sub_title}</p>}
+          </div>
+          <Link to="/all-review" className="m-link">
+            All reviews <Icon name="arrow" />
+          </Link>
         </div>
-      ) : (
-        <>
-          <HeaderWrapper>
-            <SectionHeader header={header.title} subHeader={header.sub_title} />
-          </HeaderWrapper>
-          <StyledSlider {...settings} bodercolor={webSettingData?.buttoncolor}>
-            {testimonialData?.map((item) => (
-              <Card key={item.id}>
-                <TestimonialCard>
-                  <CardIcon
-                    xmlns="http://www.w3.org/2000/svg"
-                    enable-background="new 0 0 512 512"
-                    viewBox="0 0 512 512"
-                    style={{ fill: webSettingData?.buttoncolor }}
-                  >
-                    <path d="M334.125 256h78.125v62.5c0 34.473-28.027 62.5-62.5 62.5h-7.812c-12.988 0-23.438 10.449-23.438 23.438v46.875c0 12.988 10.449 23.438 23.438 23.438h7.812c86.328 0 156.25-69.922 156.25-156.25V84.125c0-25.879-20.996-46.875-46.875-46.875h-125c-25.879 0-46.875 20.996-46.875 46.875v125C287.25 235.004 308.246 256 334.125 256zM52.875 256H131v62.5c0 34.473-28.027 62.5-62.5 62.5h-7.812c-12.988 0-23.438 10.449-23.438 23.438v46.875c0 12.988 10.449 23.438 23.438 23.438H68.5c86.328 0 156.25-69.922 156.25-156.25V84.125c0-25.879-20.996-46.875-46.875-46.875h-125C26.996 37.25 6 58.246 6 84.125v125C6 235.004 26.996 256 52.875 256z" />
-                  </CardIcon>
 
-                  <Descreption str={item?.description} number="150" />
-                  <Person>
-                    <ImageWrapper>
-                      <PersonImg
-                        src={item?.image}
-                        onError={userImageFallback}
-                        alt="persons img"
-                      />
-                    </ImageWrapper>
-                    <div>
-                      <Name>{item?.person_name}</Name>
-                      <CompanyStatus>{item?.person_detail}</CompanyStatus>
-                    </div>
-
-                    <ReadMoreBtn
-                      to={`/single-testimonial/${item?.id}`}
-                      btnbgcolor={webSettingData?.buttoncolor}
-                      btnbghvcolor={webSettingData?.buttoncolorhover}
-                      btntextcolor={webSettingData?.buttontextcolor}
-                    >
-                      {languageData?.read_more
-                        ? languageData?.read_more[webSettingData?.language]
-                        : "read_more"}{" "}
-                    </ReadMoreBtn>
-                  </Person>
-                </TestimonialCard>
-              </Card>
-            ))}
-          </StyledSlider>
-        </>
-      )}
-    </Container>
+        <div className="m-quotes">
+          {items.slice(0, 3).map((item, i) => (
+            <figure key={item.id} className="m-quote" data-reveal style={{ "--i": i }}>
+              <div className="m-quote__mark" aria-hidden="true">“</div>
+              <blockquote>{excerpt(item.description, 220)}</blockquote>
+              <figcaption>
+                <img src={item.image} onError={userImageFallback} alt="" loading="lazy" />
+                <div>
+                  <b>{item.person_name}</b>
+                  <span>{item.person_detail}</span>
+                </div>
+              </figcaption>
+              <Link to={`/single-testimonial/${item.id}`} className="m-link" style={{ marginTop: 16, fontSize: 14 }}>
+                Read story <Icon name="arrow" />
+              </Link>
+            </figure>
+          ))}
+        </div>
+      </Container>
+    </section>
   );
 };
 

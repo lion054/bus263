@@ -15,6 +15,7 @@ export const CardWrapper = styled.div`
   display: grid;
   grid-template-columns: 32% 32% 32%;
   column-gap: 2%;
+  row-gap: 24px;
   @media (max-width: 768px) {
     display: grid;
     grid-template-columns: 48% 48%;
@@ -31,9 +32,7 @@ export const CardWrapper = styled.div`
   }
 `;
 
-export const SingleCard = styled(Card)`
-  border-radius: 10px 10px 0px 0px;
-`;
+export const SingleCard = styled(Card)``;
 export const SpinnerWrapper = styled.div`
   display: flex;
   align-items: center;

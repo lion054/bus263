@@ -5,6 +5,7 @@ import { BrowserRouter as Router } from 'react-router-dom';
 import App from './App';
 import './bootstrap/global.styles.css';
 import './index.css';
+import './theme/modern.css';
 import { store } from './redux/store';
 import reportWebVitals from './reportWebVitals';
 

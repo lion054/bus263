@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router";
 import { Route, Switch } from "react-router-dom";
-import { ToastContainer } from "react-toastify";
+import { ToastContainer, toast } from "react-toastify";
+import { haptic, initHaptics } from "./lib/haptics";
+import { initMotion } from "./lib/motion";
 import "react-toastify/dist/ReactToastify.css";
 import Spinner from "./bootstrap/Spinner";
 import PrivateRoute from "./components/Ui/PrivateRoute";
@@ -96,19 +98,30 @@ function App() {
     // dispatch(language(languageInfo));
   }, []);
 
+  // 2026 design layer: motion + haptics once, brand colours from admin web settings
   useEffect(() => {
-    if (webSettingData?.fontfamely === undefined) {
-      return;
-    } else {
-      document.querySelector(
-        'link[rel="stylesheet"]'
-      ).href = `https://fonts.googleapis.com/css?family=${webSettingData?.fontfamely}`;
+    initMotion();
+    initHaptics();
+    // react-toastify v8: wrap the typed helpers so every toast in the app gets a matching haptic
+    if (!toast.__haptic) {
+      ["success", "error", "warning"].forEach((kind) => {
+        const original = toast[kind];
+        toast[kind] = (...args) => {
+          haptic(kind);
+          return original(...args);
+        };
+      });
+      toast.__haptic = true;
     }
+  }, []);
 
-    document.querySelector("body").style.fontFamily =
-      webSettingData?.fontfamely;
-
-    document.querySelector('link[rel="icon"]').href = webSettingData?.favicon;
+  useEffect(() => {
+    if (!webSettingData) return;
+    const root = document.documentElement.style;
+    if (webSettingData.buttoncolor) root.setProperty("--accent", webSettingData.buttoncolor);
+    if (webSettingData.buttoncolorhover) root.setProperty("--accent-hover", webSettingData.buttoncolorhover);
+    if (webSettingData.buttontextcolor) root.setProperty("--accent-ink", webSettingData.buttontextcolor);
+    if (webSettingData.favicon) document.querySelector('link[rel="icon"]').href = webSettingData.favicon;
   }, [webSettingData]);
 
   useEffect(() => {
@@ -124,7 +137,7 @@ function App() {
 
   return (
     <>
-      <ToastContainer />
+      <ToastContainer position="top-center" autoClose={3500} newestOnTop />
       {webSettingData?.chat_tawk && (
         <TawkMessengerReactUmd
           propertyId={webSettingData?.property_id}

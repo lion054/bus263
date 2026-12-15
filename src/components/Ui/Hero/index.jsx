@@ -9,7 +9,6 @@ import {
   HeroTextWrapper,
   HeroWrapper,
 } from "./Hero.styles.js";
-import { Oval } from "react-loader-spinner";
 
 const Hero = ({ img, header, subHeader, btnText, locationRef, ...styles }) => {
   const { webSettingData, languageData } = useSelector(
@@ -51,21 +50,13 @@ const Hero = ({ img, header, subHeader, btnText, locationRef, ...styles }) => {
           <div
             style={{
               width: "100%",
-              height: "500px",
+              height: "100%",
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
             }}
           >
-            <Oval
-              visible={true}
-              height="50"
-              width="50"
-              color="#4fa94d"
-              ariaLabel="oval-loading"
-              wrapperStyle={{}}
-              wrapperClass=""
-            />
+            <span />
           </div>
         ) : (
           <HeroTextWrapper>

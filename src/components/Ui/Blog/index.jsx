@@ -1,120 +1,54 @@
 import React, { useEffect, useState } from "react";
-import "slick-carousel/slick/slick.css";
-import nextIcon from "../../../assets/images/next.svg";
+import { Link } from "react-router-dom";
 import Container from "../../../bootstrap/Container/";
-import { NextArrow, PrevArrow } from "../Arrow/index.js";
 import Card from "../Card/index.jsx";
-import SectionHeader from "../SectionHeader/";
-import { InnerBlogCard, StyledSlider, Wrapper } from "./Blog.styles.js";
-import styled from "styled-components";
+import Icon from "../Icon";
 
 const Blog = () => {
-  const [header, setHeader] = useState([]);
-  const [blogData, setBlogData] = useState([]);
-
-  const getBlogHeader = async () => {
-    const response = await fetch(`${process.env.REACT_APP_API_DOMAIN}/cms`);
-    const result = await response.json();
-    setHeader(result?.data[0]);
-  };
-
-  const getBlogContent = async () => {
-    const response = await fetch(`${process.env.REACT_APP_API_DOMAIN}/blogs`);
-    const result = await response.json();
-    setBlogData(result?.data);
-  };
+  const [header, setHeader] = useState({});
+  const [posts, setPosts] = useState([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    try {
-      getBlogHeader();
-      getBlogContent();
-      return () => {
-        setHeader({});
-        setBlogData({});
-      };
-    } catch (error) {
-      console.log("blog error", error);
-    }
+    let alive = true;
+    Promise.all([
+      fetch(`${process.env.REACT_APP_API_DOMAIN}/cms`).then((r) => r.json()).catch(() => null),
+      fetch(`${process.env.REACT_APP_API_DOMAIN}/blogs`).then((r) => r.json()).catch(() => null),
+    ]).then(([h, b]) => {
+      if (!alive) return;
+      setHeader(h?.data?.[0] || {});
+      setPosts(Array.isArray(b?.data) ? b.data : []);
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
-  var settings = {
-    dots: false,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 3,
-    slidesToScroll: 1,
-    initialSlide: 0,
-    arrow: true,
-    nextArrow: <NextArrow img={nextIcon} alt="Arrow icon" />,
-    prevArrow: <PrevArrow img={nextIcon} alt="Arrow icon" />,
-
-    responsive: [
-      {
-        breakpoint: 1024,
-        settings: {
-          slidesToShow: 3,
-          slidesToScroll: 1,
-          infinite: true,
-          dots: false,
-        },
-      },
-      {
-        breakpoint: 768,
-        settings: {
-          slidesToShow: 2,
-          slidesToScroll: 1,
-          initialSlide: 2,
-        },
-      },
-      {
-        breakpoint: 576,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-      {
-        breakpoint: 480,
-        settings: {
-          slidesToShow: 1,
-          slidesToScroll: 1,
-        },
-      },
-    ],
-  };
-
-  const HeaderWrapper = styled.div`
-    padding-top: 50px;
-    width: 50%;
-    margin: 0 auto;
-    @media (max-width: 768px) {
-      width: 90%;
-    }
-  `;
+  if (!loaded || !posts.length) return null;
 
   return (
-    <Container>
-      <Wrapper id="blog">
-        <HeaderWrapper>
-          <SectionHeader header={header.title} subHeader={header.sub_title} />
-        </HeaderWrapper>
-        <StyledSlider {...settings}>
-          {blogData?.map((item) => (
-            <div key={item.id}>
-              <InnerBlogCard>
-                <Card
-                  item={item}
-                  headerLength="40"
-                  descriptaionLength="100"
-                  url={`/blog/details/${item?.id}`}
-                  id={item?.id}
-                />
-              </InnerBlogCard>
+    <section className="m-section m-section--tint" id="blog">
+      <Container>
+        <div className="m-section-head m-section-head__row" data-reveal>
+          <div style={{ maxWidth: 640 }}>
+            <p className="m-kicker">Travel notes</p>
+            <h2 className="m-h2" style={{ marginTop: 10 }}>{header.title || "From the blog"}</h2>
+            {header.sub_title && <p className="m-lead" style={{ marginTop: 14 }}>{header.sub_title}</p>}
+          </div>
+          <Link to="/blog" className="m-link">
+            All articles <Icon name="arrow" />
+          </Link>
+        </div>
+        <div className="m-cards">
+          {posts.slice(0, 3).map((item, i) => (
+            <div key={item.id} data-reveal style={{ "--i": i }}>
+              <Card item={item} headerLength="60" descriptaionLength="110" url={`/blog/details/${item.id}`} />
             </div>
           ))}
-        </StyledSlider>
-      </Wrapper>
-    </Container>
+        </div>
+      </Container>
+    </section>
   );
 };
 

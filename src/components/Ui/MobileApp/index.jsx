@@ -2,104 +2,58 @@ import React, { useEffect, useState } from "react";
 import android from "../../../assets/images/android.png";
 import apple from "../../../assets/images/ios-1.png";
 import Container from "../../../bootstrap/Container/";
-import {
-  AppDesc,
-  Details,
-  Header,
-  LeftSide,
-  MobileWrapper,
-  Photo,
-  RightSide,
-  SocialMedia,
-  SocialMediaImage,
-  Wrapper,
-} from "./MobileApp.styles.js";
-import { Oval } from "react-loader-spinner";
 
 const MobileApp = () => {
-  const [appData, setAppData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [app, setApp] = useState(null);
 
   useEffect(() => {
+    let alive = true;
     fetch(`${process.env.REACT_APP_API_DOMAIN}/app`)
       .then((res) => res.json())
-      .then((result) => {
-        if (result.status === "success") {
-          setAppData(result?.data[0]);
-          setLoading(false);
-        }
-      });
+      .then((result) => alive && result.status === "success" && setApp(result?.data[0]))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
-  console.log(appData);
+
+  if (!app) return null;
+  const ios = app.button_one_status != 0 && app.button_one_link; // eslint-disable-line eqeqeq
+  const droid = app.button_two_status != 0 && app.button_two_link; // eslint-disable-line eqeqeq
 
   return (
-    <Wrapper>
-      {loading ? (
-        <div
-          style={{
-            width: "100%",
-            height: "500px",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Oval
-            visible={true}
-            height="50"
-            width="50"
-            color="#4fa94d"
-            ariaLabel="oval-loading"
-            wrapperStyle={{}}
-            wrapperClass=""
-          />
+    <section className="m-section" id="app">
+      <Container>
+        <div className="m-band" data-reveal="zoom">
+          <div className="m-band__grid">
+            <div>
+              <p className="m-kicker" style={{ color: "#fff", opacity: 0.8 }}>Mobile app</p>
+              <h2 className="m-h2" style={{ marginTop: 10 }}>{app.title}</h2>
+              <div className="m-lead" style={{ marginTop: 16 }} dangerouslySetInnerHTML={{ __html: app.sub_title }} />
+              {(ios || droid) && (
+                <div className="m-stores">
+                  {ios && (
+                    <a className="m-store" href={app.button_one_link} target="_blank" rel="noreferrer" aria-label="Download on the App Store">
+                      <img src={apple} alt="App Store" />
+                    </a>
+                  )}
+                  {droid && (
+                    <a className="m-store" href={app.button_two_link} target="_blank" rel="noreferrer" aria-label="Get it on Google Play">
+                      <img src={android} alt="Google Play" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+            {app.image && (
+              <div className="m-band__media">
+                <img src={app.image} alt="" loading="lazy" />
+              </div>
+            )}
+          </div>
         </div>
-      ) : (
-        <Container>
-          <MobileWrapper>
-            <LeftSide>
-              <Photo img={appData?.image} alt="Mobile App" />
-            </LeftSide>
-            <RightSide>
-              <Header>{appData?.title}</Header>
-              <AppDesc
-                dangerouslySetInnerHTML={{ __html: appData?.sub_title }}
-              ></AppDesc>
-
-              {/* <Details>{appData?.sub_title}</Details> */}
-              <SocialMedia>
-                {appData?.button_one_status == 0 ? (
-                  <></>
-                ) : (
-                  <>
-                    <a
-                      href={appData?.button_one_link}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <SocialMediaImage img={apple} alt="apple" />
-                    </a>
-                  </>
-                )}
-                {appData?.button_two_status == 0 ? (
-                  <></>
-                ) : (
-                  <>
-                    <a
-                      href={appData?.button_two_link}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      <SocialMediaImage img={android} alt="android" />
-                    </a>
-                  </>
-                )}
-              </SocialMedia>
-            </RightSide>
-          </MobileWrapper>
-        </Container>
-      )}
-    </Wrapper>
+      </Container>
+    </section>
   );
 };
 

@@ -1,65 +1,34 @@
 import { useSelector } from "react-redux";
-import Truncate from "../../../bootstrap/Truncate/index.jsx";
-import {
-  CardWrapper,
-  ReadMoreBtn,
-  RelatedCalendar,
-  RelatedCalenderImg,
-  RelatedDate,
-  SingleImg,
-  TextWrapper,
-  Title,
-} from "./Card.styles.js";
+import { Link } from "react-router-dom";
 import { addServiceImageFallback } from "../../../utils/fallbackImgHandlers.js";
+import { excerpt } from "../../../utils/text";
+import Icon from "../Icon";
+import { CardWrapper } from "./Card.styles.js";
 
-const Card = ({
-  item,
-  icon,
-  headerLength,
-  url,
-  descriptaionLength,
-  ...styles
-}) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
-
-  // const [languageData, setLanguageData] = useState();
-
-  // useEffect(() => {
-  //   fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/localize/strings`)
-  //     .then((res) => res.json())
-  //     .then((data) => setLanguageData(data.data));
-  // }, []);
+const Card = ({ item, icon, headerLength = 60, url, descriptaionLength = 110, className, style, id }) => {
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
+  const readMore =
+    item?.button_text || languageData?.card_read_more_btn?.[webSettingData?.language] || "Read more";
 
   return (
-    <CardWrapper {...styles}>
-      <SingleImg
-        src={item?.image}
-        onError={addServiceImageFallback}
-        alt="workAreasPhoto"
-        {...styles}
-      />
-      <TextWrapper>
+    <CardWrapper className={className} style={style} id={id}>
+      <Link to={url} className="mc-media" tabIndex={-1} aria-hidden="true">
+        <img src={item?.image} onError={addServiceImageFallback} alt="" loading="lazy" />
+      </Link>
+      <div className="mc-body">
         {icon && (
-          <RelatedCalendar>
-            <RelatedCalenderImg src={icon} alt="calendarIcon" />
-            <RelatedDate>{item?.created_at}</RelatedDate>
-          </RelatedCalendar>
+          <p className="mc-date">
+            <Icon name="calendar" /> {item?.created_at}
+          </p>
         )}
-        <Title header={item?.title} headerLength={headerLength} />
-        <Truncate str={item?.description} number={descriptaionLength} />
-        <ReadMoreBtn
-          to={`${url}`}
-          btnbgcolor={webSettingData?.buttoncolor}
-          btnbghvcolor={webSettingData?.buttoncolorhover}
-          btntextcolor={webSettingData?.buttontextcolor}
-        >
-          {item?.button_text
-            ? item?.button_text
-            : languageData?.card_read_more_btn[webSettingData?.language]}
-        </ReadMoreBtn>
-      </TextWrapper>
+        <h3 className="mc-title">
+          <Link to={url}>{excerpt(item?.title, Number(headerLength) || 60)}</Link>
+        </h3>
+        <p className="mc-text">{excerpt(item?.description, Number(descriptaionLength) || 110)}</p>
+        <Link to={url} className="m-link mc-more">
+          {readMore} <Icon name="arrow" />
+        </Link>
+      </div>
     </CardWrapper>
   );
 };

@@ -30,11 +30,7 @@ export const BlogWrapper = styled.div`
 export const InnerBlogCard = styled.div`
   margin: 10px;
 `;
-export const SingleCard = styled(Card)`
-  img {
-    border-radius: 10px 10px 0px 0px;
-  }
-`;
+export const SingleCard = styled(Card)``;
 export const PaginationWrapper = styled.div`
   .paginationBttn {
     list-style: none;

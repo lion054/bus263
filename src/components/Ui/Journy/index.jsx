@@ -1,30 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router";
 import { toast } from "react-toastify";
-import "slick-carousel/slick/slick.css";
 import Container from "../../../bootstrap/Container";
 import { dateForm } from "../../../helpers";
-import { tripSettings } from "../../../lib/settings";
 import {
   addBusName,
   SearchInfoStore,
 } from "../../../redux/action/busAction.js";
-import SectionHeader from "../SectionHeader/";
-import {
-  BookingBtn,
-  Image,
-  InnerJournyCard,
-  Location,
-  PhotoAndLocation,
-  Price,
-  SliderWrapper,
-  StyledSlider,
-  Text,
-  Trip,
-} from "./Journy.styles.js";
-import { Oval } from "react-loader-spinner";
-import styled from "styled-components";
+import Icon from "../Icon";
 
 const Journy = () => {
   const { webSettingData, languageData } = useSelector(
@@ -75,6 +59,8 @@ const Journy = () => {
       }
     } catch (error) {
       console.error("Trips error", error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -112,16 +98,18 @@ const Journy = () => {
     return `${pickLocaiton?.name} - ${dropLocaiton?.name}`;
   };
 
+  const [busyId, setBusyId] = useState(null);
+  const rail = useRef(null);
+  const scrollRail = (dir) => {
+    const el = rail.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  };
+
   const handleBooking = async (item) => {
-    //  scroll disable
-    var x = window.scrollX;
-    var y = window.scrollY;
-    window.onscroll = function () {
-      window.scrollTo(x, y);
-    };
+    if (busyId) return;
+    setBusyId(item.id);
 
     const formData = new FormData();
-
     formData.append("pick_location_id", item?.pick_location_id);
     formData.append("drop_location_id", item?.drop_location_id);
     formData.append("journeydate", dateForm(journyStartDate));
@@ -132,115 +120,88 @@ const Journy = () => {
       journeydate: dateForm(journyStartDate),
       returnDate: "",
     };
+
     dispatch(SearchInfoStore(searchInfo));
     localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
 
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,
-      {
-        method: "POST",
-        body: formData,
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      const result = await response.json();
+      if (result.status === "success") {
+        dispatch(addBusName(result.data));
+        history.push("/booking");
+      } else {
+        toast.error(result?.message || "No buses found for today on this route");
       }
-    );
-
-    const result = await response.json();
-    if (result.status === "success") {
-      dispatch(addBusName(result.data));
-      // scrool enable
-      window.onscroll = function () {};
-      history.push("/booking");
-    } else {
-      toast.error(result?.message);
+    } catch (e) {
+      toast.error("Could not load buses. Please try again.");
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const HeaderWrapper = styled.div`
-    padding-top: 20px;
+  const lang = webSettingData?.language;
+  const priceLabel = languageData?.journey_page_booking_price?.[lang] || "From";
 
-    width: 50%;
-    margin: 0 auto;
-    @media (max-width: 768px) {
-      width: 90%;
-    }
-  `;
+  if (!loading && !journyData?.length) return null;
 
   return (
-    <SliderWrapper>
-      {loading ? (
-        <div
-          style={{
-            width: "100%",
-            height: "500px",
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <Oval
-            visible={true}
-            height="50"
-            width="50"
-            color="#4fa94d"
-            ariaLabel="oval-loading"
-            wrapperStyle={{}}
-            wrapperClass=""
-          />
+    <section className="m-section" id="routes">
+      <Container>
+        <div className="m-section-head m-section-head__row" data-reveal>
+          <div style={{ maxWidth: 640 }}>
+            <p className="m-kicker">Popular routes</p>
+            <h2 className="m-h2" style={{ marginTop: 10 }}>{journyHeader?.title || "Where are you going?"}</h2>
+            {journyHeader?.sub_title && <p className="m-lead" style={{ marginTop: 14 }}>{journyHeader.sub_title}</p>}
+          </div>
+          <div className="m-rail-nav">
+            <button type="button" className="m-icon-btn" aria-label="Previous routes" onClick={() => scrollRail(-1)}>
+              <Icon name="arrowLeft" />
+            </button>
+            <button type="button" className="m-icon-btn" aria-label="More routes" onClick={() => scrollRail(1)}>
+              <Icon name="arrow" />
+            </button>
+          </div>
         </div>
-      ) : (
-        <>
-          <Container>
-            <HeaderWrapper>
-              <SectionHeader
-                header={journyHeader.title}
-                subHeader={journyHeader.sub_title}
-              />
-            </HeaderWrapper>
-            <StyledSlider {...tripSettings}>
-              {journyData?.map((item) => (
-                <div md="3" key={item.id}>
-                  <InnerJournyCard>
-                    <PhotoAndLocation>
-                      <Image img={item.imglocation} />
-                      <Location>
-                        {showLatestTrip(
-                          item.pick_location_id,
-                          item.drop_location_id
-                        )}
-                      </Location>
-                    </PhotoAndLocation>
-                    <Text>
-                      <div>
-                        <Price textcolor={webSettingData?.buttoncolor}>
-                          {
-                            languageData?.journey_page_booking_price[
-                              webSettingData?.language
-                            ]
-                          }
-                          : {webSettingData?.currency_code} {item.adult_fair}
-                        </Price>
-                      </div>
-                      <BookingBtn
-                        to=""
-                        onClick={() => handleBooking(item)}
-                        btnbgcolor={webSettingData?.buttoncolor}
-                        btnbghvcolor={webSettingData?.buttoncolorhover}
-                        btntextcolor={webSettingData?.buttontextcolor}
-                      >
-                        {
-                          languageData?.journey_page_booking_btn[
-                            webSettingData?.language
-                          ]
-                        }
-                      </BookingBtn>
-                    </Text>
-                  </InnerJournyCard>
-                </div>
+
+        <div className="m-rail" ref={rail}>
+          {loading
+            ? [0, 1, 2, 3].map((i) => <div key={i} className="m-skel" style={{ aspectRatio: "4 / 4.2" }} />)
+            : journyData.map((item, i) => (
+                <button
+                  type="button"
+                  key={item.id}
+                  className={`m-route ${busyId === item.id ? "is-loading" : ""}`}
+                  onClick={() => handleBooking(item)}
+                  data-reveal
+                  data-haptic="medium"
+                  style={{ "--i": Math.min(i, 4) }}
+                >
+                  <div className="m-route__img" style={{ backgroundImage: item.imglocation ? `url(${item.imglocation})` : undefined }}>
+                    <span>{showLatestTrip(item.pick_location_id, item.drop_location_id)}</span>
+                  </div>
+                  <div className="m-route__body">
+                    <div className="m-route__price">
+                      <small>{priceLabel}</small>
+                      <b>
+                        {webSettingData?.currency_symbol || webSettingData?.currency_code} {item.adult_fair}
+                      </b>
+                    </div>
+                    <span className="m-route__go" aria-hidden="true">
+                      <Icon name={busyId === item.id ? "clock" : "arrow"} />
+                    </span>
+                  </div>
+                </button>
               ))}
-            </StyledSlider>
-          </Container>
-        </>
-      )}
-    </SliderWrapper>
+        </div>
+      </Container>
+    </section>
   );
 };
 
