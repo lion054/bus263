@@ -1,0 +1,155 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useHistory, useLocation } from "react-router-dom";
+import Container from "../../bootstrap/Container";
+import Layout from "../../bootstrap/Layout";
+import Icon from "../../components/Ui/Icon";
+import RequestSheet from "../../components/Ui/RequestSheet";
+import { addDays, fetchPasses, money, prettyDate, ymd } from "../../lib/mobility";
+
+const Passes = () => {
+  const { search } = useLocation();
+  const history = useHistory();
+  const q = useMemo(() => Object.fromEntries(new URLSearchParams(search)), [search]);
+  const [state, setState] = useState({ loading: true, data: [] });
+  const [period, setPeriod] = useState(q.period || "");
+  const [pick, setPick] = useState(null);
+  const [start, setStart] = useState(ymd(addDays(new Date(), 1)));
+  const [line, setLine] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    fetchPasses({ city: q.city })
+      .then((r) => alive && setState({ loading: false, data: r.data }))
+      .catch(() => alive && setState({ loading: false, data: [] }));
+    return () => {
+      alive = false;
+    };
+  }, [q.city]);
+
+  const list = state.data.filter((p) => !period || p.period === period);
+  const city = state.data[0]?.city?.split(",")[0];
+  const close = useCallback(() => setPick(null), []);
+
+  return (
+    <Layout title={city ? `${city} bus passes` : "Bus passes"}>
+      <div className="m-fx">
+        <div className="m-fx__bar">
+          <Container>
+            <div className="m-fx__route">
+              <Icon name="pass" />
+              <b>{city ? `${city} bus passes` : "Bus passes"}</b>
+              <span>Unlimited rides on city commuter buses</span>
+              <button type="button" className="m-fx__edit" onClick={() => history.push("/#search")}>
+                <Icon name="search" /> Change city
+              </button>
+            </div>
+          </Container>
+        </div>
+        <Container>
+          <div className="m-fx__tabs m-fx__tabs--inline" role="tablist">
+            {[
+              ["", "All"],
+              ["Monthly", "Monthly"],
+              ["Weekly", "Weekly"],
+            ].map(([id, l]) => (
+              <button key={l} type="button" role="tab" aria-selected={period === id} className={period === id ? "is-on" : ""} onClick={() => setPeriod(id)}>
+                <b>{l}</b>
+              </button>
+            ))}
+          </div>
+          <div className="m-passes">
+            {state.loading && [0, 1, 2].map((i) => <div key={i} className="m-tixw m-skel-card" style={{ height: 420, borderRadius: 20 }} />)}
+            {!state.loading && !list.length && <p className="m-fx__count">No passes for this city yet.</p>}
+            {list.map((p, i) => {
+              const best = p.scope === "All city routes" && p.period === "Monthly";
+              const city = (p.city || "").split(",")[0];
+              const unit = p.period === "Weekly" ? "week" : "month";
+              return (
+                <div className={`m-tixw ${best ? "is-best" : ""}`} key={p.id} data-reveal style={{ "--i": i }}>
+                  <article className="m-tix">
+                    <div className="m-tix__top">
+                      <div className="m-tix__row">
+                        <span className="m-tix__brand">
+                          <Icon name="bus" /> Bus pass
+                        </span>
+                        {best ? <span className="m-tix__badge">Most popular</span> : <span className="m-tix__no">No. {String(p.id).padStart(4, "0")}</span>}
+                      </div>
+                      <div className="m-tix__city">{city}</div>
+                      <div className="m-tix__row m-tix__row--end">
+                        <div>
+                          <small>{p.period} pass</small>
+                          <b>{p.scope}</b>
+                        </div>
+                        <div className="m-tix__price">
+                          <b>{money(p.price)}</b>
+                          <small>/ {unit}</small>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="m-tix__body">
+                      <dl className="m-tix__meta">
+                        <div>
+                          <dt>Rides</dt>
+                          <dd>{p.rides}</dd>
+                        </div>
+                        <div>
+                          <dt>Valid</dt>
+                          <dd>1 {unit}</dd>
+                        </div>
+                        <div>
+                          <dt>Routes</dt>
+                          <dd>{p.scope === "One line" ? "1 line" : "All"}</dd>
+                        </div>
+                      </dl>
+                      <ul>
+                        <li>
+                          <Icon name="check" /> {p.scope === "One line" ? "Your chosen line or route" : `Every commuter route in ${city}`}
+                        </li>
+                        <li>
+                          <Icon name="check" /> Digital pass on your phone
+                        </li>
+                      </ul>
+                      {p.description && <p className="m-pass__desc">{p.description}</p>}
+                    </div>
+                    <div className="m-tix__stub">
+                      <span className="m-tix__code" aria-hidden="true" />
+                      <button type="button" className={`m-btn ${best ? "" : "m-btn--ghost"}`} onClick={() => setPick(p)} data-haptic="medium">
+                        Get this pass
+                      </button>
+                    </div>
+                  </article>
+                </div>
+              );
+            })}
+          </div>
+        </Container>
+      </div>
+
+      <RequestSheet
+        open={!!pick}
+        onClose={close}
+        kind="pass"
+        title={pick?.name || ""}
+        lines={pick ? [["Starts", prettyDate(start)], ["Price", money(pick.price)], ...(line ? [["Line", line]] : [])] : []}
+        estimate={pick?.price}
+        details={pick ? { pass_id: pick.id, start, line } : {}}
+        note={
+          pick && (
+            <span className="m-pass__opts">
+              <label className="m-in">
+                <span>Start date</span>
+                <input type="date" value={start} min={ymd(new Date())} onChange={(e) => setStart(e.target.value)} />
+              </label>
+              <label className="m-in">
+                <span>Line or route {pick.scope === "One line" ? "" : "(optional)"}</span>
+                <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="e.g. Town – Chitungwiza" />
+              </label>
+            </span>
+          )
+        }
+      />
+    </Layout>
+  );
+};
+
+export default Passes;

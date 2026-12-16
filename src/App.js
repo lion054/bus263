@@ -30,6 +30,10 @@ const AllReview = lazy(() => import("./pages/AllReview"));
 const AllWork = lazy(() => import("./pages/AllWork"));
 const Booking = lazy(() => import("./pages/Booking"));
 const Connections = lazy(() => import("./pages/Connections"));
+const Cars = lazy(() => import("./pages/Cars"));
+const Trains = lazy(() => import("./pages/Trains"));
+const Passes = lazy(() => import("./pages/Passes"));
+const TrackRequest = lazy(() => import("./pages/TrackRequest"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const CheckoutPayment = lazy(() => import("./pages/Checkout/checkPayment"));
 const ContactUs = lazy(() => import("./pages/ContactUs/index"));
@@ -146,6 +150,10 @@ function App() {
           <Route exact path="/signup" component={Signup} />
           <Route exact path="/booking" component={Booking} />
           <Route exact path="/connections" component={Connections} />
+          <Route exact path="/cars" component={Cars} />
+          <Route exact path="/trains" component={Trains} />
+          <Route exact path="/passes" component={Passes} />
+          <Route exact path="/track-request" component={TrackRequest} />
           <Route exact path="/checkout" component={Checkout} />
           <Route exact path="/check-payment/:id" component={CheckoutPayment} />
 

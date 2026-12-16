@@ -35,9 +35,9 @@ function Footer() {
         <div className="m-footer__grid">
           <div className="m-footer__brand">
             <Link to="/" aria-label="Home">
-              <img src={webSettingData?.headerlogo || webSettingData?.footerlogo} alt={webSettingData?.logotext || "logo"} />
+              <img src="/brand/bus263-logo.svg" alt="bus263" width="133" height="40" />
             </Link>
-            <p>Intercity and cross-border bus tickets across Zimbabwe and the SADC region — pick your seat, pay in USD and travel with your e-ticket.</p>
+            <p>Buses, trains, car hire with or without a chauffeur, city bus passes and flights across Zimbabwe and the SADC region.</p>
             <p style={{ marginTop: 10, fontSize: 12 }}>Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a> contributors · Photos from <a href="https://unsplash.com/?utm_source=bus&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>Unsplash</a> (<a href="/img/places/credits.json" style={{ color: "inherit" }}>credits</a>)</p>
             {(ios || droid) && (
               <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
@@ -56,22 +56,26 @@ function Footer() {
           </div>
 
           <div>
+            <h4>Travel</h4>
+            <ul>
+              <li><Link to="/">Bus tickets</Link></li>
+              <li><Link to="/trains">Trains</Link></li>
+              <li><Link to="/cars">Car hire</Link></li>
+              <li><Link to="/passes">Bus passes</Link></li>
+              <li><Link to="/track-request">Track a request</Link></li>
+            </ul>
+          </div>
+
+          <div>
             <h4>Company</h4>
             <ul>
               <li><Link to="/about">{t("footer_top_about_button", "About")}</Link></li>
               <li><Link to="/blog">{t("footer_top_blog_button", "Blog")}</Link></li>
               <li><Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link></li>
               <li><Link to="/contact-us">{t("footer_top_contact_button", "Contact")}</Link></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4>Policies</h4>
-            <ul>
               <li><Link to="/privacy">{t("footer_top_privacy_button", "Privacy")}</Link></li>
               <li><Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link></li>
               <li><Link to="/terms-and-condition">{t("footer_top_terms_button", "Terms")}</Link></li>
-              <li><Link to="/ticket-tracking">{t("navigation_track_button", "Track ticket")}</Link></li>
             </ul>
           </div>
 
@@ -95,11 +99,16 @@ function Footer() {
         </div>
 
         <div className="m-footer__bottom">
-          <span>&copy; {year} {webSettingData?.copyright}</span>
+          <span>
+            &copy; {year} {webSettingData?.copyright} · Built by{" "}
+            <a className="m-footer__by" href="https://peachpy.cloud" target="_blank" rel="noopener">
+              Peachpy
+            </a>
+          </span>
           {social?.length > 0 && (
             <div className="m-social">
               {social.map((s) => (
-                <a key={s.id} href={withScheme(s.link)} target="_blank" rel="noopener noreferrer" aria-label="Social link">
+                <a key={s.id} href={withScheme(s.link)} target="_blank" rel="noopener noreferrer" aria-label={`Bus on ${(s.link.match(/(instagram|x\.com|twitter|facebook|youtube|tiktok|linkedin)/i) || ["social media"])[0].replace(".com", "")}`}>
                   <img src={s.image_path} alt="" />
                 </a>
               ))}

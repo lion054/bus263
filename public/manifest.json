@@ -1,6 +1,17 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "name": "Bus \u00b7 Zimbabwe & SADC travel",
+  "short_name": "Bus",
+  "description": "Bus tickets, trains, car hire and bus passes across Zimbabwe and SADC.",
+  "lang": "en-ZW",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "categories": [
+    "travel",
+    "navigation"
+  ],
   "icons": [
     {
       "src": "favicon.ico",
@@ -15,11 +26,22 @@
     {
       "src": "logo512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any maskable"
     }
   ],
-  "start_url": ".",
-  "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "shortcuts": [
+    {
+      "name": "Car hire",
+      "url": "/cars"
+    },
+    {
+      "name": "Trains",
+      "url": "/trains"
+    },
+    {
+      "name": "Track a request",
+      "url": "/track-request"
+    }
+  ]
 }

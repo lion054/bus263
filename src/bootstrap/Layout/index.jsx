@@ -1,17 +1,12 @@
 import React, { useEffect } from "react";
+import { setSeo } from "../../lib/seo";
+import { toWhatsApp } from "../../lib/mobility";
 import { useSelector } from "react-redux";
 import { useHistory, useLocation } from "react-router-dom";
 import Footer from "../../components/Ui/Footer";
 import HeaderBottom from "../../components/Ui/Header/HeaderBottom";
 import Icon, { WhatsAppGlyph } from "../../components/Ui/Icon";
 import "./style.css";
-
-// Turn the admin "contact" number into a wa.me id. Local Zimbabwe numbers (07xx…) get +263.
-const toWhatsApp = (raw) => {
-  let d = String(raw || "").replace(/\D/g, "");
-  if (d.length === 10 && d.startsWith("0")) d = `263${d.slice(1)}`;
-  return d.length >= 11 && d.length <= 15 ? d : null;
-};
 
 const Layout = (props) => {
   const {
@@ -34,15 +29,8 @@ const Layout = (props) => {
   useEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0);
 
-    // Before passing any props for the Layout component please check the relavant meta tags are available in the index.html file that is located in the public folder.
-    title && (document.title = title);
-    author && (document.querySelector('meta[name="author"]').content = author);
-    description &&
-      (document.querySelector('meta[name="description"]').content =
-        description);
-    keywords &&
-      (document.querySelector('meta[name="keywords"]').content = keywords);
-  }, [author, description, keywords, title]);
+    setSeo({ pathname, title, description });
+  }, [pathname, description, title]);
 
   useEffect(() => {
     document.body.classList.toggle("has-dock", showDock);

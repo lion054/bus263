@@ -1,3 +1,15 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /checkout
+Disallow: /check-payment/
+Disallow: /tickets
+Disallow: /booking
+Disallow: /connections
+Disallow: /login
+Disallow: /signup
+Disallow: /forgotpassword
+Disallow: /reset-password
+Disallow: /backend/
+
+Sitemap: https://bus.co.zw/sitemap.xml

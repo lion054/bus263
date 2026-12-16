@@ -5,7 +5,6 @@ import { toast } from "react-toastify";
 import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon from "../../components/Ui/Icon";
-import { addDays, openStays } from "../../lib/stays";
 import { addBusName, SearchInfoStore, setJourneyDepartureDate } from "../../redux/action/busAction";
 
 const short = (n = "") => n.split(",")[0];
@@ -247,18 +246,7 @@ const Connections = () => {
                             {li === 0 && (
                               <div className="m-fx__layover">
                                 <Icon name="clock" /> {dur(c.layover_minutes)} change-over in {short(c.hub.name)}
-                                {dayShift(a.arrives_at, b.departs_at) && (
-                                  <>
-                                    {" · overnight"}
-                                    <button
-                                      type="button"
-                                      className="m-fx__stay"
-                                      onClick={() => openStays({ name: c.hub.name, checkin: new Date(a.arrives_at), checkout: new Date(b.departs_at), adults: 1 })}
-                                    >
-                                      <Icon name="bed" /> Find a room in {short(c.hub.name)}
-                                    </button>
-                                  </>
-                                )}
+                                {dayShift(a.arrives_at, b.departs_at) && " · overnight"}
                               </div>
                             )}
                           </div>
@@ -270,21 +258,6 @@ const Connections = () => {
                 );
               })}
               {!list.length && <p className="m-fx__count">No connections match these filters.</p>}
-              <aside className="m-fx__stays">
-                <span className="m-fx__logo"><Icon name="bed" /></span>
-                <div>
-                  <b>Staying in {short(to)}?</b>
-                  <p>Hotels, guesthouses and BnBs for your arrival, from our partners.</p>
-                </div>
-                <div className="m-fx__stays-btns">
-                  <button type="button" className="m-btn m-btn--ghost" onClick={() => openStays({ name: to, checkin: new Date(all[0].legs[1].arrives_at), checkout: addDays(new Date(all[0].legs[1].arrives_at), 2), adults: 1 }, "homes")}>
-                    Homes &amp; BnBs
-                  </button>
-                  <button type="button" className="m-btn" onClick={() => openStays({ name: to, checkin: new Date(all[0].legs[1].arrives_at), checkout: addDays(new Date(all[0].legs[1].arrives_at), 2), adults: 1 })}>
-                    Find hotels
-                  </button>
-                </div>
-              </aside>
             </div>
           </div>
         </Container>

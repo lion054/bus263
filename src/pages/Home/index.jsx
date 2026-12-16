@@ -17,52 +17,41 @@ export const sentence = (str = "") =>
 
 const FEATURES = [
   { icon: "seat", title: "Pick your seat", text: "Live seat map, no surprises" },
-  { icon: "card", title: "Secure payments", text: "Pay online in USD" },
+  { icon: "card", title: "Secure payments", text: "Safe, encrypted checkout" },
   { icon: "ticket", title: "Instant e-ticket", text: "Straight to your phone" },
   { icon: "search", title: "Track your trip", text: "Anytime, with your ticket number" },
 ];
 
 const HomeHero = ({ locationRef, setFilterBus }) => {
-  const { webSettingData } = useSelector((s) => s.busLists);
-  const [hero, setHero] = useState(null);
-
-  useEffect(() => {
-    let alive = true;
-    fetch(`${process.env.REACT_APP_API_DOMAIN}/hero`)
-      .then((r) => r.json())
-      .then((res) => alive && res?.status === "success" && setHero(res.data[0]))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, []);
-
   return (
-    <section className="m-hero">
-      <div className="m-hero__bg" />
-      <div className="m-hero__grid" />
-      <Container>
-        <div className="m-hero__copy">
-          <p className="m-eyebrow">
-            <i /> Zimbabwe &amp; SADC bus tickets
-          </p>
-          <h1 className="m-h1">{hero ? sentence(hero.title) : <span className="m-skel" style={{ display: "inline-block", width: "70%", height: "1em" }} />}</h1>
-          <p className="m-lead">{hero?.sub_title || "Victoria Falls, Harare, Bulawayo, Johannesburg and beyond — pick your seat and pay securely in USD."}</p>
-          <div className="m-hero__trust">
-            <span><Icon name="seat" /> Choose your seat</span>
-            <span><Icon name="shield" /> Secure checkout</span>
-            <span><Icon name="ticket" /> Instant e-ticket</span>
-          </div>
+    <>
+      <section className="m-hero m-hero--photo">
+        <div className="m-hero__media" aria-hidden="true">
+          <img src="/img/places/hero.webp" alt="" fetchpriority="high" decoding="async" />
         </div>
+        <Container>
+          <div className="m-hero__split">
+            <div className="m-hero__copy">
+              <p className="m-eyebrow">
+                <i /> Buses · Flights · Trains · Car hire · Passes
+              </p>
+              <h1 className="m-h1">Travel Zimbabwe &amp; SADC, the easy way.</h1>
+              <p className="m-lead">Bus tickets, trains, car hire with or without a chauffeur and city passes, from Victoria Falls to Johannesburg and beyond.</p>
+              <div className="m-hero__trust">
+                <span><Icon name="seat" /> Choose your seat</span>
+                <span><Icon name="shield" /> Secure checkout</span>
+                <span><Icon name="ticket" /> Instant e-ticket</span>
+              </div>
+            </div>
+            <div className="m-hero__panel">
+              <SearchForm locationRef={locationRef} setFilterBus={setFilterBus} />
+            </div>
+          </div>
+        </Container>
+        <span className="m-hero__credit">Victoria Falls Bridge, Zimbabwe</span>
+      </section>
 
-        <div className="m-hero__stage">
-          <SearchForm locationRef={locationRef} setFilterBus={setFilterBus} />
-          <div className="m-hero__photo" style={hero?.image ? { backgroundImage: `url(${hero.image})` } : undefined}>
-            <div />
-          </div>
-        </div>
-      </Container>
-    </section>
+    </>
   );
 };
 

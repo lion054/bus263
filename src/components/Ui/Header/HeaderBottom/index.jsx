@@ -29,19 +29,25 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const { search } = useLocation();
   const links = [
-    { to: "/", label: t("navigation_home_button", "Home") },
-    { to: "/work", label: t("navigation_work_button", "How it works") },
-    { to: "/blog", label: t("navigation_blog_button", "Blog") },
-    { to: "/contact-us", label: t("footer_top_contact_button", "Contact") },
+    { to: "/?tab=bus", label: "Buses", tab: "bus" },
+    { to: "/?tab=flight", label: "Flights", tab: "flight" },
+    { to: "/?tab=train", label: "Trains", tab: "train", page: "/trains" },
+    { to: "/?tab=car", label: "Car hire", tab: "car", page: "/cars" },
+    { to: "/?tab=pass", label: "Passes", tab: "pass", page: "/passes" },
+    { to: "/contact-us", label: "Contact" },
   ];
-  const isActive = (to) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
+  const curTab = new URLSearchParams(search).get("tab") || "bus";
+  const isActive = (l) =>
+    l.tab ? (pathname === "/" && curTab === l.tab) || (l.page && pathname.startsWith(l.page)) || (l.tab === "bus" && /^\/(booking|checkout|connections)/.test(pathname)) : pathname.startsWith(l.to);
+  const overHero = pathname === "/";
   const signedIn = token && userProfileInfo;
   const initial = (userProfileInfo?.first_name || "?").trim().charAt(0).toUpperCase();
 
   const trackTrigger = (
     <button type="button" className="m-nav__link">
-      {t("navigation_track_button", "Track ticket")}
+      Track ticket
     </button>
   );
 
@@ -54,20 +60,17 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
   };
 
   return (
-    <header className="m-header">
+    <header className={`m-header ${overHero ? "is-over" : ""}`}>
       <Container>
         <div className="m-header__bar">
           <Link to="/" className="m-header__logo" aria-label="Home">
-            {webSettingData?.headerlogo ? (
-              <img src={webSettingData.headerlogo} alt={webSettingData?.logotext || "logo"} />
-            ) : (
-              <b>{webSettingData?.logotext}</b>
-            )}
+            <img className="m-logo m-logo--dark" src="/brand/bus263-logo.svg" alt="bus263" width="133" height="40" />
+            <img className="m-logo m-logo--light" src="/brand/bus263-logo-white.svg" alt="" aria-hidden="true" width="133" height="40" />
           </Link>
 
           <nav className="m-nav" aria-label="Primary">
             {links.map((l) => (
-              <Link key={l.to} to={l.to} className={isActive(l.to) ? "is-active" : ""}>
+              <Link key={l.to} to={l.to} className={isActive(l) ? "is-active" : ""}>
                 {l.label}
               </Link>
             ))}
@@ -110,7 +113,7 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
       <nav className={`m-mobile-nav ${open ? "is-open" : ""}`} aria-label="Mobile" aria-hidden={!open}>
         <Container>
           <div className="m-mobile-nav__inner">
-            {links.map((l) => (
+            {[...links, { to: "/blog", label: t("navigation_blog_button", "Blog") }].map((l) => (
               <Link key={l.to} to={l.to} tabIndex={open ? 0 : -1}>
                 {l.label} <Icon name="arrow" style={{ width: 16, height: 16, color: "#94a3b8" }} />
               </Link>
