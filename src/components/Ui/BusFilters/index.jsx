@@ -1,0 +1,205 @@
+import React, { useMemo } from "react";
+import { OperatorBrand } from "../../../lib/operators";
+
+/* ---------- helpers ---------- */
+export const minutesOf = (t) => {
+  const m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})\s*([AP]M)?$/i);
+  if (!m) return 0;
+  let h = Number(m[1]) % 12;
+  if (m[3] && m[3].toUpperCase() === "PM") h += 12;
+  if (!m[3]) h = Number(m[1]);
+  return h * 60 + Number(m[2]);
+};
+export const fare = (b) => Number(b?.adult_fair || 0);
+export const hours = (b) => Number(b?.journey_hour || 0);
+export const stopsOf = (b) => Math.max(0, String(b?.stoppage || "").split(",").filter(Boolean).length - 2);
+export const fmtDur = (h) => {
+  const mins = Math.round(Number(h || 0) * 60);
+  const hh = Math.floor(mins / 60), mm = mins % 60;
+  return mm ? `${hh}h ${String(mm).padStart(2, "0")}m` : `${hh}h`;
+};
+
+export const DEP_WINDOWS = [
+  { key: "early", label: "Early", hint: "00:00–06:00", from: 0, to: 360, icon: "🌙" },
+  { key: "morning", label: "Morning", hint: "06:00–12:00", from: 360, to: 720, icon: "🌅" },
+  { key: "afternoon", label: "Afternoon", hint: "12:00–18:00", from: 720, to: 1080, icon: "☀️" },
+  { key: "evening", label: "Evening", hint: "18:00–24:00", from: 1080, to: 1440, icon: "🌆" },
+];
+
+export const SORTS = [
+  { key: "best", label: "Best" },
+  { key: "cheapest", label: "Cheapest" },
+  { key: "fastest", label: "Fastest" },
+  { key: "earliest", label: "Earliest" },
+];
+
+export const EMPTY_FILTERS = { companies: [], windows: [], direct: false, maxPrice: null, maxHours: null };
+
+const bestScore = (b, lo) => fare(b) / (lo.price || 1) + hours(b) / (lo.hours || 1) + stopsOf(b) * 0.04;
+
+/** Apply filters then sort. Pure, so it can run in useMemo. */
+export function applyFiltersAndSort(list, filters, sortBy) {
+  const buses = Array.isArray(list) ? list : [];
+  const f = filters || EMPTY_FILTERS;
+  const out = buses.filter((b) => {
+    if (f.companies.length && !f.companies.includes(b.company_name)) return false;
+    if (f.windows.length) {
+      const m = minutesOf(b.start_time);
+      if (!f.windows.some((k) => { const w = DEP_WINDOWS.find((x) => x.key === k); return w && m >= w.from && m < w.to; })) return false;
+    }
+    if (f.direct && stopsOf(b) > 0) return false;
+    if (f.maxPrice != null && fare(b) > f.maxPrice) return false;
+    if (f.maxHours != null && hours(b) > f.maxHours) return false;
+    return true;
+  });
+  const lo = { price: Math.min(...buses.map(fare).filter(Boolean)), hours: Math.min(...buses.map(hours).filter(Boolean)) };
+  const by = {
+    best: (a, b) => bestScore(a, lo) - bestScore(b, lo),
+    cheapest: (a, b) => fare(a) - fare(b) || minutesOf(a.start_time) - minutesOf(b.start_time),
+    fastest: (a, b) => hours(a) - hours(b) || fare(a) - fare(b),
+    earliest: (a, b) => minutesOf(a.start_time) - minutesOf(b.start_time),
+  }[sortBy] || (() => 0);
+  return [...out].sort(by);
+}
+
+/* ---------- sort bar (flight style) ---------- */
+export function SortBar({ buses, sortBy, setSortBy, currency = "$" }) {
+  const stats = useMemo(() => {
+    const top = (k) => applyFiltersAndSort(buses, EMPTY_FILTERS, k)[0];
+    return Object.fromEntries(SORTS.map((s) => [s.key, top(s.key)]));
+  }, [buses]);
+  if (!buses?.length) return null;
+  return (
+    <div className="m-sort" role="tablist" aria-label="Sort results">
+      {SORTS.map((s) => {
+        const b = stats[s.key];
+        return (
+          <button key={s.key} type="button" role="tab" aria-selected={sortBy === s.key}
+            className={`m-sort__tab${sortBy === s.key ? " is-on" : ""}`} onClick={() => setSortBy(s.key)}>
+            <span className="m-sort__label">{s.label}</span>
+            {b && (
+              <span className="m-sort__meta">
+                {s.key === "earliest" ? b.start_time : `${currency}${fare(b).toFixed(0)}`} · {fmtDur(hours(b))}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- filter panel ---------- */
+export function BusFilters({ buses, filters, setFilters, resultCount, currency = "$", onClose }) {
+  const list = Array.isArray(buses) ? buses : [];
+  const companies = useMemo(() => {
+    const map = new Map();
+    list.forEach((b) => {
+      const c = map.get(b.company_name) || { name: b.company_name, count: 0, min: Infinity };
+      c.count += 1; c.min = Math.min(c.min, fare(b));
+      map.set(b.company_name, c);
+    });
+    return [...map.values()].sort((a, b) => a.min - b.min || a.name.localeCompare(b.name));
+  }, [list]);
+  const windowCounts = useMemo(() => Object.fromEntries(DEP_WINDOWS.map((w) => [w.key,
+    list.filter((b) => { const m = minutesOf(b.start_time); return m >= w.from && m < w.to; }).length])), [list]);
+  const prices = list.map(fare);
+  const pMin = prices.length ? Math.floor(Math.min(...prices)) : 0;
+  const pMax = prices.length ? Math.ceil(Math.max(...prices)) : 0;
+  const hs = list.map(hours);
+  const hMin = hs.length ? Math.floor(Math.min(...hs)) : 0;
+  const hMax = hs.length ? Math.ceil(Math.max(...hs)) : 0;
+  const directCount = list.filter((b) => stopsOf(b) === 0).length;
+  const active = filters.companies.length + filters.windows.length + (filters.direct ? 1 : 0) +
+    (filters.maxPrice != null ? 1 : 0) + (filters.maxHours != null ? 1 : 0);
+
+  const toggle = (key, value) => setFilters((f) => ({
+    ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value],
+  }));
+
+  return (
+    <aside className="m-flt" aria-label="Filter results">
+      <div className="m-flt__head">
+        <h3>Filters</h3>
+        {active > 0 && (
+          <button type="button" className="m-flt__reset" onClick={() => setFilters(EMPTY_FILTERS)}>Clear all ({active})</button>
+        )}
+        {onClose && <button type="button" className="m-flt__close" onClick={onClose} aria-label="Close filters">✕</button>}
+      </div>
+
+      <section className="m-flt__sec">
+        <h4>Bus companies</h4>
+        <ul className="m-flt__cos">
+          {companies.map((c) => {
+            const on = filters.companies.includes(c.name);
+            return (
+              <li key={c.name}>
+                <label className={`m-flt__co${on ? " is-on" : ""}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggle("companies", c.name)} />
+                  <OperatorBrand company={c.name} size="sm" showName={false} />
+                  <span className="m-flt__coName">
+                    <b>{c.name}</b>
+                    <small>{c.count} {c.count === 1 ? "departure" : "departures"}</small>
+                  </span>
+                  <span className="m-flt__coPrice">{currency}{c.min.toFixed(0)}</span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="m-flt__sec">
+        <h4>Departure time</h4>
+        <div className="m-flt__wins">
+          {DEP_WINDOWS.map((w) => {
+            const on = filters.windows.includes(w.key);
+            const n = windowCounts[w.key];
+            return (
+              <button key={w.key} type="button" disabled={!n && !on}
+                className={`m-flt__win${on ? " is-on" : ""}`} onClick={() => toggle("windows", w.key)}>
+                <span aria-hidden="true">{w.icon}</span>
+                <b>{w.label}</b>
+                <small>{w.hint}</small>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {directCount > 0 && directCount < list.length && (
+        <section className="m-flt__sec">
+          <label className="m-flt__switch">
+            <span><b>Direct only</b><small>{directCount} without stops</small></span>
+            <input type="checkbox" checked={filters.direct} onChange={() => setFilters((f) => ({ ...f, direct: !f.direct }))} />
+            <i aria-hidden="true" />
+          </label>
+        </section>
+      )}
+
+      {pMax > pMin && (
+        <section className="m-flt__sec">
+          <h4>Max price <span className="m-flt__val">{currency}{filters.maxPrice ?? pMax}</span></h4>
+          <input className="m-flt__range" type="range" min={pMin} max={pMax} step={1}
+            value={filters.maxPrice ?? pMax}
+            onChange={(e) => { const v = Number(e.target.value); setFilters((f) => ({ ...f, maxPrice: v >= pMax ? null : v })); }} />
+          <div className="m-flt__ends"><span>{currency}{pMin}</span><span>{currency}{pMax}</span></div>
+        </section>
+      )}
+
+      {hMax > hMin && (
+        <section className="m-flt__sec">
+          <h4>Max journey time <span className="m-flt__val">{fmtDur(filters.maxHours ?? hMax)}</span></h4>
+          <input className="m-flt__range" type="range" min={hMin} max={hMax} step={0.5}
+            value={filters.maxHours ?? hMax}
+            onChange={(e) => { const v = Number(e.target.value); setFilters((f) => ({ ...f, maxHours: v >= hMax ? null : v })); }} />
+          <div className="m-flt__ends"><span>{fmtDur(hMin)}</span><span>{fmtDur(hMax)}</span></div>
+        </section>
+      )}
+
+      {onClose && (
+        <button type="button" className="m-flt__apply" onClick={onClose}>Show {resultCount} {resultCount === 1 ? "bus" : "buses"}</button>
+      )}
+    </aside>
+  );
+}

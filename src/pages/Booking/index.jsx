@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useState } from "react";
+import { BusFilters, SortBar, applyFiltersAndSort, EMPTY_FILTERS } from "../../components/Ui/BusFilters";
+import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useHistory } from "react-router";
 import { Link } from "react-router-dom";
@@ -9,7 +10,6 @@ import Spinner from "../../bootstrap/Spinner/index";
 import BusName from "../../components/Ui/BusNames/BusName";
 import MobileBusName from "../../components/Ui/BusNames/MobileBusName/index.jsx";
 import SearchFrom from "../../components/Ui/SearchFrom";
-import SideBar from "../../components/Ui/SideBar";
 import {
   getMaxValue,
   getMinValue,
@@ -85,6 +85,12 @@ const Booking = () => {
   const [firstJourneyDateCheck, setFirstJourneyDateCheck] = useState(false);
 
   const [filterBus, setFilterBus] = useState(newFilterBus);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [sortBy, setSortBy] = useState("best");
+  const [showFilters, setShowFilters] = useState(false);
+  const visibleBuses = useMemo(() => applyFiltersAndSort(filterBus, filters, sortBy), [filterBus, filters, sortBy]);
+  const currency = webSettingData?.currency_symbol || "$";
+  useEffect(() => { setFilters(EMPTY_FILTERS); }, [searchInfo]);
   useEffect(() => {
     setBookingInfo(JSON.parse(localStorage.getItem("bookingInfo")));
   }, [roundCheck]);
@@ -161,7 +167,6 @@ const Booking = () => {
   useEffect(() => {
     setCommomArray([...busTypesArray, ...departureArray, ...arrivalArray]);
   }, [busTypesArray, departureArray, arrivalArray]);
-  console.log("busTypeArray", selectedCommonArray);
   useEffect(() => {
     function getUnique(array) {
       var uniqueArray = [];
@@ -278,7 +283,7 @@ const Booking = () => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              first_journeydate: filterBus[0].journey_date || null,
+              first_journeydate: filterBus?.[0]?.journey_date || searchInfo?.journeydate || null,
               trip_id: bookingInfo?.trip_id || null,
               subtripId: bookingInfo?.subtripId || null,
               fleet_id: selectedFleet?.id,
@@ -425,7 +430,29 @@ const Booking = () => {
                         <Spinner />
                       ) : (
                         <>
-                          {filterBus?.map((item, index) => (
+                          {filterBus?.length > 0 && (
+                            <div className="m-res-head m-res-head--mobile">
+                              <div className="m-res-head__row">
+                                <strong>{visibleBuses.length} of {filterBus.length} buses</strong>
+                                <button type="button" className="m-flt-toggle" onClick={() => setShowFilters(true)}>
+                                  Filters{filters.companies.length + filters.windows.length + (filters.direct ? 1 : 0) + (filters.maxPrice != null ? 1 : 0) + (filters.maxHours != null ? 1 : 0) > 0 ? " •" : ""}
+                                </button>
+                              </div>
+                              <SortBar buses={filterBus} sortBy={sortBy} setSortBy={setSortBy} currency={currency} />
+                            </div>
+                          )}
+                          {showFilters && (
+                            <div className="m-flt-sheet" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.target === e.currentTarget && setShowFilters(false)}>
+                              <BusFilters buses={filterBus} filters={filters} setFilters={setFilters} resultCount={visibleBuses.length} currency={currency} onClose={() => setShowFilters(false)} />
+                            </div>
+                          )}
+                          {filterBus?.length > 0 && visibleBuses.length === 0 && (
+                            <div className="m-res-empty">
+                              <b>No buses match your filters</b>
+                              <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
+                            </div>
+                          )}
+                          {visibleBuses.map((item, index) => (
                             <MobileBusName
                               setFirstJourneyDateCheck={
                                 setFirstJourneyDateCheck
@@ -501,49 +528,21 @@ const Booking = () => {
                         </TripHeader>
 
                         <BookingBody>
-                          <SideBar
-                            rangeValue={rangeValue}
-                            setRangeValue={setRangeValue}
-                            filterBus={filterBus}
-                            commomArray={commomArray}
-                            setCommomArray={setCommomArray}
-                            arrivalDuration={arrivalDuration}
-                            setArrivalDuration={setArrivalDuration}
-                            departureDuration={departureDuration}
-                            setDepartureDuration={setDepartureDuration}
-                            busTypes={busTypes}
-                            setBusTypes={setBusTypes}
-                            fleet={fleet}
-                            busTypesArray={busTypesArray}
-                            setBusTypesArray={setBusTypesArray}
-                            departureArray={departureArray}
-                            setDepartureArray={setDepartureArray}
-                            arrivalArray={arrivalArray}
-                            setArrivalArray={setArrivalArray}
-                            setFleet={setFleet}
-                            handleDepartureChange={handleDepartureChange}
-                            handleArrivalChange={handleArrivalChange}
-                            handleBusTypeChange={handleBusTypeChange}
-                          />
+                          {filterBus?.length > 0 ? <BusFilters
+                            buses={filterBus}
+                            filters={filters}
+                            setFilters={setFilters}
+                            resultCount={visibleBuses.length}
+                            currency={currency}
+                          /> : <div />}
 
                           <RightSide>
-                            <CardHeaderListUl>
-                              <CardHeaderList>
-                                {filterBus?.length ? (
-                                  <strong>
-                                    {filterBus.length}{" "}
-                                    {
-                                      languageData
-                                        ?.booking_page_card_title_buses_found[
-                                        webSettingData?.language
-                                      ]
-                                    }
-                                  </strong>
-                                ) : (
-                                  <strong>No buses found</strong>
-                                )}
-                              </CardHeaderList>
-                            </CardHeaderListUl>
+                            <div className="m-res-head">
+                              <strong>
+                                {visibleBuses.length} of {filterBus?.length || 0} buses
+                              </strong>
+                              <SortBar buses={filterBus} sortBy={sortBy} setSortBy={setSortBy} currency={currency} />
+                            </div>
 
                             {arrivalDuration &&
                             departureDuration &&
@@ -575,7 +574,13 @@ const Booking = () => {
                                   <Spinner />
                                 ) : (
                                   <>
-                                    {filterBus?.map((item, index) => (
+                                    {filterBus?.length > 0 && visibleBuses.length === 0 && (
+                                      <div className="m-res-empty">
+                                        <b>No buses match your filters</b>
+                                        <button type="button" onClick={() => setFilters(EMPTY_FILTERS)}>Clear filters</button>
+                                      </div>
+                                    )}
+                                    {visibleBuses.map((item, index) => (
                                       <BusName
                                         setFirstJourneyDateCheck={
                                           setFirstJourneyDateCheck

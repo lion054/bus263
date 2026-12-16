@@ -48,7 +48,8 @@ export const SearchFormWrapper = styled.div`
 export const BookingBody = styled.div`
   padding: 40px 0px;
   display: grid;
-  grid-template-columns: 25% 75%;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 28px;
   align-items: flex-start;
   @media (max-width: 922px) {
     display: grid;

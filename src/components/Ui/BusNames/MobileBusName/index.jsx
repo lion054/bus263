@@ -1,3 +1,4 @@
+import { fmtDur } from "../../BusFilters";
 import { useEffect, useState } from "react";
 import { OperatorBrand } from "../../../../lib/operators";
 import { useSelector } from "react-redux";
@@ -97,7 +98,7 @@ const MobileBusName = ({
             <p>{pickLocation?.name}</p>
           </JourneyTimeList>
           <JourneyTimeList>
-            <h4>{tripData?.journey_hour} Hour</h4>
+            <h4>{fmtDur(tripData?.journey_hour)}</h4>
           </JourneyTimeList>
           <JourneyTimeList>
             <h4>{tripData?.end_time}</h4>
@@ -106,7 +107,7 @@ const MobileBusName = ({
         </MobileCardSecondRow>
         <MobileCardThirdRow>
           <MobileCardThirdRowListItem>
-            {tripData?.rating}
+            {Number(tripData?.rating) > 0 ? `★ ${tripData.rating}` : "New"}
           </MobileCardThirdRowListItem>
           <MobileCardThirdRowListItem
             onClick={handleBusPhoto}
