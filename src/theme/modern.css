@@ -1083,3 +1083,11 @@ body.m-noscroll { overflow: hidden; }
 .ps-iata { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 6px; background: var(--line-2); color: var(--ink-2); font: 700 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; vertical-align: 1px; }
 .ps-opt--air .ps-opt__sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-hero__panel .m-search, .m-hero__panel .rs__menu { color: var(--ink); }
+/* BUS263 Navigate Africa logo (wide, with tagline) */
+.m-header__logo .m-logo { height: 46px; width: auto; }
+.m-footer img.m-footer__logo { height: 58px; width: auto; }
+@media (max-width: 640px) { .m-header__logo .m-logo { height: 38px; } }
+.m-footer__bottom .m-social a { color: var(--ink-2); } .m-footer__bottom .m-social a:hover { color: var(--accent); border-color: var(--accent); }
+.m-footer__by { display: inline-flex; vertical-align: middle; margin-left: 4px; background: none !important; -webkit-text-fill-color: initial !important; transition: transform .3s var(--ease-spring), opacity .2s; }
+.m-footer__by img { height: 17px; width: auto; display: block; transform: translateY(1px); }
+.m-footer__by:hover { transform: translateY(-1px) scale(1.04); }
