@@ -7,6 +7,7 @@ import selectedSeatIcon from "../../../assets/selected-seat.svg";
 import unavailable from "../../../assets/unavailable.svg";
 import Alert from "../../../bootstrap/Alert";
 import BusFacilities from "../BusFacilities/index.jsx";
+import StopList from "../BusNames/StopList";
 import SeatCount from "../SeatCount/index.jsx";
 import { toast } from "react-toastify";
 import {
@@ -319,6 +320,7 @@ const BusSeatMap = ({
         <BusFacilitiesWrapper>
           <BusFacilities facility={tripData.facility} />
         </BusFacilitiesWrapper>
+        <StopList stops={tripData?.stops} vertical title="Your journey" />
       </RightSide>
     </BusSeatMapWrapper>
   );
