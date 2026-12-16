@@ -29,7 +29,7 @@ const HomeHero = ({ locationRef, setFilterBus }) => {
         <div className="m-hero__media" aria-hidden="true">
           <img src="/img/places/hero.webp" alt="" fetchpriority="high" decoding="async" />
         </div>
-        <Container>
+        <Container className="m-hero__main">
           <div className="m-hero__split">
             <div className="m-hero__copy">
               <p className="m-eyebrow">
@@ -37,17 +37,13 @@ const HomeHero = ({ locationRef, setFilterBus }) => {
               </p>
               <h1 className="m-h1">Travel Zimbabwe &amp; SADC, the easy way.</h1>
               <p className="m-lead">Bus tickets, trains, car hire with or without a chauffeur and city passes, from Victoria Falls to Johannesburg and beyond.</p>
-              <div className="m-hero__trust">
-                <span><Icon name="seat" /> Choose your seat</span>
-                <span><Icon name="shield" /> Secure checkout</span>
-                <span><Icon name="ticket" /> Instant e-ticket</span>
-              </div>
             </div>
             <div className="m-hero__panel">
               <SearchForm locationRef={locationRef} setFilterBus={setFilterBus} />
             </div>
           </div>
         </Container>
+        <FeatureStrip />
         <span className="m-hero__credit">Victoria Falls Bridge, Zimbabwe</span>
       </section>
 
@@ -135,7 +131,6 @@ export const Home = () => {
       isLoading={loading}
     >
       <HomeHero locationRef={locationRef} setFilterBus={setFilterBus} />
-      <FeatureStrip />
       <Destinations />
       <Journy />
       <Work />

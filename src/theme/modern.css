@@ -943,7 +943,7 @@ body.m-noscroll { overflow: hidden; }
 .m-header__logo { display: inline-flex; align-items: center; }
 .m-header__logo .m-logo { height: 36px; width: auto; }
 .m-header__logo .m-logo--light { display: none; }
-.m-footer img[src*="bus263-logo"] { height: 38px; width: auto; }
+.m-footer img.m-footer__logo { height: 38px; width: auto; }
 
 /* ===== Header over the photo hero (home, before scrolling) ===== */
 .m-header.is-over { margin-bottom: -69px; }
@@ -1022,3 +1022,30 @@ body.m-noscroll { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .m-hero__media img { animation: none; transform: none; } }
 .m-header.is-over:not(.is-scrolled) { border-bottom: 0; box-shadow: none; }
+
+/* feature strip as glass bar on the hero photo; hero fills the screen */
+.m-hero--photo { min-height: 100svh; flex-direction: column; align-items: stretch; justify-content: space-between; }
+.m-hero--photo > .m-hero__main { flex: 1; display: flex; align-items: center; }
+.m-hero--photo > .m-hero__main > .m-hero__split { width: 100%; }
+.m-hero--photo .m-strip { position: relative; z-index: 1; background: rgb(255 255 255 / .08); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 0; border-top: 1px solid rgb(255 255 255 / .16); }
+.m-hero--photo .m-strip__item { padding: 22px 20px; }
+.m-hero--photo .m-strip__item + .m-strip__item { border-left-color: rgb(255 255 255 / .14); }
+.m-hero--photo .m-strip__icon { background: rgb(255 255 255 / .14); color: #fff; }
+.m-hero--photo .m-strip__item b { color: #fff; }
+.m-hero--photo .m-strip__item small { color: rgb(255 255 255 / .72); }
+.m-hero--photo .m-hero__credit { bottom: auto; top: 84px; }
+.m-hero--photo .m-hero__split { padding: 40px 0; }
+@media (max-width: 991px) {
+  .m-hero--photo { min-height: 0; }
+  .m-hero--photo .m-strip__grid { grid-template-columns: 1fr 1fr; }
+  .m-hero--photo .m-strip__item:nth-child(3) { border-left: 0; }
+  .m-hero--photo .m-strip__item:nth-child(n+3) { border-top: 1px solid rgb(255 255 255 / .14); }
+}
+@media (max-width: 640px) {
+  .m-hero--photo .m-strip__item { padding: 14px 10px; gap: 10px; }
+  .m-hero--photo .m-strip__icon { width: 34px; height: 34px; }
+  .m-hero--photo .m-strip__item small { font-size: 12px; }
+}
+.m-hero--photo .m-hero__credit { display: none; }
+.m-header.is-over:not(.is-scrolled), .m-header.is-over:not(.is-scrolled) .m-mobile-nav:not(.is-open) { border-bottom: 0 !important; border-top: 0 !important; box-shadow: none !important; }

@@ -35,7 +35,7 @@ function Footer() {
         <div className="m-footer__grid">
           <div className="m-footer__brand">
             <Link to="/" aria-label="Home">
-              <img src="/brand/bus263-logo.svg" alt="bus263" width="133" height="40" />
+              <img className="m-footer__logo" src={webSettingData?.footerlogo || "/brand/bus263-logo.png"} alt={webSettingData?.logotext || "bus263"} height="38" />
             </Link>
             <p>Buses, trains, car hire with or without a chauffeur, city bus passes and flights across Zimbabwe and the SADC region.</p>
             <p style={{ marginTop: 10, fontSize: 12 }}>Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a> contributors · Photos from <a href="https://unsplash.com/?utm_source=bus&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>Unsplash</a> (<a href="/img/places/credits.json" style={{ color: "inherit" }}>credits</a>)</p>

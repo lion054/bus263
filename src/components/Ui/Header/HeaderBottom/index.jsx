@@ -64,8 +64,8 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
       <Container>
         <div className="m-header__bar">
           <Link to="/" className="m-header__logo" aria-label="Home">
-            <img className="m-logo m-logo--dark" src="/brand/bus263-logo.svg" alt="bus263" width="133" height="40" />
-            <img className="m-logo m-logo--light" src="/brand/bus263-logo-white.svg" alt="" aria-hidden="true" width="133" height="40" />
+            <img className="m-logo m-logo--dark" src={webSettingData?.headerlogo || "/brand/bus263-logo.png"} alt={webSettingData?.logotext || "bus263"} height="40" />
+            <img className="m-logo m-logo--light" src="/brand/bus263-logo-white.png" alt="" aria-hidden="true" width="133" height="40" />
           </Link>
 
           <nav className="m-nav" aria-label="Primary">
