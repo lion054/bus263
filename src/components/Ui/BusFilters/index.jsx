@@ -136,10 +136,12 @@ export function BusFilters({ buses, filters, setFilters, resultCount, currency =
               <li key={c.name}>
                 <label className={`m-flt__co${on ? " is-on" : ""}`}>
                   <input type="checkbox" checked={on} onChange={() => toggle("companies", c.name)} />
-                  <OperatorBrand company={c.name} size="sm" showName={false} />
-                  <span className="m-flt__coName">
-                    <b>{c.name}</b>
-                    <small>{c.count} {c.count === 1 ? "departure" : "departures"}</small>
+                  <span className="m-flt__brand">
+                    <OperatorBrand company={c.name} size="sm" showName={false} />
+                    <span className="m-flt__coName">
+                      <b>{c.name}</b>
+                      <small>{c.count} {c.count === 1 ? "departure" : "departures"}</small>
+                    </span>
                   </span>
                   <span className="m-flt__coPrice">{currency}{c.min.toFixed(0)}</span>
                 </label>

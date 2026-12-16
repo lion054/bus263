@@ -25,17 +25,25 @@ export const HeroWrapper = styled.div`
   }
 `;
 export const HeroComponent = styled(Hero)`
-  margin: 0px;
-  height: 200px;
+  margin: 16px auto 0;
+  height: 232px;
   @media (max-width: 1024px) {
-    height: 350px;
+    height: 360px;
+  }
+  @media (max-width: 767px) {
+    height: 420px;
   }
 `;
 export const SearchFormWrapper = styled.div`
   z-index: 1;
-  border-radius: 5px;
-  background: #ffffff26;
-  max-width: 1000px;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.14);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: 0 24px 60px rgb(2 6 23 / 0.35);
+  padding: 10px;
+  max-width: min(1080px, calc(var(--maxw, 1152px) - 64px));
   width: 100%;
   top: 50%;
   left: 50%;
@@ -115,24 +123,31 @@ export const TripHeader = styled.div`
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: flex-start;
-  box-shadow: rgb(99 99 99 / 20%) 0px 2px 8px 0px;
-  margin-top: 20px;
-  border: 1px solid #d9d9d9;
-  padding: 20px;
+  margin-top: 24px;
+  background: #fff;
+  border: 1px solid var(--line, #e6e8ee);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgb(15 20 40 / 4%);
+  padding: 18px 24px;
+  gap: 8px;
 `;
 export const TripHeaderLeft = styled.div`
   flex: 1;
   padding-right: 20px;
 `;
 export const Depature = styled.div`
-  font-size: 14px;
-  text-transform: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brand, #e50914);
+  margin-bottom: 4px;
 `;
 
 export const TripHeaderRight = styled.div`
   flex: 1;
-  padding-left: 20px;
-  border-left: 1px solid #d9d9d9;
+  padding-left: 24px;
+  border-left: 1px dashed #dfe2ea;
 `;
 export const ReturnBtnWraper = styled.div`
   display: flex;
@@ -148,11 +163,15 @@ export const LocationAndDate = styled.div``;
 
 export const Location = styled.h4`
   margin: 0;
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink, #111);
 `;
 export const Date = styled.p`
-  margin: 0;
-  font-size: 15px;
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted, #667085);
 `;
 
 export const TestBtn = styled.button`

@@ -344,8 +344,8 @@ const Booking = () => {
   };
 
   const locationProvider = (type) => {
-    const from = getLocationName(searchInfoStore?.pickLocation);
-    const to = getLocationName(searchInfoStore?.dropLocation);
+    const from = getLocationName(searchInfoStore?.pickLocation || searchInfo?.pickLocation);
+    const to = getLocationName(searchInfoStore?.dropLocation || searchInfo?.dropLocation);
 
     if (from && to) {
       return type === "forward" ? `${from} - ${to}` : `${to} - ${from}`;
@@ -504,7 +504,7 @@ const Booking = () => {
                             </Depature>
                             <LocationAndDate>
                               <Location>{locationProvider("forward")}</Location>
-                              <Date>{searchInfoStore?.journeydate}</Date>
+                              <Date>{searchInfoStore?.journeydate || searchInfo?.journeydate}</Date>
                             </LocationAndDate>
                           </TripHeaderLeft>
 
