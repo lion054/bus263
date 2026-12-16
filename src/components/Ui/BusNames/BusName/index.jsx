@@ -6,6 +6,7 @@ import BookingPolicies from "../../BookingPolicies";
 import BusPhoto from "../../BusPhoto/BusPhoto.jsx";
 import BusSeat from "../../BusSeat/index.jsx";
 import Reviews from "../../Reviews/";
+import StopList from "../StopList";
 import {
   CardWrapper,
 } from "./BusName.styles.js";
@@ -160,6 +161,8 @@ const BusName = ({ tripData, fleet, setRoundCheck,setFirstJourneyDateCheck }) =>
             </button>
           </div>
         </div>
+
+        <StopList stops={tripData?.stops} />
 
         <div className="m-bc__foot">
           <span className="m-bc__rating">

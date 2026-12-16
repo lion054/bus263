@@ -1274,3 +1274,21 @@ body.m-noscroll { overflow: hidden; }
 .m-auth__foot { text-align: center; margin: 18px 0 0; font-size: 14px; }
 .m-auth__foot a { color: var(--brand, #e50914); font-weight: 700; }
 @media (max-width: 576px) { .m-auth { max-width: calc(100vw - 32px); } }
+
+/* ===== Stops on each bus card ===== */
+.m-stops { display: flex; align-items: flex-start; gap: 14px; padding: 14px 24px 16px; border-top: 1px dashed var(--line, #e6e8ee); }
+.m-stops__label { flex: none; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #667085); padding-top: 3px; min-width: 72px; }
+.m-stops__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; row-gap: 8px; }
+.m-stops__list li { position: relative; display: inline-flex; align-items: baseline; gap: 5px; padding: 0 22px 0 14px; font-size: 13px; white-space: nowrap; }
+.m-stops__list li::before { content: ""; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #fff; border: 2px solid #c4c9d4; box-sizing: border-box; }
+.m-stops__list li::after { content: ""; position: absolute; right: 6px; top: 50%; width: 10px; border-top: 1.5px solid #d6dae2; }
+.m-stops__list li:last-child { padding-right: 0; }
+.m-stops__list li:last-child::after { display: none; }
+.m-stops__list li.is-end::before { background: var(--brand, #e50914); border-color: var(--brand, #e50914); }
+.m-stops__list b { font-weight: 600; color: var(--ink, #111); }
+.m-stops__list li.is-end b { font-weight: 800; }
+.m-stops__list time { font-size: 12px; color: var(--muted, #667085); font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) {
+  .m-stops { flex-direction: column; gap: 8px; padding: 12px 16px; }
+  .m-stops__list li { font-size: 12.5px; padding-right: 18px; }
+}

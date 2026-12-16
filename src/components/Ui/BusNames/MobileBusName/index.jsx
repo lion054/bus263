@@ -1,4 +1,5 @@
 import { fmtDur } from "../../BusFilters";
+import StopList from "../StopList";
 import { useEffect, useState } from "react";
 import { OperatorBrand } from "../../../../lib/operators";
 import { useSelector } from "react-redux";
@@ -105,6 +106,7 @@ const MobileBusName = ({
             <p>{dropLocation?.name}</p>
           </JourneyTimeList>
         </MobileCardSecondRow>
+        <StopList stops={tripData?.stops} />
         <MobileCardThirdRow>
           <MobileCardThirdRowListItem>
             {Number(tripData?.rating) > 0 ? `★ ${tripData.rating}` : "New"}
