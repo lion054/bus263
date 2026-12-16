@@ -11,7 +11,7 @@ const ROUTES = {
   "/booking": { title: "Choose your bus", description: "Compare departure times, seats and fares, then pick your seat.", noindex: true },
   "/connections": { title: "Connecting buses", description: "Two-bus trips with a change, when no single bus goes the whole way.", noindex: true },
   "/cars": { title: "Car hire with or without a chauffeur", description: "Rent a car in Harare, Bulawayo, Victoria Falls or Johannesburg. Self-drive or with a chauffeur, one-way drop-offs, clear prices." },
-  "/trains": { title: "Train tickets", description: "Night trains between Harare, Bulawayo, Mutare and Victoria Falls, plus Johannesburg–Cape Town. Economy and sleeper fares." },
+  "/trains": { title: "Train tickets", description: "NRZ night trains between Harare, Bulawayo, Mutare and Victoria Falls. Economy and sleeper fares." },
   "/passes": { title: "Monthly and weekly bus passes", description: "Commuter bus passes for Harare, Bulawayo, Mutare and Gweru. Unlimited city rides, monthly or weekly." },
   "/track-request": { title: "Track your request", description: "Check the status of your car hire, train, pass or flight request." },
   "/blog": { title: "Travel guides and news", description: "Travel tips and route news for Zimbabwe and the SADC region." },

@@ -4,6 +4,7 @@ import { toast } from "react-toastify";
 import { addDays, atHour, cachedMobilityConfig, flightUrl, localDateTime, mobilityConfig, ymd } from "../../../lib/mobility";
 import Icon from "../Icon";
 import PlaceSelect from "../PlaceSelect";
+import AirportSelect from "../AirportSelect";
 
 const Stepper = ({ value, set, min = 1, max = 9, unit }) => (
   <div className="m-stepper">
@@ -42,10 +43,6 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
     [locations]
   );
   const only = (ids) => (ids?.length ? all.filter((o) => ids.map(String).includes(o.id)) : all);
-  const airports = useMemo(() => {
-    const iata = Object.fromEntries((cfg?.airports || []).map((a) => [String(a.id), a.iata]));
-    return all.filter((o) => iata[o.id]).map((o) => ({ ...o, iata: iata[o.id], label: o.label }));
-  }, [all, cfg]);
 
   const today = new Date();
   // flights
@@ -80,7 +77,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
     submit() {
       if (mode === "flight") {
         if (!fFrom || !fTo) return toast.error("Choose where you fly from and to");
-        if (fFrom.id === fTo.id) return toast.error("Choose two different airports");
+        if (fFrom.iata === fTo.iata) return toast.error("Choose two different airports");
         if (fTrip === "round" && fRet < fDep) return toast.error("Return must be after departure");
         const url = flightUrl({ from: fFrom.iata, to: fTo.iata, depart: fDep, ret: fTrip === "round" ? fRet : null, adults: fPax });
         window.open(url, "_blank", "noopener");
@@ -127,12 +124,12 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
         </div>
         <div className="m-search__grid m-search__grid--flight">
           <Field label="Leaving from">
-            <PlaceSelect options={airports} value={fFrom} onChange={setFFrom} placeholder="City or airport" />
+            <AirportSelect value={fFrom} onChange={setFFrom} />
           </Field>
           <div className="m-field m-field--to">
             {swapBtn(() => swap(fFrom, fTo, setFFrom, setFTo))}
             <span className="m-field__label">Going to</span>
-            <PlaceSelect options={airports} value={fTo} onChange={setFTo} placeholder="City or airport" />
+            <AirportSelect value={fTo} onChange={setFTo} />
           </div>
           <div className="m-field m-field--dates">
             <div>
@@ -160,7 +157,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
     return (
       <>
         <div className="m-search__opts">
-          <span className="m-search__hint">NRZ night trains and Shosholoza Meyl · economy and sleeper</span>
+          <span className="m-search__hint">NRZ night trains · economy and sleeper</span>
         </div>
         <div className="m-search__grid m-search__grid--train">
           <Field label="From station">

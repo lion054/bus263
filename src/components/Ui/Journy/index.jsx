@@ -104,6 +104,12 @@ const Journy = () => {
     return `${short(pickLocaiton?.name)} → ${short(dropLocaiton?.name)}`;
   };
 
+  const cityName = (id) => (locationName.find?.((l) => l.id === id)?.name || "").split(",")[0];
+  const stopsLabel = (item) => {
+    const n = Math.max(0, (item.stoppage || "").split(",").filter(Boolean).length - 2);
+    return n ? `${n} stop${n > 1 ? "s" : ""}` : "Direct";
+  };
+
   const [busyId, setBusyId] = useState(null);
   const rail = useRef(null);
   const scrollRail = (dir) => {
@@ -153,7 +159,6 @@ const Journy = () => {
   };
 
   const lang = webSettingData?.language;
-  const priceLabel = "Adult fare";
   // "$25" for one-character symbols, "USD 25" otherwise
   const money = (v) => {
     const sym = webSettingData?.currency_symbol || "";
@@ -183,12 +188,13 @@ const Journy = () => {
 
         <div className="m-rail" ref={rail} data-reveal>
           {loading
-            ? [0, 1, 2, 3].map((i) => <div key={i} className="m-skel" style={{ aspectRatio: "4 / 4.2" }} />)
+            ? [0, 1, 2, 3].map((i) => <div key={i} className="m-skel" style={{ aspectRatio: "4 / 5", borderRadius: 24 }} />)
             : journyData.map((item, i) => (
                 <button
                   type="button"
                   key={item.id}
-                  className={`m-route ${busyId === item.id ? "is-loading" : ""}`}
+                  className={`m-route m-route--v2 ${busyId === item.id ? "is-loading" : ""}`}
+                  aria-label={`${showLatestTrip(item.pick_location_id, item.drop_location_id)}, from ${money(item.adult_fair)}`}
                   onClick={() => handleBooking(item)}
                   data-haptic="medium"
                 >
@@ -196,18 +202,25 @@ const Journy = () => {
                     className={`m-route__img ${routeImage(item) ? "" : "m-route__img--art"}`}
                     style={routeImage(item) ? undefined : { "--hue": (i * 47) % 360 }}
                   >
-                    {routeImage(item) && <img src={routeImage(item)} alt="" loading="lazy" decoding="async" width="640" height="480" />}
-                    <span>{showLatestTrip(item.pick_location_id, item.drop_location_id)}</span>
+                    {routeImage(item) && <img src={routeImage(item)} alt="" loading="lazy" decoding="async" width="640" height="800" />}
                   </div>
-                  <div className="m-route__body">
-                    <div className="m-route__price">
-                      <small>{priceLabel}</small>
-                      <b>
-                        {money(item.adult_fair)}
-                      </b>
-                    </div>
+                  <div className="m-route__top">
+                    <span className="m-route__chip">
+                      <Icon name="bus" /> {stopsLabel(item)}
+                    </span>
                     <span className="m-route__go" aria-hidden="true">
                       <Icon name={busyId === item.id ? "clock" : "arrow"} />
+                    </span>
+                  </div>
+                  <div className="m-route__info">
+                    <span className="m-route__from">
+                      <i /> {cityName(item.pick_location_id)}
+                    </span>
+                    <b className="m-route__to">
+                      <i /> {cityName(item.drop_location_id)}
+                    </b>
+                    <span className="m-route__price">
+                      from <b>{money(item.adult_fair)}</b>
                     </span>
                   </div>
                 </button>
