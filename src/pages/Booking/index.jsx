@@ -540,62 +540,8 @@ const Booking = () => {
                                     }
                                   </strong>
                                 ) : (
-                                  <strong> 0 Bus found</strong>
+                                  <strong>No buses found</strong>
                                 )}
-                              </CardHeaderList>
-                              <CardHeaderList>
-                                {
-                                  languageData
-                                    ?.booking_page_card_title_departure[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList>
-                              <CardHeaderList>
-                                {
-                                  languageData
-                                    ?.booking_page_card_title_duration[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList>
-                              <CardHeaderList>
-                                {
-                                  languageData
-                                    ?.booking_page_card_title_arraival[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList>
-                              <CardHeaderList>
-                                {
-                                  languageData?.booking_page_card_title_ratings[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList>
-                              <CardHeaderList>
-                                {
-                                  languageData?.booking_page_card_title_fare[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList>
-                              {/* <CardHeaderList>
-                                {
-                                  languageData
-                                    ?.booking_page_card_title_distance[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </CardHeaderList> */}
-                              <CardHeaderList>
-                                {
-                                  languageData
-                                    ?.booking_page_card_title_seat_available[
-                                    webSettingData?.language
-                                  ]
-                                }
                               </CardHeaderList>
                             </CardHeaderListUl>
 

@@ -2,14 +2,6 @@ import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import checkboxIcon from "../../../assets/checkbox.svg";
 
-import {
-  CheckboxIcon,
-  Facilities,
-  FacilitiesHeader,
-  FacilitiesText,
-  FacilitiesUl,
-  SingleFacilities,
-} from "./BusFacilities.styles.js";
 
 const BusFacilities = ({ facility }) => {
   const { webSettingData, languageData } = useSelector(
@@ -24,7 +16,7 @@ const BusFacilities = ({ facility }) => {
       .then((res) => res.json())
       .then((data) => setFacilityList(data.data));
 
-    const facilityNumber = facility.split(",");
+    const facilityNumber = String(facility || "").split(",").filter(Boolean);
     setSingleFacilityList(facilityNumber);
   }, []);
 
@@ -39,21 +31,23 @@ const BusFacilities = ({ facility }) => {
     return slectedItem?.name;
   };
 
+  const names = singleFacilityList.map((id) => facilityName(id)).filter(Boolean);
+  if (!names.length) return null;
+
   return (
-    <Facilities>
-      <FacilitiesHeader>
-        {languageData?.booking_page_bus_facilities[webSettingData?.language]}
-      </FacilitiesHeader>
-      <FacilitiesUl>
-        {singleFacilityList.length &&
-          singleFacilityList.map((item, index) => (
-            <SingleFacilities key={index}>
-              <CheckboxIcon src={checkboxIcon} alt="checkboxIcon" />
-              <FacilitiesText>{facilityName(item)}</FacilitiesText>
-            </SingleFacilities>
-          ))}
-      </FacilitiesUl>
-    </Facilities>
+    <div className="m-fac">
+      <h4 className="m-fac__h">
+        {languageData?.booking_page_bus_facilities?.[webSettingData?.language] || "On board"}
+      </h4>
+      <ul className="m-fac__list">
+        {names.map((n) => (
+          <li key={n}>
+            <img src={checkboxIcon} alt="" aria-hidden="true" />
+            {n}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };
 

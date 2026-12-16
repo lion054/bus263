@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { OperatorBrand } from "../../lib/operators";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
@@ -177,7 +178,7 @@ const Connections = () => {
                     <button type="button" className="m-fx__row" onClick={() => setOpen(isOpen ? null : key)} aria-expanded={isOpen} data-haptic="light">
                       <div className="m-fx__op">
                         <span className="m-fx__logo"><Icon name="ticket" /></span>
-                        <span>{a.company === b.company ? a.company : `${a.company} + ${b.company}`}</span>
+                        <span className="m-op-row">{(a.company === b.company ? [a.company] : [a.company, b.company]).map((c) => <OperatorBrand key={c} company={c} size="sm" />)}</span>
                       </div>
                       <div className="m-fx__end">
                         <b>{a.departs}</b>

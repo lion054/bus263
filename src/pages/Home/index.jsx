@@ -10,6 +10,7 @@ import MobileApp from "../../components/Ui/MobileApp";
 import SearchForm from "../../components/Ui/SearchFrom";
 import Testimonial from "../../components/Ui/Testimonial";
 import Work from "../../components/Ui/Work";
+import { OPERATORS } from "../../lib/operators";
 
 // Admin content is often typed in CAPS ("BOOK YOUR BUS TICKET"); show it in sentence case.
 export const sentence = (str = "") =>
@@ -21,6 +22,25 @@ const FEATURES = [
   { icon: "ticket", title: "Instant e-ticket", text: "Straight to your phone" },
   { icon: "search", title: "Track your trip", text: "Anytime, with your ticket number" },
 ];
+
+const Operators = () => (
+  <section className="m-section m-ops" id="operators">
+    <Container>
+      <div className="m-section-head" data-reveal>
+        <p className="m-kicker">Our operators</p>
+        <h2 className="m-h2" style={{ marginTop: 10 }}>Trusted coach companies, one place to book</h2>
+      </div>
+      <ul className="m-ops__grid" data-reveal>
+        {OPERATORS.map((o) => (
+          <li key={o.name} className={`m-ops__item${o.dark ? " is-dark" : ""}`}>
+            <img src={o.logo} alt={`${o.name} logo`} loading="lazy" decoding="async" />
+            <span>{o.name}</span>
+          </li>
+        ))}
+      </ul>
+    </Container>
+  </section>
+);
 
 const HomeHero = ({ locationRef, setFilterBus }) => {
   return (
@@ -132,6 +152,7 @@ export const Home = () => {
       <HomeHero locationRef={locationRef} setFilterBus={setFilterBus} />
       <Destinations />
       <Journy />
+      <Operators />
       <Work />
       <Testimonial />
       <MobileApp />

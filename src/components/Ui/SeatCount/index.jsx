@@ -250,51 +250,27 @@ const SeatCount = ({
         break;
     }
   };
-  console.log(luggageSettings);
 
   return (
     <>
       {webSettingData?.luggage_service && (
-        <div style={{ color: "#E5343D" }}>
-          <p>
-            ***{" "}
-            {languageData?.one_luggage
-              ? languageData?.one_luggage[webSettingData?.language]
-              : "one_luggage"}{" "}
-            {""}
-            <strong>{luggageSettings?.free_luggage_kg}</strong>{" "}
-            {languageData?.kg_is_free
-              ? languageData?.kg_is_free[webSettingData?.language]
-              : "kg_is_free"}
-            .
-          </p>
-          <p>
-            ***{" "}
-            {languageData?.special_luggage
-              ? languageData?.special_luggage[webSettingData?.language]
-              : "special_luggage"}
-            (
-            {languageData?.max_length
-              ? languageData?.max_length[webSettingData?.language]
-              : "max_length"}{" "}
-            <strong>{luggageSettings?.max_length}</strong>{" "}
-            {languageData?.meters
-              ? languageData?.meters[webSettingData?.language]
-              : "meters"}{" "}
-            {languageData?.and
-              ? languageData?.and[webSettingData?.language]
-              : "and"}{" "}
-            {languageData?.max_weight
-              ? languageData?.max_weight[webSettingData?.language]
-              : "max_weight"}{" "}
-            {""}
-            <strong>{luggageSettings?.max_weight}</strong> kg)
-          </p>
+        <div className="m-lug-note" role="note">
+          <span aria-hidden="true">🧳</span>
+          <div>
+            <strong>{Number(luggageSettings?.free_luggage_kg) > 0 ? `${Number(luggageSettings.free_luggage_kg)} kg of luggage included` : "Luggage included"}</strong>
+            {(Number(luggageSettings?.max_length) > 0 || Number(luggageSettings?.max_weight) > 0) && (
+              <p>
+                Special items up to {Number(luggageSettings?.max_length) > 0 && `${Number(luggageSettings.max_length)} m`}
+                {Number(luggageSettings?.max_length) > 0 && Number(luggageSettings?.max_weight) > 0 && " and "}
+                {Number(luggageSettings?.max_weight) > 0 && `${Number(luggageSettings.max_weight)} kg`}.
+              </p>
+            )}
+          </div>
         </div>
       )}
 
       <InputArea>
-        <Children>
+        {Number(bookingData?.cseat) > 0 && (<Children>
           <InputHeader htmlFor="children">
             {languageData?.booking_page_children_seat[webSettingData?.language]}
           </InputHeader>
@@ -309,7 +285,7 @@ const SeatCount = ({
             onChange={handleChildren}
             placeholder="0"
           />
-        </Children>
+        </Children>)}
         {/* end children */}
         <Adult>
           <InputHeader htmlFor="adult">
@@ -324,7 +300,7 @@ const SeatCount = ({
           />
         </Adult>
         {/* end Adult */}
-        <Special>
+        {Number(bookingData?.spseat) > 0 && (<Special>
           <InputHeader htmlFor="special">
             {languageData?.booking_page_special_seat[webSettingData?.language]}
           </InputHeader>
@@ -339,17 +315,16 @@ const SeatCount = ({
             onChange={handleSpecial}
             placeholder="0"
           />
-        </Special>
+        </Special>)}
 
         {webSettingData?.luggage_service && (
           <>
-            <PaidLuggage>
+            {Number(luggageSettings?.paid_max_luggage_pcs) > 0 && (<PaidLuggage>
               <InputHeader htmlFor="paid_max_luggage_pcs">
                 {languageData?.paid_luggage
                   ? languageData?.paid_luggage[webSettingData?.language]
                   : "paid_luggage"}
-                (Max {luggageSettings?.paid_max_luggage_pcs} Pcs ) | Price Per
-                Pcs ({luggageSettings?.price_pcs})
+                {" "}(up to {luggageSettings?.paid_max_luggage_pcs} · {webSettingData?.currency_symbol || "$"}{Number(luggageSettings?.price_pcs)} each)
               </InputHeader>
               <SingleInput
                 id="paid_max_luggage_pcs"
@@ -360,18 +335,14 @@ const SeatCount = ({
                 }
                 placeholder="0"
               />
-            </PaidLuggage>
+            </PaidLuggage>)}
 
-            <PaidLuggage>
+            {Number(luggageSettings?.special_max_luggage_pcs) > 0 && (<PaidLuggage>
               <InputHeader htmlFor="paid_max_luggage_kg">
                 {languageData?.special_luggage
                   ? languageData?.special_luggage[webSettingData?.language]
                   : "special_luggage"}{" "}
-                (Max {luggageSettings?.special_max_luggage_pcs} Pcs ) |{" "}
-                {languageData?.price_per_pcs
-                  ? languageData?.price_per_pcs[webSettingData?.language]
-                  : "price_per_pcs"}
-                ({luggageSettings?.special_price_pcs})
+                (up to {luggageSettings?.special_max_luggage_pcs} · {webSettingData?.currency_symbol || "$"}{Number(luggageSettings?.special_price_pcs)} each)
               </InputHeader>
               <SingleInput
                 id="paid_max_luggage_kg"
@@ -382,13 +353,13 @@ const SeatCount = ({
                 }
                 placeholder="0"
               />
-            </PaidLuggage>
+            </PaidLuggage>)}
 
             {/* end special */}
           </>
         )}
 
-        {webSettingData?.luggage_service && (
+        {webSettingData?.luggage_service && Number(luggageSettings?.special_max_luggage_pcs) > 0 && (
           <SpecialLuggageWrap>
             <InputHeader htmlFor="free_luggage_pcs">
               {/* {

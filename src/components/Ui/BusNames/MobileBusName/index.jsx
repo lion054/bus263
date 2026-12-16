@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OperatorBrand } from "../../../../lib/operators";
 import { useSelector } from "react-redux";
 import { busType } from "../../../../helpers.js";
 
@@ -82,7 +83,7 @@ const MobileBusName = ({
       <MobileCard>
         <MobileCardFirstRow>
           <div>
-            <h4>{tripData?.company_name}</h4>
+            <h4><OperatorBrand company={tripData?.company_name} size="sm" /></h4>
             <p>{busType(fleet, tripData?.fleet_id)}</p>
           </div>
           <MobileViewTicketPrice color={webSettingData?.buttoncolor}>

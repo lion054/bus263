@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OperatorBrand } from "../../../../lib/operators";
 import { useSelector } from "react-redux";
 import { busType } from "../../../../helpers";
 import BookingPolicies from "../../BookingPolicies";
@@ -6,17 +7,21 @@ import BusPhoto from "../../BusPhoto/BusPhoto.jsx";
 import BusSeat from "../../BusSeat/index.jsx";
 import Reviews from "../../Reviews/";
 import {
-  BookingBtn,
-  BusDetailsLink,
-  BusDetailsLinkWrapper,
   CardWrapper,
-  InnerHeader,
-  InnerRow,
-  InnerRowLeft,
-  InnerRowright,
-  SingleCard,
-  SingleList,
 } from "./BusName.styles.js";
+
+
+const duration = (h) => {
+  const mins = Math.round(Number(h || 0) * 60);
+  const hh = Math.floor(mins / 60), mm = mins % 60;
+  return mm ? `${hh}h ${String(mm).padStart(2, "0")}m` : `${hh}h`;
+};
+const stopsLabel = (csv) => {
+  const n = String(csv || "").split(",").filter(Boolean).length - 2;
+  return n > 0 ? `${n} stop${n > 1 ? "s" : ""}` : "Direct";
+};
+// "CAG Travellers Coaches · 61 seats" style fleet names → "Higer coach · 61 seats"
+const fleetLabel = (t) => t || "Coach";
 
 const BusName = ({ tripData, fleet, setRoundCheck,setFirstJourneyDateCheck }) => {
   const { webSettingData, languageData } = useSelector(
@@ -38,7 +43,6 @@ const BusName = ({ tripData, fleet, setRoundCheck,setFirstJourneyDateCheck }) =>
   const dropLocation = location.find(
     (item) => item?.id === tripData?.drop_location_id
   );
-  console.log("tripData", tripData);
 
   useEffect(() => {
     fetch(
@@ -117,119 +121,58 @@ const BusName = ({ tripData, fleet, setRoundCheck,setFirstJourneyDateCheck }) =>
 
   return (
     <CardWrapper>
-      <SingleCard>
-        <InnerHeader>
-          <SingleList>
-            <h5>{tripData?.company_name}</h5>
-            <span>{busType(fleet, tripData?.fleet_id)}</span>
-          </SingleList>
-          <SingleList>
-            <h5>{tripData?.start_time}</h5>
-            <span>{pickLocation?.name}</span>
-          </SingleList>
-          <SingleList>
-            <h5>{tripData?.journey_hour} Hour</h5>
-          </SingleList>
-          <SingleList>
-            <h5>{tripData?.end_time}</h5>
-            <span>{dropLocation?.name}</span>
-          </SingleList>
-          <SingleList>
-            <h5>{tripData?.rating}</h5>
-          </SingleList>
-          <SingleList>
-            <h5>
-              {`${webSettingData?.currency_code} `}
-              {tripData.adult_fair}
-            </h5>
-          </SingleList>
-          <SingleList>
-            <h5>
-              {tripData?.available_seat}{" "}
-              {
-                languageData?.booking_page_card_title_seat_available[
-                  webSettingData?.language
-                ]
-              }
-            </h5>
-            {/* <span>15 Windows</span> */}
-          </SingleList>
-        </InnerHeader>
-        <InnerRow>
-          <InnerRowLeft>
-            <BusDetailsLinkWrapper>
-              <BusDetailsLink
-                onClick={showPhoto}
-                btnhvcolor={webSettingData?.buttoncolor}
-                btncolor={
-                  showBusPhoto ? webSettingData?.buttoncolor : "undefined"
-                }
-              >
-                {
-                  languageData?.booking_page_card_bus_photos_btn[
-                    webSettingData?.language
-                  ]
-                }
-              </BusDetailsLink>
-              <BusDetailsLink
-                onClick={handleShowReview}
-                btnhvcolor={webSettingData?.buttoncolor}
-                btncolor={
-                  showReview ? webSettingData?.buttoncolor : "undefined"
-                }
-              >
-                {
-                  languageData?.booking_page_card_reviews_btn[
-                    webSettingData?.language
-                  ]
-                }
-              </BusDetailsLink>
-              <BusDetailsLink
-                onClick={handleShowBookingPolicies}
-                btnhvcolor={webSettingData?.buttoncolor}
-                btncolor={
-                  showBookingPolicies
-                    ? webSettingData?.buttoncolor
-                    : "undefined"
-                }
-              >
-                {
-                  languageData?.booking_page_card_booking_policies_btn[
-                    webSettingData?.language
-                  ]
-                }
-              </BusDetailsLink>
-              <BusDetailsLink
-                onClick={showSeat}
-                btnhvcolor={webSettingData?.buttoncolor}
-                btncolor={
-                  showBusSeat ? webSettingData?.buttoncolor : "undefined"
-                }
-              >
-                {
-                  languageData?.booking_page_card_view_seats_btn[
-                    webSettingData?.language
-                  ]
-                }
-              </BusDetailsLink>
-            </BusDetailsLinkWrapper>
-          </InnerRowLeft>
-          <InnerRowright>
-            <BookingBtn
-              onClick={showSeat}
-              btnbgcolor={webSettingData?.buttoncolor}
-              btnbghvcolor={webSettingData?.buttoncolorhover}
-              btntextcolor={webSettingData?.buttontextcolor}
-            >
-              {
-                languageData?.booking_page_card_book_btn[
-                  webSettingData?.language
-                ]
-              }
-            </BookingBtn>
-          </InnerRowright>
-        </InnerRow>
-      </SingleCard>
+      <article className={`m-bc${showBusSeat ? " is-open" : ""}`}>
+        <div className="m-bc__main">
+          <div className="m-bc__op">
+            <OperatorBrand company={tripData?.company_name} showName={false} />
+            <div className="m-bc__opText">
+              <strong>{tripData?.company_name}</strong>
+              <span>{fleetLabel(busType(fleet, tripData?.fleet_id))}</span>
+            </div>
+          </div>
+
+          <div className="m-bc__route">
+            <div className="m-bc__pt">
+              <b>{tripData?.start_time}</b>
+              <span>{pickLocation?.name}</span>
+            </div>
+            <div className="m-bc__line">
+              <span className="m-bc__dur">{duration(tripData?.journey_hour)}</span>
+              <i aria-hidden="true" />
+              <span className="m-bc__stops">{stopsLabel(tripData?.stoppage)}</span>
+            </div>
+            <div className="m-bc__pt m-bc__pt--end">
+              <b>{tripData?.end_time}</b>
+              <span>{dropLocation?.name}</span>
+            </div>
+          </div>
+
+          <div className="m-bc__buy">
+            <div className="m-bc__price">
+              <small>per adult</small>
+              <b>{webSettingData?.currency_symbol || "$"}{Number(tripData?.adult_fair || 0).toFixed(0)}</b>
+            </div>
+            <span className={`m-bc__seats${Number(tripData?.available_seat) < 10 ? " is-low" : ""}`}>
+              {tripData?.available_seat} seats left
+            </span>
+            <button type="button" className="m-bc__book" onClick={showSeat}>
+              {showBusSeat ? "Hide seats" : "Select seats"}
+            </button>
+          </div>
+        </div>
+
+        <div className="m-bc__foot">
+          <span className="m-bc__rating">
+            {Number(tripData?.rating) > 0 ? <>★ {tripData.rating}</> : "New on Bus"}
+          </span>
+          <nav className="m-bc__tabs" aria-label="Trip details">
+            <button type="button" className={showBusPhoto ? "is-on" : ""} onClick={showPhoto}>Bus photos</button>
+            <button type="button" className={showReview ? "is-on" : ""} onClick={handleShowReview}>Reviews</button>
+            <button type="button" className={showBookingPolicies ? "is-on" : ""} onClick={handleShowBookingPolicies}>Booking policies</button>
+            <button type="button" className={showBusSeat ? "is-on" : ""} onClick={showSeat}>Seat map</button>
+          </nav>
+        </div>
+      </article>
 
       {showBusPhoto && <BusPhoto singleBusPhoto={singleBusPhoto.allimg} />}
       {showReview && (

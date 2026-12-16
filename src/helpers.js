@@ -124,7 +124,7 @@ export const getDropLocation = (location, values) => {
    });
 };
 
-export const isRegurnDateValid = (date) => date?.split('-').includes('NaN');
+export const isRegurnDateValid = (date) => !date || String(date).split('-').includes('NaN');
 
 export const toUpperFirst = (string) =>
    string?.charAt(0).toUpperCase() + string?.slice(1).toLowerCase();

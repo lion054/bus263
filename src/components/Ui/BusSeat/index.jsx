@@ -345,7 +345,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
 
       <div>
         <BoardingAndDropping
-          id={tripData?.id}
+          id={tripData?.subtripId || tripData?.id}
           tripId={tripData?.trip_id}
           setBoardingInfromation={setBoardingInformation}
           setDroppingInformation={setDroppingInformation}

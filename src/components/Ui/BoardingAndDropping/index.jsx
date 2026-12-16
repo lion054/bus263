@@ -34,13 +34,13 @@ const BoardingAndDropping = ({
 
    useEffect(() => {
       fetch(
-         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/boardings/${tripId}`
+         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/boardings/${tripId}?subtrip=${id || ""}`
       )
          .then((res) => res.json())
          .then((data) => setBoardingPoint(data.data));
 
       fetch(
-         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/droppings/${tripId}`
+         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/droppings/${tripId}?subtrip=${id || ""}`
       )
          .then((res) => res.json())
          .then((data) => setDroppingPoint(data.data));
@@ -48,7 +48,7 @@ const BoardingAndDropping = ({
       fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/stands`)
          .then((res) => res.json())
          .then((data) => setStandList(data.data));
-   }, [tripId]);
+   }, [tripId, id]);
    // useEffect(() => {
    //   fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/localize/strings`)
    //     .then((res) => res.json())

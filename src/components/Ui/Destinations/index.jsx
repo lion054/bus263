@@ -3,17 +3,17 @@ import Container from "../../../bootstrap/Container";
 import { cityKey, countryOf, photoFor } from "../../../lib/places";
 import Icon from "../Icon";
 
-// Zimbabwe first, then key SADC cross-border hubs. Order = display order.
+// Served destinations, most-booked first. Order = display order.
 const FEATURED = [
   { key: "victoria falls", note: "Mosi-oa-Tunya · the Smoke that Thunders", bg: "linear-gradient(135deg,#052e2b,#0f4c45 55%,#134e4a)" },
   { key: "harare", note: "Capital city", bg: "linear-gradient(135deg,#0f172a,#1e3a5f)" },
   { key: "bulawayo", note: "City of Kings", bg: "linear-gradient(135deg,#1c1917,#44403c)" },
   { key: "johannesburg", note: "Cross-border", bg: "linear-gradient(135deg,#111827,#374151)" },
   { key: "kariba", note: "Lake Kariba", bg: "linear-gradient(135deg,#082f49,#0c4a6e)" },
-  { key: "gaborone", note: "Cross-border", bg: "linear-gradient(135deg,#1e1b4b,#312e81)" },
-  { key: "lusaka", note: "Cross-border", bg: "linear-gradient(135deg,#27272a,#3f3f46)" },
-  { key: "cape town", note: "Mother City", bg: "linear-gradient(135deg,#0c0a09,#292524)" },
-  { key: "dar es salaam", note: "Indian Ocean coast", bg: "linear-gradient(135deg,#082f49,#0c4a6e)" },
+  { key: "mutare", note: "Eastern Highlands", bg: "linear-gradient(135deg,#14532d,#166534)" },
+  { key: "masvingo", note: "Great Zimbabwe", bg: "linear-gradient(135deg,#292524,#57534e)" },
+  { key: "pretoria", note: "Cross-border", bg: "linear-gradient(135deg,#1e1b4b,#312e81)" },
+  { key: "beitbridge", note: "Border town", bg: "linear-gradient(135deg,#27272a,#3f3f46)" },
 ];
 
 export const pickDestination = (id) => window.dispatchEvent(new CustomEvent("bus:destination", { detail: { id } }));
