@@ -30,8 +30,8 @@ const Checkout = () => {
   // const [languageData, setLanguageData] = useState();
 
   const [rangeValue, setRangeValue] = useState({
-    min: 300,
-    max: 3000,
+    min: 0,
+    max: 100000,
   });
   const [paymentStutas, setPaymentStutas] = useState("");
   const [passengerInformation, setPassengerInformation] = useState({

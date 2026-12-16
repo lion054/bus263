@@ -15,6 +15,7 @@ import AllReview from "./pages/AllReview";
 // import AllBlog from "./Pages/AllBlog";
 import AllWork from "./pages/AllWork";
 import Booking from "./pages/Booking";
+import Connections from "./pages/Connections";
 import Checkout from "./pages/Checkout";
 import CheckoutPayment from "./pages/Checkout/checkPayment";
 import ContactUs from "./pages/ContactUs/index";
@@ -147,7 +148,7 @@ function App() {
 
       {webSettingData ? (
         <Switch>
-          <Route exact path="/" component={() => <Home appData={appData} />} />
+          <Route exact path="/" render={() => <Home appData={appData} />} />
           <Route exact path="/blog" component={AllBlog} />
           <Route exact path="/work" component={AllWork} />
           <Route exact path="/blog/details/:id" component={SingleBlog} />
@@ -161,6 +162,7 @@ function App() {
           <Route exact path="/forgotpassword" component={ForgotPassword} />
           <Route exact path="/signup" component={Signup} />
           <Route exact path="/booking" component={Booking} />
+          <Route exact path="/connections" component={Connections} />
           <Route exact path="/checkout" component={Checkout} />
           <Route exact path="/check-payment/:id" component={CheckoutPayment} />
 

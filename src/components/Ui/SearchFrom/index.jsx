@@ -6,6 +6,7 @@ import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import exchangePhoto from "../../../assets/images/exchange.svg";
 import Icon from "../Icon";
+import { addDays, openStays } from "../../../lib/stays";
 import { dateForm, getDropLocation, getPicLocation } from "../../../helpers.js";
 import {
   addBusName,
@@ -27,6 +28,8 @@ import {
   Form,
   SearchLocation,
 } from "./SearchFrom.styles.js";
+
+const cap = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
 
 const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
   const { webSettingData, languageData, journeyDepartureDate } = useSelector(
@@ -226,7 +229,61 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     setPickLocation(updateLoc);
   };
 
+  // "Popular destinations" tiles → prefill "To", bring the search card into view
+  useEffect(() => {
+    const onPick = (e) => {
+      const id = e.detail?.id;
+      if (!id) return;
+      const all = (Array.isArray(location) ? location : []).map((item) => ({
+        value: item?.name,
+        label: item?.name,
+        id: item?.id,
+      }));
+      setDropLocation(all);
+      setPickLocation(all.filter((o) => String(o.id) !== String(id)));
+      setValues((v) => ({
+        ...v,
+        drop_location: id,
+        pick_location: String(v.pick_location) === String(id) ? undefined : v.pick_location,
+      }));
+      const card = document.getElementById("search");
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.remove("is-flash");
+        void card.offsetWidth;
+        card.classList.add("is-flash");
+        setTimeout(() => locationRef?.current?.focus?.(), 650);
+      }
+    };
+    window.addEventListener("bus:destination", onPick);
+    return () => window.removeEventListener("bus:destination", onPick);
+  }, [location, locationRef]);
+
   const [spun, setSpun] = useState(false);
+  // search card modes: bus tickets, stays (hotels / BnBs), or bus + stay
+  const [mode, setMode] = useState("bus");
+  const [tripType, setTripType] = useState("one");
+  const [directOnly, setDirectOnly] = useState(false);
+  const [guests, setGuests] = useState(2);
+  const [stayIn, setStayIn] = useState(() => new window.Date());
+  const [stayOut, setStayOut] = useState(() => addDays(new window.Date(), 2));
+  const chooseTrip = (t) => {
+    setTripType(t);
+    if (t === "one") setJourneyReturnDate("");
+  };
+  const stayPlace = () => (Array.isArray(location) ? location : []).find((l) => l.id === values.drop_location);
+  const searchStays = (kind) => {
+    const dest = stayPlace();
+    if (!dest) {
+      toast.error("Choose where you're staying");
+      return;
+    }
+    if (stayOut <= stayIn) {
+      toast.error("Check-out must be after check-in");
+      return;
+    }
+    openStays({ name: dest.name, checkin: stayIn, checkout: stayOut, adults: guests }, kind);
+  };
   const handleSwap = () => {
     setSpun((v) => !v);
     const all = (Array.isArray(location) ? location : []).map((item) => ({
@@ -245,6 +302,10 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (mode === "stay") {
+      searchStays("hotels");
+      return;
+    }
     // Remove all old local storage data
     dispatch(regularBookingInformation(" "));
     dispatch(updateFareSummery(null));
@@ -305,6 +366,12 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     dispatch(setJourneyDepartureDate(journeyStartDate));
     localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
 
+    if (mode === "combo") {
+      const checkin = journeyStartDate;
+      const checkout = journeyReturnDate && journeyReturnDate > checkin ? journeyReturnDate : addDays(checkin, 2);
+      openStays({ name: dropLocation?.name, checkin, checkout, adults: guests }, "hotels");
+    }
+
     // if (searchInfo?.journeydate === searchInfo?.returnDate) {
     //   toast.error("journey date and return date must not be the same");
     //   return;
@@ -327,7 +394,20 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
       history.push("/booking");
     } else {
       dispatch(addBusName(null));
-
+      // No single bus covers it: look for two-bus connections before giving up
+      if (!directOnly) try {
+        const conn = await (
+          await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/connections`, { method: "POST", body: formData })
+        ).json();
+        if (conn?.status === "success" && conn.data?.length) {
+          localStorage.setItem(
+            "connectionResults",
+            JSON.stringify({ ...conn, from: pickLocation?.name || pickLocation?.label, to: dropLocation?.name || dropLocation?.label, journeydate: dateForm(journeyStartDate) })
+          );
+          history.push("/connections");
+          return;
+        }
+      } catch (e) {}
       toast.error(`${result?.message}`);
     }
   };
@@ -346,8 +426,115 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
       <Form onSubmit={handleSubmit} style={!isHome ? { padding: 0 } : undefined}>
         {!isHome ? (
           // for home page — 2026 layout
-          <div className="m-search" id="search">
-            <div className="m-search__grid">
+          <div className={`m-search m-search--${mode}`} id="search">
+            <div className="m-search__tabs" role="tablist" aria-label="What are you booking?">
+              {[
+                ["bus", "bus", "Bus tickets"],
+                ["stay", "bed", "Stays"],
+                ["combo", "home", "Bus + Stay"],
+              ].map(([id, icon, label]) => (
+                <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "is-on" : ""} onClick={() => setMode(id)} data-haptic="selection">
+                  <Icon name={icon} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+
+            {mode !== "stay" ? (
+              <div className="m-search__opts">
+                {[
+                  ["one", "One-way"],
+                  ["round", "Round-trip"],
+                ].map(([id, label]) => (
+                  <label key={id} className="m-opt">
+                    <input type="radio" name="tripType" checked={tripType === id} onChange={() => chooseTrip(id)} /> {label}
+                  </label>
+                ))}
+                <span className="m-search__sep" />
+                <label className="m-opt">
+                  <input type="checkbox" checked={directOnly} onChange={(e) => setDirectOnly(e.target.checked)} /> Direct buses only
+                </label>
+                {mode === "combo" && <span className="m-search__hint">Hotels &amp; BnBs in your destination open in a new tab</span>}
+              </div>
+            ) : (
+              <div className="m-search__opts">
+                <span className="m-search__hint">Hotels, guesthouses, rooms and BnBs from our partners</span>
+              </div>
+            )}
+
+            {mode === "stay" ? (
+              <div className="m-search__grid m-search__grid--stay">
+                <div className="m-field">
+                  <span className="m-field__label">
+                    <Icon name="bed" /> Where are you staying?
+                  </span>
+                  <SearchLocation
+                    classNamePrefix="rs"
+                    styles={cursorStyles}
+                    placeholder="City or town"
+                    aria-label="Where are you staying"
+                    options={dropLocation}
+                    value={dropLocation[getDropLocation(dropLocation, values)] || null}
+                    onChange={handleDroppingChange}
+                    components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
+                  />
+                </div>
+                <div className="m-field">
+                  <span className="m-field__label">
+                    <Icon name="calendar" /> Check-in
+                  </span>
+                  <Calendar
+                    onChange={(d) => {
+                      setStayIn(d);
+                      if (stayOut <= d) setStayOut(addDays(d, 1));
+                    }}
+                    value={stayIn}
+                    clearIcon={null}
+                    format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
+                    minDate={moment().toDate()}
+                  />
+                </div>
+                <div className="m-field">
+                  <span className="m-field__label">
+                    <Icon name="calendar" /> Check-out
+                  </span>
+                  <Calendar
+                    onChange={setStayOut}
+                    value={stayOut}
+                    clearIcon={null}
+                    format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
+                    minDate={addDays(stayIn, 1)}
+                  />
+                </div>
+                <div className="m-field">
+                  <span className="m-field__label">
+                    <Icon name="user" /> Guests
+                  </span>
+                  <div className="m-stepper">
+                    <button type="button" aria-label="Fewer guests" onClick={() => setGuests((g) => Math.max(1, g - 1))} data-haptic="selection">
+                      <Icon name="minus" />
+                    </button>
+                    <b>
+                      {guests} adult{guests > 1 ? "s" : ""}
+                    </b>
+                    <button type="button" aria-label="More guests" onClick={() => setGuests((g) => Math.min(12, g + 1))} data-haptic="selection">
+                      <Icon name="plus" />
+                    </button>
+                  </div>
+                </div>
+                <div className="m-search__actions">
+                  <button type="button" className="m-btn m-btn--ghost m-search__alt" onClick={() => searchStays("homes")} data-haptic="medium">
+                    <Icon name="home" /> Homes &amp; BnBs
+                  </button>
+                  <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
+                    <Icon name="search" /> Search hotels
+                  </button>
+                </div>
+              </div>
+            ) : (
+            <div className={`m-search__grid ${tripType === "one" ? "m-search__grid--oneway" : ""}`}>
               <div className="m-field">
                 <span className="m-field__label">
                   <Icon name="pin" /> {languageData?.search_form_from_input?.[webSettingData?.language] || "From"}
@@ -402,11 +589,12 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                   onChange={startJourneyDateHandler}
                   value={journeyStartDate}
                   clearIcon={null}
-                  dateFormat="MM/dd/yyyy"
+                  format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
                   minDate={moment().toDate()}
                 />
               </div>
-              <div className="m-field">
+              {tripType === "round" && <div className="m-field">
                 <span className="m-field__label">
                   <Icon name="calendar" /> {languageData?.search_form_retrurn_date?.[webSettingData?.language] || "Return"}
                 </span>
@@ -414,18 +602,20 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                   onChange={returnJourneyDateHandler}
                   value={journeyReturnDate}
                   clearIcon={null}
-                  dateFormat="MM/dd/yyyy"
+                  format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
                   minDate={journeyStartDate || moment().toDate()}
                   dayPlaceholder="dd"
                   monthPlaceholder="mm"
                   yearPlaceholder="yyyy"
                 />
-              </div>
+              </div>}
               <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
                 <Icon name="search" />
-                {languageData?.search_form_button?.[webSettingData?.language] || "Search buses"}
+                {mode === "combo" ? "Search bus + stay" : cap(languageData?.search_form_button?.[webSettingData?.language] || "Search buses")}
               </button>
             </div>
+            )}
           </div>
         ) : (
           <div>
@@ -473,8 +663,12 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                     onChange={startJourneyDateHandler}
                     value={journeyStartDate}
                     clearIcon={null}
-                    dateFormat="MM/dd/yyyy"
+                    format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
                     minDate={moment().toDate()}
+                    dayPlaceholder="dd"
+                    monthPlaceholder="mm"
+                    yearPlaceholder="yyyy"
                   />
                 </BookingPageJourneyDate>
                 <BookingPageReturnDate>
@@ -483,7 +677,8 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                     onChange={returnJourneyDateHandler}
                     value={journeyReturnDate}
                     clearIcon={null}
-                    dateFormat="MM/dd/yyyy"
+                    format="dd/MM/y"
+                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
                     minDate={journeyStartDate}
                     valueDefault={null}
                     dayPlaceholder="dd"

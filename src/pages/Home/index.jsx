@@ -3,11 +3,11 @@ import { useSelector } from "react-redux";
 import Layout from "../../bootstrap/Layout";
 import Container from "../../bootstrap/Container";
 import Blog from "../../components/Ui/Blog";
+import Destinations from "../../components/Ui/Destinations";
 import Icon from "../../components/Ui/Icon";
 import Journy from "../../components/Ui/Journy";
 import MobileApp from "../../components/Ui/MobileApp";
 import SearchForm from "../../components/Ui/SearchFrom";
-import Subscribe from "../../components/Ui/Subscribe";
 import Testimonial from "../../components/Ui/Testimonial";
 import Work from "../../components/Ui/Work";
 
@@ -17,7 +17,7 @@ export const sentence = (str = "") =>
 
 const FEATURES = [
   { icon: "seat", title: "Pick your seat", text: "Live seat map, no surprises" },
-  { icon: "card", title: "Pay online", text: "Secure checkout" },
+  { icon: "card", title: "Secure payments", text: "Pay online in USD" },
   { icon: "ticket", title: "Instant e-ticket", text: "Straight to your phone" },
   { icon: "search", title: "Track your trip", text: "Anytime, with your ticket number" },
 ];
@@ -44,10 +44,10 @@ const HomeHero = ({ locationRef, setFilterBus }) => {
       <Container>
         <div className="m-hero__copy">
           <p className="m-eyebrow">
-            <i /> {webSettingData?.apptitle ? `${webSettingData.apptitle} · ` : ""}Online bus tickets
+            <i /> Zimbabwe &amp; SADC bus tickets
           </p>
           <h1 className="m-h1">{hero ? sentence(hero.title) : <span className="m-skel" style={{ display: "inline-block", width: "70%", height: "1em" }} />}</h1>
-          <p className="m-lead">{hero?.sub_title || "Choose your route, pick your seat and pay securely online."}</p>
+          <p className="m-lead">{hero?.sub_title || "Victoria Falls, Harare, Bulawayo, Johannesburg and beyond — pick your seat and pay securely in USD."}</p>
           <div className="m-hero__trust">
             <span><Icon name="seat" /> Choose your seat</span>
             <span><Icon name="shield" /> Secure checkout</span>
@@ -147,12 +147,12 @@ export const Home = () => {
     >
       <HomeHero locationRef={locationRef} setFilterBus={setFilterBus} />
       <FeatureStrip />
+      <Destinations />
       <Journy />
       <Work />
       <Testimonial />
       <MobileApp />
       <Blog />
-      <Subscribe />
     </Layout>
   );
 };

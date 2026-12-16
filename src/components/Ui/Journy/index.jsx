@@ -9,6 +9,11 @@ import {
   SearchInfoStore,
 } from "../../../redux/action/busAction.js";
 import Icon from "../Icon";
+import { photoFor } from "../../../lib/places";
+
+// API returns ".../public/" when a route has no photo
+const hasImage = (url) => !!url && !/\/public\/?$/.test(url);
+const routeImage = (item) => (hasImage(item.imglocation) ? item.imglocation : photoFor(item.name));
 
 const Journy = () => {
   const { webSettingData, languageData } = useSelector(
@@ -95,7 +100,8 @@ const Journy = () => {
   const showLatestTrip = (pickId, dropId) => {
     const pickLocaiton = locationName.find((item) => item.id === pickId);
     const dropLocaiton = locationName.find((item) => item.id === dropId);
-    return `${pickLocaiton?.name} - ${dropLocaiton?.name}`;
+    const short = (n) => (n || "").split(",")[0];
+    return `${short(pickLocaiton?.name)} → ${short(dropLocaiton?.name)}`;
   };
 
   const [busyId, setBusyId] = useState(null);
@@ -147,7 +153,12 @@ const Journy = () => {
   };
 
   const lang = webSettingData?.language;
-  const priceLabel = languageData?.journey_page_booking_price?.[lang] || "From";
+  const priceLabel = "Adult fare";
+  // "$25" for one-character symbols, "USD 25" otherwise
+  const money = (v) => {
+    const sym = webSettingData?.currency_symbol || "";
+    return sym.length === 1 ? `${sym}${v}` : `${webSettingData?.currency_code || sym} ${v}`;
+  };
 
   if (!loading && !journyData?.length) return null;
 
@@ -170,7 +181,7 @@ const Journy = () => {
           </div>
         </div>
 
-        <div className="m-rail" ref={rail}>
+        <div className="m-rail" ref={rail} data-reveal>
           {loading
             ? [0, 1, 2, 3].map((i) => <div key={i} className="m-skel" style={{ aspectRatio: "4 / 4.2" }} />)
             : journyData.map((item, i) => (
@@ -179,18 +190,19 @@ const Journy = () => {
                   key={item.id}
                   className={`m-route ${busyId === item.id ? "is-loading" : ""}`}
                   onClick={() => handleBooking(item)}
-                  data-reveal
                   data-haptic="medium"
-                  style={{ "--i": Math.min(i, 4) }}
                 >
-                  <div className="m-route__img" style={{ backgroundImage: item.imglocation ? `url(${item.imglocation})` : undefined }}>
+                  <div
+                    className={`m-route__img ${routeImage(item) ? "" : "m-route__img--art"}`}
+                    style={routeImage(item) ? { backgroundImage: `url(${routeImage(item)})` } : { "--hue": (i * 47) % 360 }}
+                  >
                     <span>{showLatestTrip(item.pick_location_id, item.drop_location_id)}</span>
                   </div>
                   <div className="m-route__body">
                     <div className="m-route__price">
                       <small>{priceLabel}</small>
                       <b>
-                        {webSettingData?.currency_symbol || webSettingData?.currency_code} {item.adult_fair}
+                        {money(item.adult_fair)}
                       </b>
                     </div>
                     <span className="m-route__go" aria-hidden="true">

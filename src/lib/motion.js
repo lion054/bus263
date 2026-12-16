@@ -54,6 +54,13 @@ export function initMotion() {
         document.body.classList.toggle("dock-visible", show);
       }
 
+      // fail-safe: anything already scrolled into (or past) view is shown even if the
+      // IntersectionObserver missed it during a fast scroll or a jump
+      const limit = window.innerHeight * 0.98;
+      document.querySelectorAll("[data-reveal]:not(.is-visible)").forEach((el) => {
+        if (el.getBoundingClientRect().top < limit) el.classList.add("is-visible");
+      });
+
       if (!reduced) {
         const photo = document.querySelector(".m-hero__photo");
         if (photo) photo.style.setProperty("--parallax", `${Math.min(y, 600) * 0.12}px`);
@@ -62,5 +69,14 @@ export function initMotion() {
     });
   };
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
   onScroll();
+  // last resort for content that loads (API data) while the user isn't scrolling:
+  // anything on screen or above it is shown; below-the-fold items still animate on scroll
+  setInterval(() => {
+    const limit = window.innerHeight * 0.98;
+    document.querySelectorAll("[data-reveal]:not(.is-visible)").forEach((el) => {
+      if (el.getBoundingClientRect().top < limit) el.classList.add("is-visible");
+    });
+  }, 1000);
 }

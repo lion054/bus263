@@ -37,7 +37,8 @@ function Footer() {
             <Link to="/" aria-label="Home">
               <img src={webSettingData?.headerlogo || webSettingData?.footerlogo} alt={webSettingData?.logotext || "logo"} />
             </Link>
-            <p>Book intercity bus tickets online — pick your seat, pay securely and travel with your e-ticket.</p>
+            <p>Intercity and cross-border bus tickets across Zimbabwe and the SADC region — pick your seat, pay in USD and travel with your e-ticket.</p>
+            <p style={{ marginTop: 10, fontSize: 12 }}>Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a> contributors · Photos from <a href="https://unsplash.com/?utm_source=bus&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>Unsplash</a> (<a href="/img/places/credits.json" style={{ color: "inherit" }}>credits</a>)</p>
             {(ios || droid) && (
               <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
                 {ios && (

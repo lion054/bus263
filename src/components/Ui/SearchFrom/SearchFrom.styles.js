@@ -1,5 +1,5 @@
 import DatePicker from "react-date-picker";
-import Select from "react-select";
+import PlaceSelect from "../PlaceSelect";
 import styled from "styled-components";
 import Button from "../../../bootstrap/Button";
 import TextField from "../../../bootstrap/TextField";
@@ -219,7 +219,8 @@ export const BookingPageSearchBtn = styled(Button)`
   }
   `}
 `;
-export const SearchLocation = styled(Select)`
+// From/To fields: city list + OpenStreetMap place predictions
+export const SearchLocation = styled(PlaceSelect)`
   font-size: 14px;
   text-transform: capitalize;
   flex: 1;

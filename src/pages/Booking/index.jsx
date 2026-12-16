@@ -53,8 +53,8 @@ const Booking = () => {
   const [heroData, setHeroData] = useState([]);
   const [width, setWidth] = useState();
   const [rangeValue, setRangeValue] = useState({
-    min: 300,
-    max: 3000,
+    min: 0,
+    max: 100000,
   });
   const [commomArray, setCommomArray] = useState([]);
   const [arrivalDuration, setArrivalDuration] = useState("");
