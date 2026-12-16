@@ -311,7 +311,7 @@ const SideBar = ({
           {/* end summary */}
           <PromoCode setDiscountValue={setDiscountValue} />
           {/* end PromoCode */}
-          <Advertisment advertisement={checkoutAdvertisement} />
+          {/* checkout stays focused: no ads */}
           {/* end Advertisment */}
         </RightWrapper>
       )}

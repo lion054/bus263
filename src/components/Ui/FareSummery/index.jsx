@@ -75,7 +75,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
     return isNaN(value) ? 0 : value;
   };
 
-  const getGrandTotalAmount = () => {
+  const rawGrandTotalAmount = () => {
     const luggageFare = journeyInfo?.isRoundTrip
       ? journeyInfo?.luggageInfo?.luggageCost
       : bookingInfo?.luggageInfo?.luggageCost;
@@ -133,6 +133,14 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         }
       }
     }
+  };
+
+  // Never show NaN: with no tax configured fall back to fare + luggage.
+  const getGrandTotalAmount = () => {
+    const v = Number(rawGrandTotalAmount());
+    if (Number.isFinite(v) && v > 0) return Number(v.toFixed(2));
+    const leg = (x) => (x ? Number(x.totalprice || 0) + Number(x?.luggageInfo?.luggageCost || 0) : 0);
+    return Number((leg(bookingInfo) + (journeyInfo?.isRoundTrip ? leg(journeyInfo) : 0)).toFixed(2));
   };
 
   const isRoundTrip = journeyInfo?.isRoundTrip;
@@ -379,7 +387,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   };
 
   return (
-    <Summary>
+    <Summary className="m-fs">
       <FareSummaryWrapper>
         <FareSummaryHeader>
           {languageData?.side_bar_fare_summery_title[webSettingData?.language]}
@@ -403,7 +411,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
                 ? languageData?.adult[webSettingData?.language]
                 : "adult"}
             </div>
-            <div>
+            <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.cseat : bookingInfo?.cseat) > 0 ? "" : "m-hide"}>
               {journeyInfo?.isRoundTrip
                 ? journeyInfo?.cseat == ""
                   ? "0"
@@ -413,7 +421,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
                 ? languageData?.child[webSettingData?.language]
                 : "child"}
             </div>
-            <div>
+            <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.spseat : bookingInfo?.spseat) > 0 ? "" : "m-hide"}>
               {journeyInfo?.isRoundTrip
                 ? journeyInfo?.spseat == ""
                   ? "0"
@@ -641,7 +649,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         </div>
         <strong>
           {`${webSettingData?.currency_code} `}
-          {getGrandTotalAmount()}
+          {Number(getGrandTotalAmount()).toFixed(2)}
         </strong>
       </SubTotalAmount>
       <Discount>

@@ -143,7 +143,7 @@ const UserProfile = ({ token }) => {
                   setvalues({ ...values, id_type: e.target.value })
                 }
               >
-                <option value="Nid">NID</option>
+                <option value="Nid">ID</option>
                 <option value="Passport">PP</option>
               </Select>
               <TextField

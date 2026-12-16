@@ -104,6 +104,35 @@ const Payment = ({
     }
   }, []);
 
+  const validateBooking = async () => {
+    const p = passengerInformation || {};
+    const missing = [
+      [p.login_email, "your email address"],
+      [p.login_mobile, "your mobile number"],
+      [p.first_name, "the passenger's full name"],
+      [p.id_number, "the passenger's ID or passport number"],
+      [p.nok_name, "a next of kin name"],
+      [p.nok_phone, "a next of kin phone number"],
+      [paymentGateway, "a payment method"],
+    ].find(([v]) => !String(v || "").trim());
+    if (missing) { toast.error(`Please add ${missing[1]}.`); return false; }
+    if (!validateEmail(p.login_email)) { toast.error("Please check your email address."); return false; }
+
+    if (date && allBookingInformation?.bookingInfo?.subtripId) {
+      const result = await fetchSeatData(date, allBookingInformation?.bookingInfo?.subtripId);
+      const taken = (result?.seatlayout || []).flat().filter((x) => x && x.isReserved).map((x) => x.seat_no);
+      if (seatsForBooking.some((seat) => taken.includes(seat))) {
+        toast.error("Sorry, one of your seats was just booked. Please choose another seat.");
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const handlePay = async () => {
+    if (await validateBooking()) handleSubmitPayment("Pay Now");
+  };
+
   const paymentStutasChange = async (e) => {
     // *check seat available or not
 
@@ -183,12 +212,9 @@ const Payment = ({
       );
   };
 
+  // Every booking is confirmed by payment: there is no pay-later option.
   useEffect(() => {
-    var ele = document.querySelectorAll("input[type='radio']:checked");
-    for (let index = 0; index < ele.length; index++) {
-      ele[index].checked = false;
-    }
-    setPaymentStutas("");
+    setPaymentStutas("Pay Now");
   }, [passengerInformation, setPaymentStutas]);
 
   const initPayPal = {
@@ -197,135 +223,57 @@ const Payment = ({
     intent: "capture",
   };
 
+  const symbol = webSettingData?.currency_symbol || "$";
+  const amount = Number(allBookingInformation?.totalprice);
+  const METHOD = {
+    stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },
+    sslcommerz: { label: "SSLCommerz", hint: "Cards and mobile wallets" },
+    paypal: { label: "PayPal", hint: "Pay with your PayPal account" },
+    paystack: { label: "Paystack", hint: "Cards and bank transfer" },
+    flutterwave: { label: "Flutterwave", hint: "Cards and mobile money" },
+    razorpay: { label: "Razorpay", hint: "Cards and UPI" },
+  };
+
   return (
-    <>
-      <PaymentMethod>
-        <SinglePayment>
-          <PaymentInput
-            type="radio"
-            id="payNow"
-            name="paymentStutas"
-            value="Pay Now"
-            onChange={(e) => paymentStutasChange(e)}
-          />
-          <Label htmlFor="payNow">
-            {
-              languageData?.checkout_page_payNow_radio_btn[
-                webSettingData?.language
-              ]
-            }
-          </Label>
-        </SinglePayment>
+    <section className="m-co__card m-pay">
+      <header className="m-co__head">
+        <span className="m-co__step">3</span>
+        <div>
+          <h2>Payment</h2>
+          <p>Your seats are confirmed as soon as payment goes through. Your e-ticket is sent straight away.</p>
+        </div>
+      </header>
 
-        {webSettingData?.pay_later && (
-          <SinglePayment>
-            <PaymentInput
-              type="radio"
-              id="payLatter"
-              name="paymentStutas"
-              value="Pay Latter"
-              onChange={(e) => paymentStutasChange(e)}
-            />
-            <Label htmlFor="payLatter">
-              {
-                languageData?.checkout_page_payLatter_radio_btn[
-                  webSettingData?.language
-                ]
-              }
-            </Label>
-          </SinglePayment>
-        )}
-      </PaymentMethod>
-
-      {paymentStutas === "Pay Now" && (
-        <PaymentUl>
-          {paymentMethods?.map((item) => (
-            <SinglePayment key={item.id}>
-              <PaymentInput
+      <div className="m-pay__methods" role="radiogroup" aria-label="Payment method">
+        {paymentMethods?.map((item) => {
+          const m = METHOD[item.name] || { label: languageData?.[item.name]?.[webSettingData?.language] || item.name, hint: "" };
+          const on = paymentGateway === item.name;
+          return (
+            <label key={item.id} className={`m-pay__method${on ? " is-on" : ""}`}>
+              <input
                 type="radio"
-                id={item.name}
                 name="payment"
                 value={item.name}
-                onChange={(e) => setpaymentGateway(e.target.value)}
+                checked={on}
+                onChange={(e) => { setPaymentStutas("Pay Now"); setpaymentGateway(e.target.value); }}
               />
-              <Label htmlFor={item.name}>
-                {languageData?.[item.name][webSettingData?.language]}
-              </Label>
-            </SinglePayment>
-          ))}
-        </PaymentUl>
-      )}
+              <span className="m-pay__dot" aria-hidden="true" />
+              <span className="m-pay__txt"><b>{m.label}</b>{m.hint && <small>{m.hint}</small>}</span>
+            </label>
+          );
+        })}
+      </div>
 
-      {/* {paymentStutas === "Pay Now" && (
-        <div
-          style={{
-            display: "flex",
-            // justifyContent: "space-between",
-            gap: "50px",
-            direction: "rtl",
-
-            marginTop: "20px",
-            overflowX: "auto",
-          }}
-          className="payment-buttons-style"
-        >
-          <div className="pay-buttons-right">
-            {paymentMethods?.map((paymentMethod) => (
-              <div
-                onClick={() => {
-                  setpaymentGateway(paymentMethod.name);
-                  setTimeout(() => {
-                    handleSubmitPayment(paymentStutas);
-                  }, 1000);
-                }}
-              >
-                {paymentMethod.name}
-              </div>
-            ))}
-          </div>
-        </div>
-      )} */}
-
-      {paymentStutas === "Pay Now" && paymentGateway && (
-        <ButtonWrapper>
-          <CancelButton onClick={handleCancel}>
-            {languageData?.checkout_page_cancel_btn[webSettingData?.language]}
-          </CancelButton>
-          <PaymentButton
-            onClick={() => handleSubmitPayment(paymentStutas)}
-            btnbghvcolor={webSettingData?.buttoncolorhover}
-            btnbgcolor={webSettingData?.buttoncolor}
-          >
-            {
-              languageData?.checkout_page_book_your_ticket_btn[
-                webSettingData?.language
-              ]
-            }
-          </PaymentButton>
-        </ButtonWrapper>
-      )}
-
-      {/* </PaymentAndButton> */}
-
-      {paymentStutas === "Pay Latter" && (
-        <ButtonWrapper>
-          <CancelButton onClick={handleCancel}>
-            {languageData?.checkout_page_cancel_btn[webSettingData?.language]}
-          </CancelButton>
-          <PaymentButton
-            onClick={() => handleSubmitPayment(paymentStutas)}
-            btnbghvcolor={webSettingData?.buttoncolorhover}
-            btnbgcolor={webSettingData?.buttoncolor}
-          >
-            {
-              languageData?.checkout_page_book_your_ticket_btn[
-                webSettingData?.language
-              ]
-            }
-          </PaymentButton>
-        </ButtonWrapper>
-      )}
-    </>
+      <button type="button" className="m-pay__btn" onClick={handlePay}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        {Number.isFinite(amount) && amount > 0 ? `Pay ${symbol}${amount.toFixed(2)} securely` : "Pay securely"}
+      </button>
+      <p className="m-pay__fine">
+        By paying you agree to the <a href="/terms-and-condition" target="_blank" rel="noreferrer">terms</a> and{" "}
+        <a href="/refund-policy" target="_blank" rel="noreferrer">refund policy</a>. Online booking closes 2 hours before departure.
+      </p>
+      <button type="button" className="m-pay__cancel" onClick={handleCancel}>Cancel booking</button>
+    </section>
   );
 };
 

@@ -51,7 +51,7 @@ export const PaymentHelper = async (
 
   bookingData.append(
     "first_name",
-    ` ${passengerInformation.gender || "Mr"} ${passengerInformation.first_name}`
+    passengerInformation.first_name
   );
   bookingData.append("last_name", passengerInformation.last_name);
   bookingData.append("id_type", passengerInformation.id_type || "Nid");
@@ -60,6 +60,9 @@ export const PaymentHelper = async (
   bookingData.append("address", passengerInformation.address);
   bookingData.append("city", passengerInformation.city);
   bookingData.append("zip_code", passengerInformation.zip_code);
+  bookingData.append("nok_name", passengerInformation.nok_name || "");
+  bookingData.append("nok_phone", passengerInformation.nok_phone || "");
+  bookingData.append("nok_relationship", passengerInformation.nok_relationship || "");
   bookingData.append("coupon_code", coupon);
   bookingData.append("callback_url", `${baseUrl}/ticket-tracking`);
 

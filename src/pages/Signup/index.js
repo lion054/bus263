@@ -324,7 +324,7 @@ export const Signup = () => {
                               setValues({ ...values, id_type: e.target.value })
                            }
                         >
-                           <option value="Nid">NID</option>
+                           <option value="Nid">ID</option>
                            <option value="Passport">PP</option>
                         </Select>
 

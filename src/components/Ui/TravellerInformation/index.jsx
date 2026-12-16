@@ -351,224 +351,116 @@ const TravellerInformation = ({
 
   return (
     <TravelarInformation>
-      <InformationHeader>
-        {languageData?.checkout_page_title[webSettingData?.language]}
-      </InformationHeader>
+      <section className="m-co__card">
+      <header className="m-co__head">
+        <span className="m-co__step">2</span>
+        <div>
+          <h2>Passenger details</h2>
+          <p>As shown on the ID or passport you'll travel with.</p>
+        </div>
+      </header>
 
-      <Passenger>
-        <label htmlFor="name">
-          {
-            languageData?.checkout_page_passenger_title[
-              webSettingData?.language
-            ]
-          }
-          <samp style={{ color: "red" }}>
-            {" "}
-            <b>*</b>
-          </samp>
-        </label>
-        <UserContactWrapper>
-          <FirstNameAndNid>
-            <Select
-              name="gender"
-              id={`gender`}
-              onChange={(e) =>
-                setPassengerInformation({
-                  ...passengerInformation,
-                  gender: e.target.value,
-                })
-              }
-            >
-              <option value="Mr">Mr</option>
-              <option value="Ms">Ms</option>
-            </Select>
-
-            <TextField
-              id={`name`}
-              name={`name`}
-              type="text"
-              disabled={isDisabled}
-              placeholder={
-                languageData?.checkout_page_passenger_input_text[
-                  webSettingData?.language
-                ]
-              }
-              value={passengerInformation?.first_name}
-              onChange={(e) =>
-                setPassengerInformation({
-                  ...passengerInformation,
-                  first_name: e.target.value,
-                })
-              }
-              autoComplete="nope"
-            />
-          </FirstNameAndNid>
-          <TextField
+      <div className="m-co__grid">
+        <label className="m-cf m-cf--full">
+          <span>Full name <i>*</i></span>
+          <input
             type="text"
-            placeholder={
-              languageData?.surname
-                ? languageData?.surname[webSettingData?.language]
-                : "surname"
-            }
-            name={`surName`}
-            value={passengerInformation?.last_name}
-            onChange={(e) =>
+            autoComplete="name"
+            disabled={isDisabled}
+            placeholder="e.g. Tendai Moyo"
+            value={passengerInformation?.full_name ?? [passengerInformation?.first_name, passengerInformation?.last_name].filter(Boolean).join(" ")}
+            onChange={(e) => {
+              const full = e.target.value;
+              const parts = full.trim().split(/\s+/);
+              const last = parts.length > 1 ? parts.pop() : "";
               setPassengerInformation({
                 ...passengerInformation,
-                last_name: e.target.value,
-              })
-            }
-            autoComplete="nope"
+                full_name: full,
+                first_name: parts.join(" "),
+                last_name: last,
+                gender: "",
+                country_id: passengerInformation?.country_id || webSettingData?.country,
+              });
+            }}
           />
-        </UserContactWrapper>
-      </Passenger>
-      {/* end passenger */}
-
-      <Nid>
-        <label htmlFor={`nid`}>
-          {languageData?.checkout_page_nid_title[webSettingData?.language]}
-        </label>
-        {/* start */}
-        <FirstNameAndNid>
-          <Select
-            name={`id_type`}
-            id={`id_type`}
-            onChange={(e) =>
-              setPassengerInformation({
-                ...passengerInformation,
-                id_type: e.target.value,
-              })
-            }
-          >
-            <option value="Nid">NID</option>
-            <option value="Passport">PP</option>
-          </Select>
-          <TextField
-            id={`nid`}
-            name={`passPort`}
-            type="text"
-            placeholder={
-              languageData?.checkout_page_nid_input_text[
-                webSettingData?.language
-              ]
-            }
-            value={passengerInformation?.id_number}
-            onChange={(e) =>
-              setPassengerInformation({
-                ...passengerInformation,
-                id_number: e.target.value,
-              })
-            }
-          />
-        </FirstNameAndNid>
-      </Nid>
-
-      {!isRegesteredUser && (
-        <Address>
-          <label htmlFor="zip">
-            {languageData?.checkout_page_zip_title[webSettingData?.language]}
-          </label>
-          <CityAndZip>
-            <TextField
-              id="zip"
-              type="number"
-              onKeyDown={(e) =>
-                exceptThisSymbols.includes(e.key) && e.preventDefault()
-              }
-              placeholder={
-                languageData?.checkout_page_zip_input_text[
-                  webSettingData?.language
-                ]
-              }
-              name="zip_code"
-              value={passengerInformation?.zip_code}
-              onChange={(e) =>
-                setPassengerInformation({
-                  ...passengerInformation,
-                  zip_code: e.target.value,
-                })
-              }
-            />
-
-            <TextField
-              type="text"
-              placeholder={
-                languageData?.checkout_page_city_input_text[
-                  webSettingData?.language
-                ]
-              }
-              name="city"
-              value={passengerInformation?.city}
-              onChange={(e) =>
-                setPassengerInformation({
-                  ...passengerInformation,
-                  city: e.target.value,
-                })
-              }
-            />
-          </CityAndZip>
-        </Address>
-      )}
-      <Address>
-        <label htmlFor="address">
-          {languageData?.checkout_page_address_title[webSettingData?.language]}
-        </label>
-        <TextField
-          id="address"
-          type="text"
-          placeholder={
-            languageData?.checkout_page_address_input_text[
-              webSettingData?.language
-            ]
-          }
-          name="address"
-          value={passengerInformation?.address}
-          onChange={(e) =>
-            setPassengerInformation({
-              ...passengerInformation,
-              address: e.target.value,
-            })
-          }
-        />
-      </Address>
-      {/* end Address */}
-
-      <Country>
-        <label htmlFor="countryName">
-          {languageData?.checkout_page_country_title[webSettingData?.language]}
         </label>
 
-        {token ? (
-          <ReactSelect
-            options={countries}
-            name="country_id"
-            value={countries[getCountry()]}
-            onChange={(selectOption) =>
-              setPassengerInformation({
-                ...passengerInformation,
-                country_id: selectOption.id,
-              })
-            }
-          />
-        ) : (
-          <CountrySelect
-            name="country_id"
-            id="country_id"
-            onChange={handleCountryChange}
-            // defaultValue="2"
-          >
-            {countryName?.map((item, index) => (
-              <option
-                value={item.id}
-                key={index}
-                selected={item?.id == webSettingData?.country && true}
-              >
-                {item.name}
-              </option>
+        <div className="m-cf">
+          <span>ID type</span>
+          <div className="m-seg" role="radiogroup" aria-label="ID type">
+            {[["Nid", "ID"], ["Passport", "Passport"]].map(([v, l]) => (
+              <button
+                type="button"
+                key={v}
+                role="radio"
+                aria-checked={(passengerInformation?.id_type || "Nid") === v}
+                className={(passengerInformation?.id_type || "Nid") === v ? "is-on" : ""}
+                onClick={() => setPassengerInformation({ ...passengerInformation, id_type: v })}
+              >{l}</button>
             ))}
-          </CountrySelect>
-        )}
-      </Country>
+          </div>
+        </div>
+
+        <label className="m-cf">
+          <span>{(passengerInformation?.id_type || "Nid") === "Passport" ? "Passport number" : "ID number"} <i>*</i></span>
+          <input
+            type="text"
+            placeholder={(passengerInformation?.id_type || "Nid") === "Passport" ? "e.g. FN123456" : "e.g. 63-123456A42"}
+            value={passengerInformation?.id_number || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, id_number: e.target.value.toUpperCase() })}
+          />
+        </label>
+
+        <label className="m-cf m-cf--full">
+          <span>Home address</span>
+          <input
+            type="text"
+            autoComplete="street-address"
+            placeholder="House number, street, suburb, town"
+            value={passengerInformation?.address || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, address: e.target.value })}
+          />
+        </label>
+      </div>
+
+      <header className="m-co__sub">
+        <h3>Next of kin</h3>
+        <p>Who we contact in an emergency. They won't be charged or messaged otherwise.</p>
+      </header>
+      <div className="m-co__grid">
+        <label className="m-cf">
+          <span>Full name <i>*</i></span>
+          <input
+            type="text"
+            placeholder="e.g. Rudo Moyo"
+            value={passengerInformation?.nok_name || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, nok_name: e.target.value })}
+          />
+        </label>
+        <label className="m-cf">
+          <span>Relationship</span>
+          <select
+            value={passengerInformation?.nok_relationship || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, nok_relationship: e.target.value })}
+          >
+            <option value="">Choose…</option>
+            {["Parent", "Spouse or partner", "Sibling", "Child", "Relative", "Friend", "Other"].map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <label className="m-cf m-cf--full">
+          <span>Phone number <i>*</i></span>
+          <input
+            type="tel"
+            inputMode="tel"
+            placeholder="e.g. +263 77 123 4567"
+            value={passengerInformation?.nok_phone || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, nok_phone: e.target.value })}
+          />
+        </label>
+      </div>
+      </section>
 
       {/* end Nationality */}
 

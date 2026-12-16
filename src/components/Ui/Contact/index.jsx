@@ -70,107 +70,55 @@ const Contact = ({
   }, [countryName]);
 
   return (
-    <>
-      {!userProfileInfo && (
-        <LoginWrapper>
-          <strong>
-            {languageData?.checkout_page_question[webSettingData?.language]}
-          </strong>
-          <LoginText
-            onClick={handleLogin}
-            textcolor={webSettingData?.buttoncolor}
-            texthvcolor={webSettingData?.buttoncolorhover}
-          >
-            {
-              languageData?.checkout_page_login_page_link[
-                webSettingData?.language
-              ]
-            }
-          </LoginText>
-        </LoginWrapper>
-      )}
-      <ContactWrapper>
-        <label htmlFor="email">
-          {
-            languageData?.checkout_page_contact_details_text[
-              webSettingData?.language
-            ]
-          }
-          <samp style={{ color: "red" }}>
-            {" "}
-            <b>*</b>
-          </samp>
-        </label>
+    <section className="m-co__card">
+      <header className="m-co__head">
+        <span className="m-co__step">1</span>
         <div>
-          <ContactInputWrapper>
-            <TextField
-              id="email"
-              disabled={isDisabled}
-              name="login_email"
-              type="email"
-              placeholder={
-                languageData?.checkout_page_contact_details_input_email[
-                  webSettingData?.language
-                ]
-              }
-              value={passengerInformation?.login_email}
-              onChange={(e) =>
-                setPassengerInformation({
-                  ...passengerInformation,
-                  login_email: e.target.value,
-                })
-              }
-            />
-
-            <UserContactWrapper>
-              {!token && (
-                <Select
-                  name="mobile_country_code"
-                  id="CountryCode"
-                  onChange={handleChange}
-                >
-                  {countryName.map((item, index) => (
-                    <option
-                      value={item.phonecode}
-                      key={index}
-                      selected={item?.id == webSettingData?.country && true}
-                    >
-                      +{item?.phonecode}
-                    </option>
-                  ))}
-                </Select>
-              )}
-
-              <TextField
-                disabled={isDisabled}
-                name="login_mobile"
-                type="number"
-                onKeyDown={(e) =>
-                  exceptThisSymbols.includes(e.key) && e.preventDefault()
-                }
-                placeholder={
-                  languageData?.checkout_page_contact_details_input_phone[
-                    webSettingData?.language
-                  ]
-                }
-                value={passengerInformation?.login_mobile}
-                onChange={(e) =>
-                  setPassengerInformation({
-                    ...passengerInformation,
-                    login_mobile: e.target.value,
-                  })
-                }
-                style={{ border: "0px solid #eaeaea" }}
-              />
-            </UserContactWrapper>
-          </ContactInputWrapper>
-          <p id="email-error" style={{ color: "red" }}></p>
-          <ContactText>
-            {languageData?.checkout_page_text[webSettingData?.language]}
-          </ContactText>
+          <h2>Contact details</h2>
+          <p>We'll send your e-ticket and any trip updates here.</p>
         </div>
-      </ContactWrapper>
-    </>
+        {!userProfileInfo && (
+          <button type="button" className="m-co__login" onClick={handleLogin}>Log in for faster checkout</button>
+        )}
+      </header>
+      <div className="m-co__grid">
+        <label className="m-cf">
+          <span>Email <i>*</i></span>
+          <input
+            id="email"
+            disabled={isDisabled}
+            name="login_email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@example.com"
+            value={passengerInformation?.login_email || ""}
+            onChange={(e) => setPassengerInformation({ ...passengerInformation, login_email: e.target.value })}
+          />
+        </label>
+        <label className="m-cf">
+          <span>Mobile number <i>*</i></span>
+          <div className="m-phone">
+            {!token && (
+              <select name="mobile_country_code" aria-label="Country code" onChange={handleChange} value={values?.mobile_country_code || ""}>
+                {countryName.map((item, index) => (
+                  <option value={item.phonecode} key={index}>+{item?.phonecode}</option>
+                ))}
+              </select>
+            )}
+            <input
+              disabled={isDisabled}
+              name="login_mobile"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="77 123 4567"
+              value={passengerInformation?.login_mobile || ""}
+              onChange={(e) => setPassengerInformation({ ...passengerInformation, login_mobile: e.target.value.replace(/[^0-9]/g, "") })}
+            />
+          </div>
+        </label>
+      </div>
+    </section>
   );
 };
 

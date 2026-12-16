@@ -38,7 +38,7 @@ const SORTS = [
 ];
 const WAITS = [
   { id: 0, label: "Any wait" },
-  { id: 4 * 60, label: "Wait under 4h" },
+  { id: 5 * 60, label: "Wait under 5h" },
   { id: 12 * 60, label: "Under 12h" },
 ];
 
@@ -146,7 +146,7 @@ const Connections = () => {
                 </label>
               ))}
               <p className="m-fx__hint">
-                Changes leave at least 45 min and at most {state.max_layover_hours || 32}h between buses.
+                Self-transfer: operators use different stations, so we allow at least 3h and at most {state.max_layover_hours || 32}h between buses.
               </p>
             </aside>
 

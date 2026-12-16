@@ -6,10 +6,10 @@ import Layout from "../../bootstrap/Layout";
 import Row from "../../bootstrap/Row";
 import Spinner from "../../bootstrap/Spinner";
 import Contact from "../../components/Ui/Contact";
-import PassengersCheckList from "../../components/Ui/PassengersCheckList";
 import SideBar from "../../components/Ui/SideBar";
 import TravellerInformation from "../../components/Ui/TravellerInformation";
 import EmptyState from "../../components/Ui/EmptyState";
+import CheckoutTrip from "../../components/Ui/CheckoutTrip";
 import checkoutLogo from "../../photo/bus-pav.jpg";
 import {
   CheckoutBody,
@@ -151,84 +151,62 @@ const Checkout = () => {
           <Spinner />
         </SpinnerWrapper>
       ) : (
-        <>
-          <Container>
-            <CheckoutBody>
-              <Row>
-                <LeftSide lg="9" md="12">
-                  <LeftSideWrapper>
-                    <LeftSideHeader>
-                      <img src={webSettingData?.favicon} alt="Checkout Logo" />
-                      <div>
-                        {
-                          languageData?.checkout_page_sub_title[
-                            webSettingData?.language
-                          ]
-                        }
-                      </div>
-                    </LeftSideHeader>
-
-                    <Contact
-                      passengerInformation={passengerInformation}
-                      setPassengerInformation={setPassengerInformation}
-                      values={values}
-                      setValues={setValues}
-                      handleChange={handleChange}
-                      setRegesteredUser={setRegesteredUser}
-                      token={token}
-                      paymentStutas={paymentStutas}
-                      setPaymentStutas={setPaymentStutas}
-                    />
-                    {/* end contact */}
-
-                    <TravellerInformation
-                      isRegesteredUser={isRegesteredUser}
-                      setPassengerInformation={setPassengerInformation}
-                      passengerInformation={passengerInformation}
-                      values={values}
-                      setValues={setValues}
-                      handleChange={handleChange}
-                      discountValue={discountValue}
-                      setDiscountValue={setDiscountValue}
-                      returnAmmount={returnAmmount}
-                      regularAmmount={regularAmmount}
-                      subTripid={subTripid}
-                      token={token}
-                      setLoading={setLoading}
-                      paymentStutas={paymentStutas}
-                      setPaymentStutas={setPaymentStutas}
-                    />
-                    {/* end travellerInformation */}
-                  </LeftSideWrapper>
-                  {/* end formArea */}
-
-                  {width < 922 && (
-                    <SideBar
-                      discountValue={discountValue}
-                      setDiscountValue={setDiscountValue}
-                      subTripid={subTripid}
-                      setSubtripid={setSubtripid}
-                    />
-                  )}
-
-                  <PassengersCheckList />
-                  {/* end checkList */}
-                </LeftSide>
-                <RightSide lg="3" md="12">
-                  {width > 922 && (
-                    <SideBar
-                      setRangeValue={setRangeValue}
-                      discountValue={discountValue}
-                      setDiscountValue={setDiscountValue}
-                      subTripid={subTripid}
-                      setSubtripid={setSubtripid}
-                    />
-                  )}
-                </RightSide>
-              </Row>
-            </CheckoutBody>
-          </Container>
-        </>
+        <div className="m-co">
+          <div className="m-co__wrap">
+            <nav className="m-co__progress" aria-label="Booking progress">
+              <span className="is-done">Seats</span>
+              <span className="is-now">Details &amp; payment</span>
+              <span>E-ticket</span>
+            </nav>
+            <div className="m-co__layout">
+              <div className="m-co__main">
+                <CheckoutTrip />
+                <Contact
+                  passengerInformation={passengerInformation}
+                  setPassengerInformation={setPassengerInformation}
+                  values={values}
+                  setValues={setValues}
+                  handleChange={handleChange}
+                  setRegesteredUser={setRegesteredUser}
+                  token={token}
+                  paymentStutas={paymentStutas}
+                  setPaymentStutas={setPaymentStutas}
+                />
+                <TravellerInformation
+                  isRegesteredUser={isRegesteredUser}
+                  setPassengerInformation={setPassengerInformation}
+                  passengerInformation={passengerInformation}
+                  values={values}
+                  setValues={setValues}
+                  handleChange={handleChange}
+                  discountValue={discountValue}
+                  setDiscountValue={setDiscountValue}
+                  returnAmmount={returnAmmount}
+                  regularAmmount={regularAmmount}
+                  subTripid={subTripid}
+                  token={token}
+                  setLoading={setLoading}
+                  paymentStutas={paymentStutas}
+                  setPaymentStutas={setPaymentStutas}
+                />
+              </div>
+              <aside className="m-co__side">
+                <SideBar
+                  setRangeValue={setRangeValue}
+                  discountValue={discountValue}
+                  setDiscountValue={setDiscountValue}
+                  subTripid={subTripid}
+                  setSubtripid={setSubtripid}
+                />
+                <ul className="m-co__trust">
+                  <li>Secure, encrypted payment</li>
+                  <li>E-ticket sent instantly by email</li>
+                  <li>Help on +263 77 774 9798</li>
+                </ul>
+              </aside>
+            </div>
+          </div>
+        </div>
       )}
     </Layout>
   );

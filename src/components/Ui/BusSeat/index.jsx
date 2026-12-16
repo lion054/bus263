@@ -281,6 +281,19 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
           specialLuggageName == "undefined" || undefined
             ? ""
             : specialLuggageName,
+        // display-only summary for the checkout trip card
+        summary: {
+          company: tripData?.company_name,
+          date: tripData?.journey_date || searchData?.journeydate,
+          start: tripData?.start_time,
+          end: tripData?.end_time,
+          hours: tripData?.journey_hour,
+          stops: tripData?.stops || [],
+          fare: tripData?.adult_fair,
+          boarding: { time: boardingInformation?.time, name: boardingInformation?.standName, detail: boardingInformation?.detail },
+          dropping: { time: droppingInformation?.time, name: droppingInformation?.standName, detail: droppingInformation?.detail },
+          seats: selectedSeatNumbers?.map((seat) => seat.seat_no) || [],
+        },
       };
 
       saveSeatBookingInfo(bookingInfo);
