@@ -1,7 +1,7 @@
 {
-  "name": "Bus \u00b7 Zimbabwe & SADC travel",
+  "name": "Bus · Bus tickets, trains & car hire",
   "short_name": "Bus",
-  "description": "Bus tickets, trains, car hire and bus passes across Zimbabwe and SADC.",
+  "description": "Bus tickets, trains, car hire, city bus passes and flights in one place.",
   "lang": "en-ZW",
   "start_url": "/?source=pwa",
   "scope": "/",

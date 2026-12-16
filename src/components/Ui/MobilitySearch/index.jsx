@@ -245,7 +245,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
       </div>
       <div className="m-search__grid m-search__grid--pass">
         <Field label="Your city">
-          <PlaceSelect options={opts} value={pCity} onChange={setPCity} placeholder="Harare, Bulawayo…" />
+          <PlaceSelect options={opts} value={pCity} onChange={setPCity} placeholder="Your city" />
         </Field>
       </div>
     </>

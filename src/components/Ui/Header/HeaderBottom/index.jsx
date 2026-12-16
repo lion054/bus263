@@ -36,7 +36,6 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
     { to: "/?tab=train", label: "Trains", tab: "train", page: "/trains" },
     { to: "/?tab=car", label: "Car hire", tab: "car", page: "/cars" },
     { to: "/?tab=pass", label: "Passes", tab: "pass", page: "/passes" },
-    { to: "/contact-us", label: "Contact" },
   ];
   const curTab = new URLSearchParams(search).get("tab") || "bus";
   const isActive = (l) =>

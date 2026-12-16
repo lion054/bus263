@@ -6,9 +6,12 @@
       <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
       <meta name="theme-color" content="#ffffff" />
       <meta name="color-scheme" content="light" />
-      <meta name="description" content="Book bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights across Zimbabwe and the SADC region. Victoria Falls, Harare, Bulawayo, Johannesburg and more." />
+      <meta name="description" content="Book bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights in one place. Compare departures, pick your seat and get an instant e-ticket." />
       <meta name="robots" content="index, follow, max-image-preview:large" />
       <link rel="canonical" href="https://bus.co.zw/" />
+      <link rel="alternate" hreflang="en-zw" href="https://bus.co.zw/" />
+      <link rel="alternate" hreflang="en" href="https://bus263.com/" />
+      <link rel="alternate" hreflang="x-default" href="https://bus263.com/" />
       <meta name="application-name" content="Bus" />
       <meta name="apple-mobile-web-app-title" content="Bus" />
       <meta name="format-detection" content="telephone=no" />
@@ -16,17 +19,17 @@
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content="Bus" />
       <meta property="og:locale" content="en_ZW" />
-      <meta property="og:title" content="Bus · Bus tickets, trains, car hire &amp; flights in Zimbabwe and SADC" />
-      <meta property="og:description" content="Buses, trains, car hire with or without a chauffeur and city bus passes across Zimbabwe and the SADC region." />
+      <meta property="og:title" content="Bus · Bus tickets, trains, car hire &amp; flights" />
+      <meta property="og:description" content="Bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights, booked in one place." />
       <meta property="og:url" content="https://bus.co.zw/" />
       <meta property="og:image" content="https://bus.co.zw/og.jpg" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content="Bus: buses, trains and car hire across Zimbabwe and SADC" />
+      <meta property="og:image:alt" content="Bus: bus tickets, trains and car hire" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:site" content="@peachpytech" />
-      <meta name="twitter:title" content="Bus · Bus tickets, trains, car hire &amp; flights in Zimbabwe and SADC" />
-      <meta name="twitter:description" content="Buses, trains, car hire and city bus passes across Zimbabwe and the SADC region." />
+      <meta name="twitter:title" content="Bus · Bus tickets, trains, car hire &amp; flights" />
+      <meta name="twitter:description" content="Bus tickets, trains, car hire and city bus passes in one place." />
       <meta name="twitter:image" content="https://bus.co.zw/og.jpg" />
       <script type="application/ld+json">
          {
@@ -36,17 +39,18 @@
                   "@type": ["Organization", "TravelAgency"],
                   "@id": "https://bus.co.zw/#org",
                   "name": "Bus",
+                  "alternateName": "BUS263",
                   "url": "https://bus.co.zw/",
                   "logo": "https://bus.co.zw/logo512.png",
                   "image": "https://bus.co.zw/og.jpg",
                   "email": "sales@bus.co.zw",
                   "telephone": "+263777749798",
                   "address": { "@type": "PostalAddress", "addressLocality": "Victoria Falls", "addressCountry": "ZW" },
-                  "areaServed": ["ZW", "ZA", "BW", "ZM", "MW", "MZ", "NA", "TZ"],
                   "currenciesAccepted": "USD",
                   "openingHours": "Mo-Su 06:00-22:00",
-                  "contactPoint": [{ "@type": "ContactPoint", "telephone": "+263777749798", "email": "sales@bus.co.zw", "contactType": "sales", "areaServed": "ZW", "availableLanguage": ["en"] }],
+                  "contactPoint": [{ "@type": "ContactPoint", "telephone": "+263777749798", "email": "sales@bus.co.zw", "contactType": "sales", "availableLanguage": ["en"] }],
                   "sameAs": [
+                     "https://bus263.com/",
                      "https://www.facebook.com/peachpytech",
                      "https://www.instagram.com/peachpytech",
                      "https://x.com/peachpytech",
@@ -58,7 +62,8 @@
                   "@id": "https://bus.co.zw/#website",
                   "url": "https://bus.co.zw/",
                   "name": "Bus",
-                  "inLanguage": "en-ZW",
+                  "inLanguage": "en",
+                  "alternateName": "BUS263",
                   "publisher": { "@id": "https://bus.co.zw/#org" }
                }
             ]
@@ -111,11 +116,11 @@
          // brand colour from the last visit, so the splash matches the site straight away
          try { var a = localStorage.getItem("bus:accent"); if (a) document.documentElement.style.setProperty("--sp", a); } catch (e) {}
       </script>
-      <title>Bus · Bus tickets, trains, car hire &amp; flights in Zimbabwe and SADC</title>
+      <title>Bus · Bus tickets, trains, car hire &amp; flights</title>
    </head>
 
    <body>
-      <noscript><h1>Bus · Zimbabwe &amp; SADC travel</h1><p>Bus tickets, trains, car hire and bus passes. Call +263 77 774 9798 or email sales@bus.co.zw. Please enable JavaScript to book online.</p></noscript>
+      <noscript><h1>Bus · Bus tickets, trains &amp; car hire</h1><p>Bus tickets, trains, car hire and bus passes. Call +263 77 774 9798 or email sales@bus.co.zw. Please enable JavaScript to book online.</p></noscript>
       <div id="splash" role="status" aria-live="polite">
          <div class="sp">
             <div class="sp-road">
@@ -134,13 +139,13 @@
                </div>
             </div>
             <p class="sp-title">Bus</p>
-            <p class="sp-sub" id="sp-sub">Zimbabwe &amp; SADC bus tickets</p>
+            <p class="sp-sub" id="sp-sub">Bus tickets, trains &amp; car hire</p>
             <div class="sp-bar"><i></i></div>
          </div>
       </div>
       <script>
          (function () {
-            var lines = ["Zimbabwe & SADC bus tickets", "Checking today’s departures…", "Victoria Falls · Harare · Bulawayo", "Johannesburg · Gaborone · Lusaka"], i = 0;
+            var lines = ["Bus tickets, trains & car hire", "Checking today’s departures…", "Finding the best seats…", "Comparing fares…"], i = 0;
             var el = document.getElementById("sp-sub");
             setTimeout(function () { var s = document.getElementById("splash"); if (s) s.classList.add("is-gone"); }, 10000);
             window.__spTimer = setInterval(function () { i = (i + 1) % lines.length; if (el) el.textContent = lines[i]; }, 1100);

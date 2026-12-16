@@ -56,7 +56,7 @@ function Footer() {
             <Link to="/" aria-label="Home">
               <img className="m-footer__logo" src={webSettingData?.footerlogo || "/brand/bus263-logo-web.png"} alt="BUS263 · Navigate Africa" height="56" />
             </Link>
-            <p>Buses, trains, car hire with or without a chauffeur, city bus passes and flights across Zimbabwe and the SADC region.</p>
+            <p>Bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights, booked in one place.</p>
             <p style={{ marginTop: 10, fontSize: 12 }}>Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a> contributors · Photos from <a href="https://unsplash.com/?utm_source=bus&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>Unsplash</a> (<a href="/img/places/credits.json" style={{ color: "inherit" }}>credits</a>)</p>
             {(ios || droid) && (
               <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
@@ -91,7 +91,6 @@ function Footer() {
               <li><Link to="/about">{t("footer_top_about_button", "About")}</Link></li>
               <li><Link to="/blog">{t("footer_top_blog_button", "Blog")}</Link></li>
               <li><Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link></li>
-              <li><Link to="/contact-us">{t("footer_top_contact_button", "Contact")}</Link></li>
               <li><Link to="/privacy">{t("footer_top_privacy_button", "Privacy")}</Link></li>
               <li><Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link></li>
               <li><Link to="/terms-and-condition">{t("footer_top_terms_button", "Terms")}</Link></li>

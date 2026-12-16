@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { cachedJson } from "./lib/cache";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router";
-import { Route, Switch } from "react-router-dom";
+import { Redirect, Route, Switch } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import { haptic, initHaptics } from "./lib/haptics";
 import { initMotion } from "./lib/motion";
@@ -36,7 +36,6 @@ const Passes = lazy(() => import("./pages/Passes"));
 const TrackRequest = lazy(() => import("./pages/TrackRequest"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const CheckoutPayment = lazy(() => import("./pages/Checkout/checkPayment"));
-const ContactUs = lazy(() => import("./pages/ContactUs/index"));
 const Cookies = lazy(() => import("./pages/Cookies"));
 const Faq = lazy(() => import("./pages/Faq"));
 const NotFound = lazy(() => import("./pages/NotFound"));
@@ -166,7 +165,7 @@ function App() {
           <Route exact path="/privacy" component={Privacy} />
           <Route exact path="/terms-and-condition" component={Terms} />
           <Route exact path="/faq" component={Faq} />
-          <Route exact path="/contact-us" component={ContactUs} />
+          <Redirect exact from="/contact-us" to="/" />
           <Route exact path="/all-review" component={AllReview} />
           <Route exact path="/reset-password" component={ResetPassword} />
           <Route path="*" component={NotFound} />

@@ -35,8 +35,8 @@ const HomeHero = ({ locationRef, setFilterBus }) => {
               <p className="m-eyebrow">
                 <i /> Buses · Flights · Trains · Car hire · Passes
               </p>
-              <h1 className="m-h1">Travel Zimbabwe &amp; SADC, the easy way.</h1>
-              <p className="m-lead">Bus tickets, trains, car hire with or without a chauffeur and city passes, from Victoria Falls to Johannesburg and beyond.</p>
+              <h1 className="m-h1">Every journey, one ticket away.</h1>
+              <p className="m-lead">Bus tickets, trains, car hire with or without a chauffeur, city passes and flights. Compare departures, pick your seat and go.</p>
             </div>
             <div className="m-hero__panel">
               <SearchForm locationRef={locationRef} setFilterBus={setFilterBus} />
@@ -44,7 +44,6 @@ const HomeHero = ({ locationRef, setFilterBus }) => {
           </div>
         </Container>
         <FeatureStrip />
-        <span className="m-hero__credit">Victoria Falls Bridge, Zimbabwe</span>
       </section>
 
     </>

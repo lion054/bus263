@@ -43,8 +43,8 @@ const Destinations = () => {
       <Container>
         <div className="m-section-head" data-reveal>
           <p className="m-kicker">Popular destinations</p>
-          <h2 className="m-h2" style={{ marginTop: 10 }}>Across Zimbabwe and the SADC region</h2>
-          <p className="m-lead">From Victoria Falls to Johannesburg, Gaborone and Lusaka — pick a destination and we'll find your bus.</p>
+          <h2 className="m-h2" style={{ marginTop: 10 }}>Where will the road take you?</h2>
+          <p className="m-lead">Pick a destination and we'll find the buses that get you there.</p>
         </div>
         <div className="m-dest">
           {items.map((d, i) => (

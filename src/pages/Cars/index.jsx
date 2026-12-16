@@ -95,7 +95,7 @@ const Cars = () => {
             <div className="m-fx__results">
               {state.loading && [0, 1, 2].map((i) => <div key={i} className="m-car m-skel-card" />)}
               {!state.loading && state.error && <p className="m-fx__count">{state.error}</p>}
-              {!state.loading && !state.error && !list.length && <p className="m-fx__count">No cars available at this location yet. Try Harare, Bulawayo, Victoria Falls or Johannesburg.</p>}
+              {!state.loading && !state.error && !list.length && <p className="m-fx__count">No cars available at this location yet. Try another pick-up location.</p>}
               {!state.loading &&
                 list.map((c, i) => (
                   <article className="m-car" key={c.id} data-reveal style={{ "--i": i, "--hue": CATEGORY_ART[c.category] ?? 200 }}>
