@@ -9,6 +9,7 @@ import Contact from "../../components/Ui/Contact";
 import PassengersCheckList from "../../components/Ui/PassengersCheckList";
 import SideBar from "../../components/Ui/SideBar";
 import TravellerInformation from "../../components/Ui/TravellerInformation";
+import EmptyState from "../../components/Ui/EmptyState";
 import checkoutLogo from "../../photo/bus-pav.jpg";
 import {
   CheckoutBody,
@@ -112,6 +113,32 @@ const Checkout = () => {
       JSON.stringify(passengerInformation)
     );
   }, [passengerInformation]);
+
+  const hasBooking = (() => {
+    try {
+      return ["bookingInfo", "journeyInfo"].some((k) => {
+        const j = JSON.parse(localStorage.getItem(k));
+        return !!j && Number(j.grandtotal) > 0;
+      });
+    }
+    catch (e) { return false; }
+  })();
+
+  if (!hasBooking) {
+    return (
+      <Layout title="Checkout" userProfileInfo={passengerInformation}>
+        <EmptyState
+          icon="🎫"
+          title="No seats selected yet"
+          text="Your checkout is empty. Search for a bus, pick your seats and your trip details will appear here."
+          actions={[
+            { to: "/", label: "Search buses" },
+            { to: "/booking", label: "Back to results" },
+          ]}
+        />
+      </Layout>
+    );
+  }
 
   return (
     <Layout

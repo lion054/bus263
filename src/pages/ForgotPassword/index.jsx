@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useHistory } from 'react-router';
+import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import logo from '../../assets/images/busLogo.png';
 import emailPhoto from '../../assets/login/email.svg';
@@ -67,6 +68,8 @@ export const ForgotPassword = () => {
       });
       toast.success('success');
       history.push('/reset-password');
+    } else {
+      toast.error(result?.message || "We couldn't find an account with that email.");
     }
   };
 
@@ -74,17 +77,9 @@ export const ForgotPassword = () => {
     <Layout title="ForgotPassword" userProfileInfo={userProfileInfo}>
       <Container>
         <FormWrapper>
-          <InnerFormArea>
-            <div
-              style={{
-                background: webSettingData?.headercolor,
-                padding: '5px',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <FormLogo src={webSettingData?.headerlogo} alt="logo" />
+          <InnerFormArea className="m-auth">
+            <div className="m-auth__brand">
+              <img src={webSettingData?.headerlogo || "/brand/bus263-logo-web.png"} alt="BUS263 · Navigate Africa" />
             </div>
             <InnerFormPadding>
               <form onSubmit={handleSubmit}>
@@ -130,6 +125,7 @@ export const ForgotPassword = () => {
                   </SingupButton>
                 </InputField>
               </form>
+              <p className="m-auth__foot">Remembered it? <Link to="/login">Back to log in</Link></p>
             </InnerFormPadding>
             {/* end form area */}
           </InnerFormArea>
