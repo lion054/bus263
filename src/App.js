@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { cachedJson } from "./lib/cache";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router";
 import { Route, Switch } from "react-router-dom";
@@ -6,29 +7,10 @@ import { ToastContainer, toast } from "react-toastify";
 import { haptic, initHaptics } from "./lib/haptics";
 import { initMotion } from "./lib/motion";
 import "react-toastify/dist/ReactToastify.css";
-import Spinner from "./bootstrap/Spinner";
 import PrivateRoute from "./components/Ui/PrivateRoute";
 // import languageInfo from "./lib/lang.config.json";
-import { AllBlog, ForgotPassword, Home, Login, Signup } from "./pages";
-import About from "./pages/About";
-import AllReview from "./pages/AllReview";
+import { Home } from "./pages/Home";
 // import AllBlog from "./Pages/AllBlog";
-import AllWork from "./pages/AllWork";
-import Booking from "./pages/Booking";
-import Connections from "./pages/Connections";
-import Checkout from "./pages/Checkout";
-import CheckoutPayment from "./pages/Checkout/checkPayment";
-import ContactUs from "./pages/ContactUs/index";
-import Cookies from "./pages/Cookies";
-import Faq from "./pages/Faq";
-import NotFound from "./pages/NotFound";
-import Privacy from "./pages/Privacy";
-import ResetPassword from "./pages/ResetPassword";
-import SingleBlog from "./pages/SingleBlog";
-import SingleWork from "./pages/SingleWork";
-import Terms from "./pages/Terms";
-import Tickets from "./pages/Tickets";
-import TicketTraking from "./pages/TicketTraking";
 
 import {
   appDataAction,
@@ -36,9 +18,33 @@ import {
   language,
   webSetting,
 } from "./redux/action/busAction";
-import SingleTestimonials from "./pages/SingleTestimonials";
 import TawkMessengerReactUmd from "@tawk.to/tawk-messenger-react";
 import "react-loading-skeleton/dist/skeleton.css";
+// Every page except Home loads on demand, keeping the first download small
+const AllBlog = lazy(() => import("./pages/AllBlog"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword").then((m) => ({ default: m.ForgotPassword })));
+const Login = lazy(() => import("./pages/Login"));
+const Signup = lazy(() => import("./pages/Signup").then((m) => ({ default: m.Signup })));
+const About = lazy(() => import("./pages/About"));
+const AllReview = lazy(() => import("./pages/AllReview"));
+const AllWork = lazy(() => import("./pages/AllWork"));
+const Booking = lazy(() => import("./pages/Booking"));
+const Connections = lazy(() => import("./pages/Connections"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const CheckoutPayment = lazy(() => import("./pages/Checkout/checkPayment"));
+const ContactUs = lazy(() => import("./pages/ContactUs/index"));
+const Cookies = lazy(() => import("./pages/Cookies"));
+const Faq = lazy(() => import("./pages/Faq"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const SingleBlog = lazy(() => import("./pages/SingleBlog"));
+const SingleWork = lazy(() => import("./pages/SingleWork"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Tickets = lazy(() => import("./pages/Tickets"));
+const TicketTraking = lazy(() => import("./pages/TicketTraking"));
+const SingleTestimonials = lazy(() => import("./pages/SingleTestimonials"));
+
 
 function App() {
   const { webSettingData } = useSelector((state) => state.busLists);
@@ -47,57 +53,21 @@ function App() {
   const dispatch = useDispatch();
   const history = useHistory();
 
-  const getContactInfo = async () => {
-    const ac = new AbortController();
-
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/website/seetings/footer/content`,
-      { signal: ac.signal }
-    );
-    const result = await response.json();
-
-    if (result.status === "success") {
-      dispatch(contactInfo(result?.data[0]));
-    }
-
-    return () => ac.abort();
-  };
-
+  // Stale-while-revalidate: last visit's data renders immediately, fresh data replaces it.
   useEffect(() => {
-    try {
-      getContactInfo();
-    } catch (error) {
-      console.log("Footer address error", error);
-    }
-
-    fetch(`${process.env.REACT_APP_API_DOMAIN}/app`)
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === "success") {
-          setAppData(result?.data[0]);
-          dispatch(appDataAction(result?.data[0]));
-        }
-      });
-
-    fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/website/seetings`)
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === "success") {
-          dispatch(webSetting(result?.data));
-        }
-      });
-
-    fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/localize/strings`)
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.status === "success") {
-          dispatch(language(result?.data));
-          localStorage.setItem("language", JSON.stringify(result?.data));
-        }
-      });
-
-    // dispatch(language(languageInfo));
-  }, []);
+    const M = process.env.REACT_APP_API_MODULE_DOMAIN;
+    const ok = (r) => (r?.status === "success" ? r.data : undefined);
+    cachedJson("settings", `${M}/website/seetings`, ok, (d) => dispatch(webSetting(d)));
+    cachedJson("strings", `${M}/localize/strings`, ok, (d) => {
+      dispatch(language(d));
+      localStorage.setItem("language", JSON.stringify(d));
+    });
+    cachedJson("footer", `${M}/website/seetings/footer/content`, (r) => ok(r)?.[0], (d) => dispatch(contactInfo(d)));
+    cachedJson("app", `${process.env.REACT_APP_API_DOMAIN}/app`, (r) => ok(r)?.[0], (d) => {
+      setAppData(d);
+      dispatch(appDataAction(d));
+    });
+  }, [dispatch]);
 
   // 2026 design layer: motion + haptics once, brand colours from admin web settings
   useEffect(() => {
@@ -123,6 +93,18 @@ function App() {
     if (webSettingData.buttoncolorhover) root.setProperty("--accent-hover", webSettingData.buttoncolorhover);
     if (webSettingData.buttontextcolor) root.setProperty("--accent-ink", webSettingData.buttontextcolor);
     if (webSettingData.favicon) document.querySelector('link[rel="icon"]').href = webSettingData.favicon;
+    try {
+      if (webSettingData.buttoncolor) localStorage.setItem("bus:accent", webSettingData.buttoncolor);
+    } catch (e) {}
+    // first real paint is ready: fade out the HTML splash
+    requestAnimationFrame(() => {
+      const sp = document.getElementById("splash");
+      if (sp && !sp.classList.contains("is-gone")) {
+        sp.classList.add("is-gone");
+        clearInterval(window.__spTimer);
+        setTimeout(() => sp.remove(), 600);
+      }
+    });
   }, [webSettingData]);
 
   useEffect(() => {
@@ -147,6 +129,7 @@ function App() {
       )}
 
       {webSettingData ? (
+        <Suspense fallback={<div className="m-route-loading" aria-busy="true"><i /></div>}>
         <Switch>
           <Route exact path="/" render={() => <Home appData={appData} />} />
           <Route exact path="/blog" component={AllBlog} />
@@ -180,9 +163,8 @@ function App() {
           <Route exact path="/reset-password" component={ResetPassword} />
           <Route path="*" component={NotFound} />
         </Switch>
-      ) : (
-        <Spinner />
-      )}
+        </Suspense>
+      ) : null}
     </>
   );
 }

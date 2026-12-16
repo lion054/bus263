@@ -8,6 +8,9 @@ import './index.css';
 import './theme/modern.css';
 import { store } from './redux/store';
 import reportWebVitals from './reportWebVitals';
+import { installFetchDedupe } from './lib/cache';
+
+installFetchDedupe();
 
 ReactDOM.render(
   <React.StrictMode>

@@ -42,3 +42,21 @@ export const openStays = (opts, kind = "hotels") => {
   const url = kind === "homes" ? airbnbUrl(opts) : bookingUrl(opts);
   window.open(url, "_blank", "noopener");
 };
+
+// Car hire: hand-off to a meta-search partner (override with REACT_APP_CARS_URL, tokens {place} {from} {to}).
+export const carsUrl = ({ name, from, to }) => {
+  const { city, country } = place(name);
+  const tpl = process.env.REACT_APP_CARS_URL || "https://www.kayak.com/cars/{place}/{from}/{to}";
+  return tpl
+    .replace("{place}", encodeURIComponent(`${city},${country}`).replace(/%2C/g, ","))
+    .replace("{from}", ymd(from))
+    .replace("{to}", ymd(to));
+};
+export const openCars = (opts) => window.open(carsUrl(opts), "_blank", "noopener");
+
+// Turn an admin contact number into a wa.me id. Local Zimbabwe numbers (07xx…) get +263.
+export const toWhatsApp = (raw) => {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.length === 10 && d.startsWith("0")) d = `263${d.slice(1)}`;
+  return d.length >= 11 && d.length <= 15 ? d : null;
+};

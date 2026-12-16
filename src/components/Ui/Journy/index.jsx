@@ -194,8 +194,9 @@ const Journy = () => {
                 >
                   <div
                     className={`m-route__img ${routeImage(item) ? "" : "m-route__img--art"}`}
-                    style={routeImage(item) ? { backgroundImage: `url(${routeImage(item)})` } : { "--hue": (i * 47) % 360 }}
+                    style={routeImage(item) ? undefined : { "--hue": (i * 47) % 360 }}
                   >
+                    {routeImage(item) && <img src={routeImage(item)} alt="" loading="lazy" decoding="async" width="640" height="480" />}
                     <span>{showLatestTrip(item.pick_location_id, item.drop_location_id)}</span>
                   </div>
                   <div className="m-route__body">

@@ -1,12 +1,12 @@
 import moment from "moment";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory } from "react-router-dom";
 // import Select from "react-select";
 import { toast } from "react-toastify";
 import exchangePhoto from "../../../assets/images/exchange.svg";
 import Icon from "../Icon";
-import { addDays, openStays } from "../../../lib/stays";
+import { addDays, openCars, openStays, toWhatsApp } from "../../../lib/stays";
 import { dateForm, getDropLocation, getPicLocation } from "../../../helpers.js";
 import {
   addBusName,
@@ -32,7 +32,7 @@ import {
 const cap = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
 
 const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
-  const { webSettingData, languageData, journeyDepartureDate } = useSelector(
+  const { webSettingData, languageData, journeyDepartureDate, contactInfoData } = useSelector(
     (state) => state.busLists
   );
 
@@ -261,29 +261,35 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
   const [spun, setSpun] = useState(false);
   // search card modes: bus tickets, stays (hotels / BnBs), or bus + stay
-  const [mode, setMode] = useState("bus");
+  const [mode, setMode] = useState("bus"); // bus | car | pass  (stays: via the "Bus + Stay" button)
+  const withStay = useRef(false); // "Bus + Stay" button
+  const [carIn, setCarIn] = useState(() => new window.Date());
+  const [carOut, setCarOut] = useState(() => addDays(new window.Date(), 3));
+  const [passType, setPassType] = useState("Monthly · all city routes");
+  const [passLine, setPassLine] = useState("");
+  const [passStart, setPassStart] = useState(() => new window.Date());
+  const searchCars = () => {
+    const dest = stayPlace();
+    if (!dest) return toast.error("Choose a pick-up city");
+    if (carOut <= carIn) return toast.error("Drop-off must be after pick-up");
+    openCars({ name: dest.name, from: carIn, to: carOut });
+  };
+  const requestPass = () => {
+    const dest = stayPlace();
+    if (!dest) return toast.error("Choose your city");
+    const wa = toWhatsApp(contactInfoData?.contact);
+    const msg = `Hi, I'd like a bus pass.\nCity: ${dest.name}\nPass: ${passType}\nLine/route: ${passLine || "any"}\nStart: ${moment(passStart).format("D MMM YYYY")}`;
+    if (!wa) return toast.error("Pass requests aren't open yet. Please contact us.");
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  };
   const [tripType, setTripType] = useState("one");
   const [directOnly, setDirectOnly] = useState(false);
   const [guests, setGuests] = useState(2);
-  const [stayIn, setStayIn] = useState(() => new window.Date());
-  const [stayOut, setStayOut] = useState(() => addDays(new window.Date(), 2));
   const chooseTrip = (t) => {
     setTripType(t);
     if (t === "one") setJourneyReturnDate("");
   };
   const stayPlace = () => (Array.isArray(location) ? location : []).find((l) => l.id === values.drop_location);
-  const searchStays = (kind) => {
-    const dest = stayPlace();
-    if (!dest) {
-      toast.error("Choose where you're staying");
-      return;
-    }
-    if (stayOut <= stayIn) {
-      toast.error("Check-out must be after check-in");
-      return;
-    }
-    openStays({ name: dest.name, checkin: stayIn, checkout: stayOut, adults: guests }, kind);
-  };
   const handleSwap = () => {
     setSpun((v) => !v);
     const all = (Array.isArray(location) ? location : []).map((item) => ({
@@ -302,10 +308,10 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (mode === "stay") {
-      searchStays("hotels");
-      return;
-    }
+    if (mode === "car") return searchCars();
+    if (mode === "pass") return requestPass();
+    const alsoStay = withStay.current;
+    withStay.current = false;
     // Remove all old local storage data
     dispatch(regularBookingInformation(" "));
     dispatch(updateFareSummery(null));
@@ -366,7 +372,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     dispatch(setJourneyDepartureDate(journeyStartDate));
     localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
 
-    if (mode === "combo") {
+    if (alsoStay) {
       const checkin = journeyStartDate;
       const checkout = journeyReturnDate && journeyReturnDate > checkin ? journeyReturnDate : addDays(checkin, 2);
       openStays({ name: dropLocation?.name, checkin, checkout, adults: guests }, "hotels");
@@ -429,9 +435,9 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
           <div className={`m-search m-search--${mode}`} id="search">
             <div className="m-search__tabs" role="tablist" aria-label="What are you booking?">
               {[
-                ["bus", "bus", "Bus tickets"],
-                ["stay", "bed", "Stays"],
-                ["combo", "home", "Bus + Stay"],
+                ["bus", "bus", "Bus"],
+                ["car", "car", "Cars"],
+                ["pass", "pass", "Passes"],
               ].map(([id, icon, label]) => (
                 <button key={id} type="button" role="tab" aria-selected={mode === id} className={mode === id ? "is-on" : ""} onClick={() => setMode(id)} data-haptic="selection">
                   <Icon name={icon} />
@@ -440,181 +446,174 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
               ))}
             </div>
 
-            {mode !== "stay" ? (
-              <div className="m-search__opts">
-                {[
-                  ["one", "One-way"],
-                  ["round", "Round-trip"],
-                ].map(([id, label]) => (
-                  <label key={id} className="m-opt">
-                    <input type="radio" name="tripType" checked={tripType === id} onChange={() => chooseTrip(id)} /> {label}
+            {mode === "bus" && (
+              <>
+                <div className="m-search__opts">
+                  {[
+                    ["one", "One-way"],
+                    ["round", "Round-trip"],
+                  ].map(([id, label]) => (
+                    <label key={id} className="m-opt">
+                      <input type="radio" name="tripType" checked={tripType === id} onChange={() => chooseTrip(id)} /> {label}
+                    </label>
+                  ))}
+                  <span className="m-search__sep" />
+                  <label className="m-opt">
+                    <input type="checkbox" checked={directOnly} onChange={(e) => setDirectOnly(e.target.checked)} /> Direct only
                   </label>
-                ))}
-                <span className="m-search__sep" />
-                <label className="m-opt">
-                  <input type="checkbox" checked={directOnly} onChange={(e) => setDirectOnly(e.target.checked)} /> Direct buses only
-                </label>
-                {mode === "combo" && <span className="m-search__hint">Hotels &amp; BnBs in your destination open in a new tab</span>}
-              </div>
-            ) : (
-              <div className="m-search__opts">
-                <span className="m-search__hint">Hotels, guesthouses, rooms and BnBs from our partners</span>
-              </div>
-            )}
-
-            {mode === "stay" ? (
-              <div className="m-search__grid m-search__grid--stay">
-                <div className="m-field">
-                  <span className="m-field__label">
-                    <Icon name="bed" /> Where are you staying?
-                  </span>
-                  <SearchLocation
-                    classNamePrefix="rs"
-                    styles={cursorStyles}
-                    placeholder="City or town"
-                    aria-label="Where are you staying"
-                    options={dropLocation}
-                    value={dropLocation[getDropLocation(dropLocation, values)] || null}
-                    onChange={handleDroppingChange}
-                    components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
-                  />
                 </div>
-                <div className="m-field">
-                  <span className="m-field__label">
-                    <Icon name="calendar" /> Check-in
-                  </span>
-                  <Calendar
-                    onChange={(d) => {
-                      setStayIn(d);
-                      if (stayOut <= d) setStayOut(addDays(d, 1));
-                    }}
-                    value={stayIn}
-                    clearIcon={null}
-                    format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                    minDate={moment().toDate()}
-                  />
-                </div>
-                <div className="m-field">
-                  <span className="m-field__label">
-                    <Icon name="calendar" /> Check-out
-                  </span>
-                  <Calendar
-                    onChange={setStayOut}
-                    value={stayOut}
-                    clearIcon={null}
-                    format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                    minDate={addDays(stayIn, 1)}
-                  />
-                </div>
-                <div className="m-field">
-                  <span className="m-field__label">
-                    <Icon name="user" /> Guests
-                  </span>
-                  <div className="m-stepper">
-                    <button type="button" aria-label="Fewer guests" onClick={() => setGuests((g) => Math.max(1, g - 1))} data-haptic="selection">
-                      <Icon name="minus" />
+                <div className={`m-search__grid ${tripType === "one" ? "m-search__grid--oneway" : ""}`}>
+                  <div className="m-field">
+                    <span className="m-field__label">Leaving from</span>
+                    <SearchLocation
+                      classNamePrefix="rs"
+                      styles={cursorStyles}
+                      placeholder="City or bus stop"
+                      aria-label="Leaving from"
+                      options={pickLocation}
+                      value={pickLocation[getPicLocation(pickLocation, values)] || null}
+                      onChange={handleBoardingChange}
+                      ref={locationRef}
+                      components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
+                    />
+                  </div>
+                  <div className="m-field m-field--to">
+                    <button type="button" className={`m-search__swap ${spun ? "is-spun" : ""}`} onClick={handleSwap} aria-label="Swap from and to" data-haptic="selection">
+                      <Icon name="swap" />
                     </button>
-                    <b>
-                      {guests} adult{guests > 1 ? "s" : ""}
-                    </b>
-                    <button type="button" aria-label="More guests" onClick={() => setGuests((g) => Math.min(12, g + 1))} data-haptic="selection">
-                      <Icon name="plus" />
-                    </button>
+                    <span className="m-field__label">Going to</span>
+                    <SearchLocation
+                      classNamePrefix="rs"
+                      styles={cursorStyles}
+                      placeholder="City or bus stop"
+                      aria-label="Going to"
+                      options={dropLocation}
+                      value={dropLocation[getDropLocation(dropLocation, values)] || null}
+                      onChange={handleDroppingChange}
+                      components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
+                    />
+                  </div>
+                  <div className="m-field m-field--dates">
+                    <div>
+                      <span className="m-field__label">Depart</span>
+                      <Calendar onChange={startJourneyDateHandler} value={journeyStartDate} clearIcon={null} format="dd/MM/y" calendarIcon={null} minDate={moment().toDate()} />
+                    </div>
+                    {tripType === "round" && (
+                      <div>
+                        <span className="m-field__label">Return</span>
+                        <Calendar
+                          onChange={returnJourneyDateHandler}
+                          value={journeyReturnDate}
+                          clearIcon={null}
+                          format="dd/MM/y"
+                          calendarIcon={null}
+                          minDate={journeyStartDate || moment().toDate()}
+                          dayPlaceholder="dd"
+                          monthPlaceholder="mm"
+                          yearPlaceholder="yyyy"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div className="m-search__actions">
-                  <button type="button" className="m-btn m-btn--ghost m-search__alt" onClick={() => searchStays("homes")} data-haptic="medium">
-                    <Icon name="home" /> Homes &amp; BnBs
+                  <button type="submit" className="m-btn m-btn--ghost m-search__alt" onClick={() => (withStay.current = true)} data-haptic="medium">
+                    Bus + Stay
                   </button>
                   <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
-                    <Icon name="search" /> Search hotels
+                    <Icon name="search" /> Search
                   </button>
                 </div>
-              </div>
-            ) : (
-            <div className={`m-search__grid ${tripType === "one" ? "m-search__grid--oneway" : ""}`}>
-              <div className="m-field">
-                <span className="m-field__label">
-                  <Icon name="pin" /> {languageData?.search_form_from_input?.[webSettingData?.language] || "From"}
-                </span>
-                <SearchLocation
-                  classNamePrefix="rs"
-                  styles={cursorStyles}
-                  placeholder="Leaving from"
-                  aria-label="Leaving from"
-                  options={pickLocation}
-                  value={pickLocation[getPicLocation(pickLocation, values)] || null}
-                  onChange={handleBoardingChange}
-                  ref={locationRef}
-                  components={{
-                    DropdownIndicator: () => null,
-                    IndicatorSeparator: () => null,
-                  }}
-                />
-              </div>
-              <div className="m-field m-field--to">
-                <button
-                  type="button"
-                  className={`m-search__swap ${spun ? "is-spun" : ""}`}
-                  onClick={handleSwap}
-                  aria-label="Swap from and to"
-                  data-haptic="selection"
-                >
-                  <Icon name="swap" />
-                </button>
-                <span className="m-field__label">
-                  <Icon name="flag" /> {languageData?.search_form_to_input?.[webSettingData?.language] || "To"}
-                </span>
-                <SearchLocation
-                  classNamePrefix="rs"
-                  styles={cursorStyles}
-                  placeholder="Going to"
-                  aria-label="Going to"
-                  options={dropLocation}
-                  value={dropLocation[getDropLocation(dropLocation, values)] || null}
-                  onChange={handleDroppingChange}
-                  components={{
-                    DropdownIndicator: () => null,
-                    IndicatorSeparator: () => null,
-                  }}
-                />
-              </div>
-              <div className="m-field">
-                <span className="m-field__label">
-                  <Icon name="calendar" /> {languageData?.search_form_start_date?.[webSettingData?.language] || "Depart"}
-                </span>
-                <Calendar
-                  onChange={startJourneyDateHandler}
-                  value={journeyStartDate}
-                  clearIcon={null}
-                  format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                  minDate={moment().toDate()}
-                />
-              </div>
-              {tripType === "round" && <div className="m-field">
-                <span className="m-field__label">
-                  <Icon name="calendar" /> {languageData?.search_form_retrurn_date?.[webSettingData?.language] || "Return"}
-                </span>
-                <Calendar
-                  onChange={returnJourneyDateHandler}
-                  value={journeyReturnDate}
-                  clearIcon={null}
-                  format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                  minDate={journeyStartDate || moment().toDate()}
-                  dayPlaceholder="dd"
-                  monthPlaceholder="mm"
-                  yearPlaceholder="yyyy"
-                />
-              </div>}
-              <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
-                <Icon name="search" />
-                {mode === "combo" ? "Search bus + stay" : cap(languageData?.search_form_button?.[webSettingData?.language] || "Search buses")}
-              </button>
-            </div>
+              </>
+            )}
+
+            {mode === "car" && (
+              <>
+                <div className="m-search__opts">
+                  <span className="m-search__hint">Car hire at your destination, compared across rental companies</span>
+                </div>
+                <div className="m-search__grid m-search__grid--car">
+                  <div className="m-field">
+                    <span className="m-field__label">Pick-up city</span>
+                    <SearchLocation
+                      classNamePrefix="rs"
+                      styles={cursorStyles}
+                      placeholder="City or town"
+                      aria-label="Pick-up city"
+                      options={dropLocation}
+                      value={dropLocation[getDropLocation(dropLocation, values)] || null}
+                      onChange={handleDroppingChange}
+                      components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
+                    />
+                  </div>
+                  <div className="m-field m-field--dates">
+                    <div>
+                      <span className="m-field__label">Pick-up</span>
+                      <Calendar
+                        onChange={(d) => {
+                          setCarIn(d);
+                          if (carOut <= d) setCarOut(addDays(d, 1));
+                        }}
+                        value={carIn}
+                        clearIcon={null}
+                        format="dd/MM/y"
+                        calendarIcon={null}
+                        minDate={moment().toDate()}
+                      />
+                    </div>
+                    <div>
+                      <span className="m-field__label">Drop-off</span>
+                      <Calendar onChange={setCarOut} value={carOut} clearIcon={null} format="dd/MM/y" calendarIcon={null} minDate={addDays(carIn, 1)} />
+                    </div>
+                  </div>
+                </div>
+                <div className="m-search__actions">
+                  <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
+                    <Icon name="search" /> Search cars
+                  </button>
+                </div>
+              </>
+            )}
+
+            {mode === "pass" && (
+              <>
+                <div className="m-search__opts">
+                  {["Monthly · all city routes", "Monthly · one line", "Weekly · all city routes"].map((t) => (
+                    <label key={t} className="m-opt">
+                      <input type="radio" name="passType" checked={passType === t} onChange={() => setPassType(t)} /> {t}
+                    </label>
+                  ))}
+                </div>
+                <div className="m-search__grid m-search__grid--pass">
+                  <div className="m-field">
+                    <span className="m-field__label">City</span>
+                    <SearchLocation
+                      classNamePrefix="rs"
+                      styles={cursorStyles}
+                      placeholder="Your city"
+                      aria-label="City"
+                      options={dropLocation}
+                      value={dropLocation[getDropLocation(dropLocation, values)] || null}
+                      onChange={handleDroppingChange}
+                      components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
+                    />
+                  </div>
+                  <div className="m-field">
+                    <span className="m-field__label">Line or route {passType.includes("one line") ? "" : "(optional)"}</span>
+                    <input className="m-input" value={passLine} onChange={(e) => setPassLine(e.target.value)} placeholder="e.g. Town – Chitungwiza" />
+                  </div>
+                  <div className="m-field">
+                    <span className="m-field__label">Starts</span>
+                    <Calendar onChange={setPassStart} value={passStart} clearIcon={null} format="dd/MM/y" calendarIcon={null} minDate={moment().toDate()} />
+                  </div>
+                </div>
+                <div className="m-search__actions">
+                  <span className="m-search__hint">We confirm price and pick-up details with you on WhatsApp</span>
+                  <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
+                    <Icon name="pass" /> Request pass
+                  </button>
+                </div>
+              </>
             )}
           </div>
         ) : (

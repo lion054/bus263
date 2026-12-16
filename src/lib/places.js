@@ -121,5 +121,5 @@ const PHOTO_SLUGS = new Set([
 export const photoFor = (name, size = "sm") => {
   const slug = cityKey(name).replace(/\s+/g, "-");
   if (!PHOTO_SLUGS.has(slug)) return null;
-  return `${process.env.PUBLIC_URL || ""}/img/places/${size === "lg" ? "" : "sm/"}${slug}.jpg`;
+  return `${process.env.PUBLIC_URL || ""}/img/places/${size === "lg" ? "" : "sm/"}${slug}.webp`;
 };
