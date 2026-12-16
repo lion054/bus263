@@ -60,7 +60,7 @@ export const BusDetailsLinkWrapper = styled(Ul)`
   padding: 0;
 `;
 export const BusDetailsLink = styled(NavItem)`
-  text-transform: capitalize;
+  text-transform: none;
   font-size: 16px;
   position: relative;
   transition: 0.3s;
@@ -82,7 +82,7 @@ export const BusDetailsLink = styled(NavItem)`
 `}
 `;
 export const BookingBtn = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
   color: ${props.btntextcolor};
   padding: 11px 34px;

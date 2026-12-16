@@ -176,7 +176,7 @@ export const BookNowBtn = styled(Button)`
   background: ${props.btnbgcolor};
   `}
   font-size: 14px;
-  text-transform: capitalize;
+  text-transform: none;
   border-radius: 0px 0px 10px 0px;
   padding: 20px 40px;
   cursor: pointer;

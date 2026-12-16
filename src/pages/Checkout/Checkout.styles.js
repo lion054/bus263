@@ -41,7 +41,7 @@ export const LeftSideWrapper = styled.div`
 `;
 
 export const LeftSideHeader = styled.div`
-   text-transform: capitalize;
+   text-transform: none;
    display: flex;
    padding: 20px 0px 30px 0px;
    font-size: 16px;

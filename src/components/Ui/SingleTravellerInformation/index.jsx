@@ -102,7 +102,7 @@ const SingleTravellerInformation = ({
                 id={`rnid${passengerIndex ? passengerIndex : ""}`}
                 name={`renid${passengerIndex}`}
                 type="text"
-                placeholder="Document No"
+                placeholder="Document number"
                 value={values[`renid${passengerIndex}`]}
                 onChange={handleChange}
               />
@@ -130,7 +130,7 @@ const SingleTravellerInformation = ({
                 id={`nid${passengerIndex ? passengerIndex : ""}`}
                 name={`renid${passengerIndex}`}
                 type="text"
-                placeholder="Document No"
+                placeholder="Document number"
                 value={values[`renid${passengerIndex}`]}
                 onChange={handleChange}
               />

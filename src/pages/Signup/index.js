@@ -332,7 +332,7 @@ export const Signup = () => {
                            id="nid"
                            name="passPort"
                            type="text"
-                           placeholder="Document No"
+                           placeholder="Document number"
                            value={values?.id_number}
                            onChange={(e) =>
                               setValues({

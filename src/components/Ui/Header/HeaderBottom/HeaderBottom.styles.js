@@ -65,7 +65,7 @@ export const SingleNavItem = styled(NavItem)`
   list-style: none;
 `;
 export const NavLink = styled(Link)`
-  text-transform: capitalize;
+  text-transform: none;
   text-decoration: none;
   color: #fff;
   padding: 16px 15px;

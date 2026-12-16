@@ -93,7 +93,7 @@ export const CardHeaderListUl = styled(Ul)`
   }
 `;
 export const CardHeaderList = styled(NavItem)`
-  text-transform: capitalize;
+  text-transform: none;
   font-size: 14px;
   font-weight: 600;
   @media (max-width: 1024px) {
@@ -125,7 +125,7 @@ export const TripHeaderLeft = styled.div`
 `;
 export const Depature = styled.div`
   font-size: 14px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 
 export const TripHeaderRight = styled.div`
@@ -139,7 +139,7 @@ export const ReturnBtnWraper = styled.div`
   justify-content: space-between;
 `;
 export const Return = styled.div`
-  text-transform: capitalize;
+  text-transform: none;
   font-size: 12px;
   margin-bottom: 10px;
 `;

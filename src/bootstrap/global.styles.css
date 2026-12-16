@@ -233,7 +233,7 @@ a {
 }
 
 .capitalize {
-  text-transform: capitalize;
+  text-transform: none;
 }
 
 .text-wrap {

@@ -54,10 +54,10 @@ export const PaginationWrapper = styled.div`
   }
 `;
 export const BlogPageTitle = styled.h2`
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const BlogPageSubTitle = styled.p`
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const SpinnerWrapper = styled.div`
   display: flex;

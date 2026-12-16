@@ -45,7 +45,7 @@ export const InnerFormPadding = styled.div`
   }
 `;
 export const FormHeader = styled.h5`
-  text-transform: capitalize;
+  text-transform: none;
   text-align: left;
   color: #363636;
   font-size: 18px;
@@ -64,7 +64,7 @@ export const InputField = styled.div`
   position: relative;
 `;
 export const SingupButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
  border: none;
   padding: 12px 0px;

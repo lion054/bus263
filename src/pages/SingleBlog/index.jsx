@@ -81,7 +81,7 @@ const SingleBlog = () => {
   }, [id]);
 
   return (
-    <Layout title={`blog ${id}`} userProfileInfo={userProfileInfo}>
+    <Layout title={singleBlog?.title || "Blog"} description={singleBlog?.description ? String(singleBlog.description).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) : undefined} userProfileInfo={userProfileInfo}>
       <BlogPageHeaderWrapper>
         <h2>
           {languageData?.blog

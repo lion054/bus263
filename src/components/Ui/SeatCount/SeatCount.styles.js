@@ -19,7 +19,7 @@ export const Special = styled.div``;
 export const PriceField = styled.div``;
 export const SpecialLuggageWrap = styled.div``;
 export const InputHeader = styled.label`
-   text-transform: capitalize;
+   text-transform: none;
    font-size: 16px;
    margin-bottom: 10px;
    font-weight: 500;

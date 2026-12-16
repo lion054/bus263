@@ -25,7 +25,7 @@ export const Header = styled.h3`
   font-size: 36px;
   color: white;
   font-weight: 600;
-  text-transform: capitalize;
+  text-transform: none;
   @media (max-width: 922px) {
     font-size: 26px;
   }
@@ -80,7 +80,7 @@ export const Input = styled(TextField)`
   }
 `;
 export const SubmitButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
 background: ${props.btnbgcolor};
   color: ${props.btntextcolor};

@@ -49,7 +49,7 @@ export const InnerAbout = styled(Ul)`
 `;
 export const CommonNavItem = styled(NavItem)`
   list-style: none;
-  text-transform: capitalize;
+  text-transform: none;
   a {
     text-decoration: none;
     color: white;

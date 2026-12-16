@@ -150,7 +150,7 @@ const UserProfile = ({ token }) => {
                 id="nid"
                 name="passPort"
                 type="text"
-                placeholder="Document No"
+                placeholder="Document number"
                 value={values?.id_number}
                 onChange={(e) =>
                   setvalues({ ...values, id_number: e.target.value })

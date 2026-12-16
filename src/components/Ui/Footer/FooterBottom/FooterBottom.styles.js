@@ -43,7 +43,7 @@ export const FooterLogo = styled(SinglePhoto)`
   }
 `;
 export const CopyRight = styled.div`
-  text-transform: capitalize;
+  text-transform: none;
   @media (max-width: 922px) {
     margin: 0 auto;
     padding-top: 15px;
@@ -79,6 +79,6 @@ export const SocialImage = styled(SinglePhoto)`
 `;
 export const FollowTitle = styled.h4`
   margin: 0px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const SocialMediaLink = styled.a``;

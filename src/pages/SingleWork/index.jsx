@@ -29,7 +29,7 @@ const SingleWork = () => {
   }, [id]);
 
   return (
-    <Layout title={`work ${id}`} userProfileInfo={userProfileInfo}>
+    <Layout title={singleWork?.title ? `${singleWork.title} · How it works` : "How it works"} userProfileInfo={userProfileInfo}>
       {loading ? (
         <SpinnerWrapper>
           <Spinner />

@@ -17,7 +17,7 @@ export const Passenger = styled.div`
     margin-bottom: 20px;
   }
   label {
-    text-transform: capitalize;
+    text-transform: none;
   }
 `;
 export const PassengerName = styled.div`
@@ -60,7 +60,7 @@ export const Nid = styled.div`
     margin-bottom: 20px;
   }
   label {
-    text-transform: capitalize;
+    text-transform: none;
   }
 `;
 export const UserContactWrapper = styled.div`

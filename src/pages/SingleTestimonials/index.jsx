@@ -26,7 +26,7 @@ const SingleTestimonials = () => {
       .then((data) => setSingleTest(data.data));
   }, [id]);
   return (
-    <Layout title={`comments ${id}`} userProfileInfo={userProfileInfo}>
+    <Layout title="Traveller review" userProfileInfo={userProfileInfo}>
       <Container>
         <TestimonialWrapper>
           <TestimonialImage src={singleTest?.image} alt="Testimonial Image" />

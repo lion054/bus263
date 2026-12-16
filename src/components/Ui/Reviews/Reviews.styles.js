@@ -26,7 +26,7 @@ export const ViewMoreButtonWrapper = styled.div`
 export const ViewMoreButton = styled(Link)`
   border-radius: 3px;
   cursor: pointer;
-  text-transform: capitalize;
+  text-transform: none;
 
   @media (max-width: 576px) {
     margin-top: 50px;

@@ -3,7 +3,7 @@ import styled from "styled-components";
 export const Summary = styled.div`
   box-shadow: rgba(99, 99, 99, 0.2) 0px 2px 8px 0px;
   padding: 10px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const FareSummaryWrapper = styled.div`
   text-align: left;

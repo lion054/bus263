@@ -49,10 +49,10 @@ export const ButtonWrapper = styled.div`
 `;
 export const CancelButton = styled(Button)`
   margin-right: 10px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const PaymentButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
 background: ${props.btnbgcolor};
 transition: 0.4s;

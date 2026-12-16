@@ -10,7 +10,7 @@ export const PickLocation = styled.div`
    flex: 1;
 `;
 export const JourneyDetailsProperty = styled.span`
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const DropLocation = styled.div`
    flex: 1;
@@ -26,7 +26,7 @@ export const BookingTime = styled.div`
    flex: 1;
 `;
 export const TimeProperty = styled.span`
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const JourneyTime = styled.div`
    flex: 1;
@@ -42,7 +42,7 @@ export const Seat = styled.div`
    flex: 1;
 `;
 export const SeatProperty = styled.div`
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const SeatNumber = styled.div``;
 export const AmountWrapper = styled.div`
@@ -50,44 +50,44 @@ export const AmountWrapper = styled.div`
    text-align: right;
 `;
 export const AmountProperty = styled.div`
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const Amount = styled.div``;
 export const Discount = styled.div`
    display: flex;
    flex-wrap: wrap;
    justify-content: space-between;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const Luggage = styled.div`
    display: flex;
    flex-wrap: wrap;
    justify-content: space-between;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const LuggageFirst = styled.div`
    display: flex;
    padding-top: 20px;
    flex-wrap: wrap;
    justify-content: space-between;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const TotalTax = styled.div`
    display: flex;
    flex-wrap: wrap;
    justify-content: space-between;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const Total = styled.div`
    display: flex;
    flex-wrap: wrap;
    justify-content: space-between;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 export const Due = styled.div`
    display: flex;
    flex-wrap: wrap;
    justify-content: space-between;
    padding-bottom: 20px;
-   text-transform: capitalize;
+   text-transform: none;
 `;

@@ -7,13 +7,13 @@ export const Wrapper = styled.div`
 export const Title = styled.div`
   padding: 0px;
   font-size: 16px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 
 export const Label = styled.label`
   font-size: 12px;
   cursor: pointer;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 
 export const Form = styled.form`
@@ -35,7 +35,7 @@ export const Input = styled.input`
 `;
 
 export const SubmitButton = styled.button`
-  text-transform: capitalize;
+  text-transform: none;
 
   ${(props) => ` 
 height: 100%;

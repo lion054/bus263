@@ -15,24 +15,27 @@ const DEFAULT_DESC =
   "Book bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights in one place. Compare departures, pick your seat and get an instant e-ticket.";
 
 const ROUTES = {
-  "/": { title: "Bus tickets, trains, car hire & flights", description: DEFAULT_DESC, full: true },
+  "/": { title: "Book bus tickets, trains, car hire & flights online", description: DEFAULT_DESC, full: true },
   "/booking": { title: "Choose your bus", description: "Compare departure times, seats and fares, then pick your seat.", noindex: true },
   "/connections": { title: "Connecting buses", description: "Two-bus trips with a change, when no single bus goes the whole way.", noindex: true },
-  "/cars": { title: "Car hire with or without a chauffeur", description: "Rent a car, self-drive or with a chauffeur. Airport and city pick-ups, one-way drop-offs and clear prices." },
-  "/trains": { title: "Train tickets", description: "Train tickets with timetables, economy and sleeper fares. Search a route and pick your class." },
-  "/passes": { title: "Monthly and weekly bus passes", description: "Commuter bus passes with unlimited city rides, monthly or weekly, on your phone." },
+  "/cars": { dynamic: true, title: "Car hire with or without a chauffeur", description: "Rent a car, self-drive or with a chauffeur. Airport and city pick-ups, one-way drop-offs and clear prices." },
+  "/trains": { dynamic: true, title: "Train tickets", description: "Train tickets with timetables, economy and sleeper fares. Search a route and pick your class." },
+  "/passes": { dynamic: true, title: "Monthly and weekly bus passes", description: "Commuter bus passes with unlimited city rides, monthly or weekly, on your phone." },
   "/track-request": { title: "Track your request", description: "Check the status of your car hire, train, pass or flight request." },
   "/blog": { title: "Travel guides and news", description: "Travel tips, route news and guides for bus, train and road travellers." },
   "/work": { title: "How it works", description: "How to book bus tickets, trains and car hire with Bus." },
   "/about": { title: "About us", description: "Bus is a booking platform for buses, trains, car hire, passes and flights." },
   "/faq": { title: "Frequently asked questions", description: "Answers about booking, payments, refunds and travel with Bus." },
   "/ticket-tracking": { title: "Track your ticket", description: "Find your bus ticket with your ticket number." },
-  "/privacy": { title: "Privacy policy" },
-  "/terms-and-condition": { title: "Terms and conditions" },
-  "/refund-policy": { title: "Refund policy" },
-  "/login": { title: "Log in", noindex: true },
-  "/signup": { title: "Create an account", noindex: true },
+  "/privacy": { title: "Privacy policy", description: "How Bus collects, uses and protects your personal information when you book with us." },
+  "/terms-and-condition": { title: "Terms and conditions", description: "The terms that apply when you search, book and travel with Bus." },
+  "/refund-policy": { title: "Refund and cancellation policy", description: "How cancellations, changes and refunds work for bus tickets, trains, car hire and passes booked with Bus." },
+  "/all-review": { title: "Traveller reviews", description: "What travellers say about booking buses, trains and car hire with Bus." },
+  "/login": { title: "Log in", description: "Log in to manage your tickets and bookings.", noindex: true },
+  "/signup": { title: "Create an account", description: "Create a free account to book faster and manage your trips.", noindex: true },
   "/forgotpassword": { title: "Reset your password", noindex: true },
+  "/reset-password": { title: "Choose a new password", noindex: true },
+  "/check-payment": { title: "Payment status", noindex: true },
   "/checkout": { title: "Checkout", noindex: true },
   "/tickets": { title: "My tickets", noindex: true },
 };
@@ -71,7 +74,9 @@ const setAlternate = (hreflang, href) => {
 
 export function setSeo({ pathname = window.location.pathname, title, description, image, noindex } = {}) {
   const base = ROUTES[pathname] || (pathname.startsWith("/blog/") ? { title: "Blog" } : {});
-  const t = title && title !== SITE_NAME ? title : base.title;
+  // Fixed pages always use the title above (Layout often passes a generic tab name like "Home");
+  // pages built from live data (cars, trains, passes, blog posts) pass their own.
+  const t = base.title && !base.dynamic ? base.title : title && title !== SITE_NAME ? title : base.title;
   const fullTitle = !t ? `${SITE_NAME} · Bus tickets, trains & car hire` : base.full && !title ? `${SITE_NAME} · ${t}` : `${t} · ${SITE_NAME}`;
   const desc = description || base.description || DEFAULT_DESC;
   const url = SITE_URL + (pathname === "/" ? "/" : pathname);

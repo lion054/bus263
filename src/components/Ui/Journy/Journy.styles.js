@@ -95,7 +95,7 @@ export const Trip = styled.p`
   font-size: 12px;
 `;
 export const Price = styled.h4`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
  color: ${props.textcolor};
   margin: 0;
@@ -109,7 +109,7 @@ export const Image = styled(SinglePhoto)`
   object-fit: cover;
 `;
 export const BookingBtn = styled(Link)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
  background: ${props.btnbgcolor};
   color: ${props.btntextcolor};

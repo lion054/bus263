@@ -10,7 +10,7 @@ export const SideBarNavItemWrapper = styled.div`
   }
 `;
 export const SingleNavItem = styled.li`
-  text-transform: capitalize;
+  text-transform: none;
   color: #000;
   ${(props) => ` 
   font: 16px;

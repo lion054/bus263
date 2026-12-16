@@ -22,5 +22,5 @@ export const LinkWrapper = styled.div`
 `;
 export const GobackLink = styled(Link)`
   color: black;
-  text-transform: capitalize;
+  text-transform: none;
 `;

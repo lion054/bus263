@@ -82,7 +82,7 @@ export const ReturnDate = styled.div`
 
 export const DateText = styled.div`
   font-size: 10px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 
 export const SearchBtnArea = styled.div`
@@ -92,7 +92,7 @@ export const SearchBtnArea = styled.div`
   }
 `;
 export const SearchBtn = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) =>
     `background: ${props.searchbtnbgcolor};
   color: ${props.btntextcolor};
@@ -204,7 +204,7 @@ export const BookingPageReturnDate = styled.div`
   }
 `;
 export const BookingPageSearchBtn = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
   border: none;
   background: ${props.searchbtnbgcolor};
@@ -222,7 +222,7 @@ export const BookingPageSearchBtn = styled(Button)`
 // From/To fields: city list + OpenStreetMap place predictions
 export const SearchLocation = styled(PlaceSelect)`
   font-size: 14px;
-  text-transform: capitalize;
+  text-transform: none;
   flex: 1;
   > div {
     border-radius: 0%;

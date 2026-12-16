@@ -42,7 +42,7 @@ export const SocialLink = styled.div`
   }
 `;
 export const FacebookButton = styled.button`
-  text-transform: capitalize;
+  text-transform: none;
   display: flex;
   align-items: center;
   padding: 10px;
@@ -60,7 +60,7 @@ export const FacebookButton = styled.button`
   }
 `;
 export const GoogleButton = styled.button`
-  text-transform: capitalize;
+  text-transform: none;
   display: flex;
   align-items: center;
   padding: 10px;
@@ -78,7 +78,7 @@ export const GoogleButton = styled.button`
   }
 `;
 export const Or = styled.h5`
-  text-transform: capitalize;
+  text-transform: none;
   margin: 0;
   padding: 20px 0px 10px;
   color: #9b9b9b;
@@ -124,7 +124,7 @@ export const FormHeader = styled.h5`
   text-align: left;
   color: #363636;
   font-size: 16px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const InputField = styled.div`
   width: 100%;
@@ -143,7 +143,7 @@ export const InputField = styled.div`
 `;
 
 export const SingupLink = styled(Link)`
-  text-transform: capitalize;
+  text-transform: none;
   text-decoration: none;
   color: ${(props) => props.textcolor};
   margin-left: 5px;
@@ -162,17 +162,17 @@ export const CheckBox = styled.div`
 export const RememberMe = styled.label`
   margin-left: 10px;
   cursor: pointer;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 
 export const ForgetPasswordLink = styled(Link)`
   text-decoration: none;
-  text-transform: capitalize;
+  text-transform: none;
   color: ${(props) => props.textcolor};
 `;
 
 export const SubmitButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
 border: none;
   padding: 12px 0px;

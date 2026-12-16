@@ -5,7 +5,7 @@ export const TravelarInformation = styled.div`
   font-size: 14px;
 `;
 export const InformationHeader = styled.h4`
-  text-transform: capitalize;
+  text-transform: none;
   text-align: left;
   font-size: 20px;
   font-weight: 700;
@@ -36,7 +36,7 @@ export const Address = styled.div`
     margin-bottom: 20px;
   }
   label {
-    text-transform: capitalize;
+    text-transform: none;
   }
 `;
 export const Country = styled.div`
@@ -53,7 +53,7 @@ export const Country = styled.div`
     margin-bottom: 20px;
   }
   label {
-    text-transform: capitalize;
+    text-transform: none;
   }
 `;
 export const CheckboxWrapper = styled.div`

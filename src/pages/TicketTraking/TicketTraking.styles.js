@@ -35,7 +35,7 @@ export const RightSide = styled.ul`
   list-style: none;
 `;
 export const RightSideProperty = styled.span`
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const LocationName = styled.div``;
 export const BookingId = styled.h4`
@@ -61,7 +61,7 @@ export const DownloadButtonWrapper = styled.div`
 `;
 
 export const DownloadButton = styled.button`
-  text-transform: capitalize;
+  text-transform: none;
   background: ${(props) => props.btnBgColor};
   color: ${(props) => props.btnTextColor};
   transition: 0.4s;
@@ -76,7 +76,7 @@ export const DownloadButton = styled.button`
 `;
 
 export const PaymentButton = styled.button`
-  text-transform: capitalize;
+  text-transform: none;
   background: ${(props) => props.btnBgColor};
   color: ${(props) => props.btnTextColor};
   transition: 0.4s;

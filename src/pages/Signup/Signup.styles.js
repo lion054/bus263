@@ -45,7 +45,7 @@ export const LogoArea = styled.div`
 export const Form = styled.form``;
 export const FormHeader = styled.h5`
   text-align: left;
-  text-transform: capitalize;
+  text-transform: none;
   color: #363636;
   font-size: 18px;
   padding-top: 15px;
@@ -72,7 +72,7 @@ export const InputField = styled.div`
 `;
 
 export const SingupLink = styled(Link)`
-  text-transform: capitalize;
+  text-transform: none;
   text-decoration: none;
   color: ${(props) => props.textcolor};
   margin-left: 5px;
@@ -96,13 +96,13 @@ export const Account = styled.label`
 `;
 export const ConditionLink = styled(Link)`
   margin-left: 5px;
-  text-transform: capitalize;
+  text-transform: none;
   text-decoration: none;
   font-size: 13px;
   color: ${(props) => props.textcolor};
 `;
 export const SignupButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
  border: none;
   padding: 12px 0px;

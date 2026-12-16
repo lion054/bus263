@@ -25,19 +25,19 @@ export const FareDetails = styled.div`
    padding: 20px 0px 0px 0px;
 `;
 export const FareHeader = styled.div`
-   text-transform: capitalize;
+   text-transform: none;
    padding: 10px 0px;
    font-weight: 500;
 `;
 export const PriceItem = styled(NavItem)`
-   text-transform: capitalize;
+   text-transform: none;
    display: flex;
    justify-content: space-between;
    align-items: flex-start;
    padding: 5px 0px;
 `;
 export const LuggageItem = styled(NavItem)`
-   text-transform: capitalize;
+   text-transform: none;
    display: flex;
    justify-content: space-between;
    align-items: flex-start;
@@ -46,7 +46,7 @@ export const LuggageItem = styled(NavItem)`
 export const Amount = styled.div`
    font-weight: 500;
    padding-top: 10px;
-   text-transform: capitalize;
+   text-transform: none;
 `;
 
 export const LuggageDetailsWrapper = styled.div`
@@ -60,7 +60,7 @@ export const TaxText = styled.div`
 `;
 
 export const BookingBtn = styled(Button)`
-   text-transform: capitalize;
+   text-transform: none;
    ${(props) => ` 
 background: ${props.btnbgcolor};
   color: ${props.btntextcolor};

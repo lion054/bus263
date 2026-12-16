@@ -50,7 +50,7 @@ export const HeroHeader = styled.h1`
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.035em;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const HeroSubHeader = styled.p`
   margin: 10px 0 0;
@@ -61,7 +61,7 @@ export const HeroSubHeader = styled.p`
   color: rgb(255 255 255 / 0.8);
 `;
 export const HeroBtn = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => `
   background: ${props.btnbgcolor};
   color: ${props.btntextcolor};

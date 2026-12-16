@@ -85,7 +85,7 @@ export const SingleSeat = styled(NavItem)`
 export const RightSide = styled.div``;
 
 export const SeatType = styled(NavItem)`
-   text-transform: capitalize;
+   text-transform: none;
    font-size: 14px;
    display: flex;
    align-items: center;

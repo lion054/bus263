@@ -11,7 +11,7 @@ export const Apply = styled.div`
 
 export const ApplyHeader = styled.h4`
   font-size: 16px;
-  text-transform: capitalize;
+  text-transform: none;
 `;
 export const ApplySubHeader = styled.p`
   margin: 0px;
@@ -24,7 +24,7 @@ export const ApplyWrapper = styled.div`
   grid-template-columns: 70% 30%;
 `;
 export const ApplyButton = styled(Button)`
-  text-transform: capitalize;
+  text-transform: none;
   ${(props) => ` 
  background: ${props.btnbgcolor};
   color: ${props.btntextcolor};

@@ -13,7 +13,7 @@ export const ContactWrapper = styled.div`
     grid-gap: 10px;
   }
   label {
-    text-transform: capitalize;
+    text-transform: none;
   }
 `;
 export const ContactInputWrapper = styled.div`
@@ -55,7 +55,7 @@ export const UserContactWrapper = styled.div`
   }
 `;
 export const LoginWrapper = styled.div`
-  text-transform: capitalize;
+  text-transform: none;
   display: flex;
   margin-bottom: 20px;
 `;
