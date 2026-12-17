@@ -116,12 +116,8 @@ const TravellerInformation = ({
       .then((res) => res.json())
       .then((data) => {
         setSinglePaymentGateway(data?.data);
-        if (singlePaymentGateway) {
-          const result = singlePaymentGateway?.find(
-            (item) => item?.name === paymentGateway
-          );
-          setPaymentGatewayNumber(result?.id);
-        }
+        const result = (data?.data || []).find((item) => item?.name === paymentGateway);
+        setPaymentGatewayNumber(result?.id || null);
       });
   }, [paymentGateway]);
 

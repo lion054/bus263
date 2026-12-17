@@ -120,7 +120,13 @@ const Payment = ({
 
     if (date && allBookingInformation?.bookingInfo?.subtripId) {
       const result = await fetchSeatData(date, allBookingInformation?.bookingInfo?.subtripId);
-      const taken = (result?.seatlayout || []).flat().filter((x) => x && x.isReserved).map((x) => x.seat_no);
+      const taken = [];
+      const walk = (node) => {
+        if (!node || typeof node !== "object") return;
+        if (node.seat_no && node.isReserved) taken.push(node.seat_no);
+        Object.values(node).forEach(walk);
+      };
+      walk(result?.seatlayout);
       if (seatsForBooking.some((seat) => taken.includes(seat))) {
         toast.error("Sorry, one of your seats was just booked. Please choose another seat.");
         return false;
@@ -212,6 +218,11 @@ const Payment = ({
       );
   };
 
+  // One gateway: choose it for the buyer.
+  useEffect(() => {
+    if (paymentMethods?.length === 1 && !paymentGateway) setpaymentGateway(paymentMethods[0].name);
+  }, [paymentMethods, paymentGateway, setpaymentGateway]);
+
   // Every booking is confirmed by payment: there is no pay-later option.
   useEffect(() => {
     setPaymentStutas("Pay Now");
@@ -226,6 +237,7 @@ const Payment = ({
   const symbol = webSettingData?.currency_symbol || "$";
   const amount = Number(allBookingInformation?.totalprice);
   const METHOD = {
+    linkwa: { label: "Mobile money or card", hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard", badges: ["EcoCash", "OneMoney", "InnBucks", "Omari", "SmileCash", "Visa", "Mastercard"] },
     stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },
     sslcommerz: { label: "SSLCommerz", hint: "Cards and mobile wallets" },
     paypal: { label: "PayPal", hint: "Pay with your PayPal account" },
@@ -240,7 +252,7 @@ const Payment = ({
         <span className="m-co__step">3</span>
         <div>
           <h2>Payment</h2>
-          <p>Your seats are confirmed as soon as payment goes through. Your e-ticket is sent straight away.</p>
+          <p>You'll pay on LinkWa's secure page. Your seats are confirmed as soon as payment goes through, and your e-ticket is sent straight away.</p>
         </div>
       </header>
 
@@ -258,7 +270,12 @@ const Payment = ({
                 onChange={(e) => { setPaymentStutas("Pay Now"); setpaymentGateway(e.target.value); }}
               />
               <span className="m-pay__dot" aria-hidden="true" />
-              <span className="m-pay__txt"><b>{m.label}</b>{m.hint && <small>{m.hint}</small>}</span>
+              <span className="m-pay__txt">
+                <b>{m.label}</b>
+                {m.badges ? (
+                  <span className="m-pay__badges">{m.badges.map((b) => <em key={b}>{b}</em>)}</span>
+                ) : (m.hint && <small>{m.hint}</small>)}
+              </span>
             </label>
           );
         })}

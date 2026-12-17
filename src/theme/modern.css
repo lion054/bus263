@@ -1428,3 +1428,5 @@ body.m-noscroll { overflow: hidden; }
   .m-co__head > div { flex-basis: calc(100% - 42px); }
 }
 .m-co__side > div > *:nth-child(2) > * { border: 0 !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; background: none !important; }
+.m-pay__badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.m-pay__badges em { font-style: normal; font-size: 11.5px; font-weight: 600; color: #3b4150; background: #f2f3f6; border-radius: 6px; padding: 3px 8px; }
