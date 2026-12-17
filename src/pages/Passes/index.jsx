@@ -139,7 +139,7 @@ const Passes = () => {
                           <div className="m-tr__tier is-on">
                             <span>{p.rides}</span>
                             <b>{money(p.price)}</b>
-                            <small>per trip · estimate</small>
+                            <small>per trip</small>
                           </div>
                         </div>
                       )}
