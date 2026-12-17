@@ -62,6 +62,21 @@ const SingleBlog = () => {
       .then((res) => res.json())
       .then((data) => setSingleBlog(data.data));
   }, [id]);
+  const prettyBlogDate = (d) => {
+    const x = d ? new window.Date(String(d).replace(" ", "T")) : null;
+    return x && !isNaN(x) ? x.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  };
+  const readMins = (html) => Math.max(1, Math.round(String(html || "").replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolean).length / 200));
+  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const [copied, setCopied] = useState(false);
+  const copyLink = () => {
+    try { navigator.clipboard.writeText(shareUrl); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) {}
+  };
+  const others = (Array.isArray(blogs) ? blogs : []).filter((b) => String(b.id) !== String(singleBlog?.id));
+  const open = (bid) => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    clickHandelar(bid);
+  };
   const clickHandelar = (singleId) => {
     history.push(`/blog/details/${singleId}`);
     fetch(`${process.env.REACT_APP_API_DOMAIN}/blogs/${singleId}`)
@@ -82,125 +97,71 @@ const SingleBlog = () => {
 
   return (
     <Layout title={singleBlog?.title || "Blog"} description={singleBlog?.description ? String(singleBlog.description).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) : undefined} userProfileInfo={userProfileInfo}>
-      <BlogPageHeaderWrapper>
-        <h2>
-          {languageData?.blog
-            ? languageData?.blog[webSettingData?.language]
-            : "blog"}
-        </h2>
-        <p>
-          {languageData?.home
-            ? languageData?.home[webSettingData?.language]
-            : "home"}{" "}
-          -{" "}
-          {languageData?.blog_details
-            ? languageData?.blog_details[webSettingData?.language]
-            : "blog_details"}{" "}
-        </p>
-      </BlogPageHeaderWrapper>
+      <nav className="m-art__crumbs" aria-label="Breadcrumb">
+        <Container>
+          <a href="/">Home</a> <span>›</span> <a href="/blog">Travel guides</a>
+        </Container>
+      </nav>
       <Container>
-        <BlogWrapper>
-          <Row>
-            <Col lg="8" md="12" sm="12">
-              <BlogImage src={singleBlog?.image} alt="blogImage" />
-              <CalendarWrapper>
-                <CalendarImage src={calendarIcon} alt="calendarIcon" />
-                <Date>{singleBlog?.created_at}</Date>
-              </CalendarWrapper>
-              <SingleBlogHeader>{singleBlog?.title}</SingleBlogHeader>
-              <SingleBlogDescription
-                dangerouslySetInnerHTML={{ __html: singleBlog?.description }}
-              ></SingleBlogDescription>
+        <div className="m-art">
+          <article className="m-art__main">
+            <p className="m-art__meta">
+              Travel guide{singleBlog?.created_at ? ` · ${prettyBlogDate(singleBlog.created_at)}` : ""} · {readMins(singleBlog?.description)} min read
+            </p>
+            <h1 className="m-art__title">{singleBlog?.title}</h1>
+            {singleBlog?.image && <img className="m-art__cover" src={singleBlog.image} alt="" />}
+            <div className="m-prose m-art__body" dangerouslySetInnerHTML={{ __html: singleBlog?.description || "" }} />
 
-              <PersonWrapper>
-                {/* <PersonInformation>
-                  <PersonImage src={personImage} alt="personImage" />
-                  <PersonDetails>
-                    <h5>By Nove</h5>
-                    <p>March 25, 2021</p>
-                  </PersonDetails>
-                </PersonInformation> */}
-                <Socialmedia>
-                  <SocialmediaShareText>
-                    {languageData?.share
-                      ? languageData?.share[webSettingData?.language]
-                      : "share"}{" "}
-                    :{" "}
-                  </SocialmediaShareText>
-                  <SocialMedia />
-                </Socialmedia>
-              </PersonWrapper>
-              <RelatedPostWrapper>
-                <RelatedPostTitle>
-                  {languageData?.popular_post
-                    ? languageData?.popular_post[webSettingData?.language]
-                    : "popular_post"}
-                </RelatedPostTitle>
-                <SingleRelatedPost>
-                  {blogs.slice(0, 2).map((item) => (
-                    <Card
-                      item={item}
-                      key={item.id}
-                      descriptaionLength="60"
-                      headerLength="25"
-                      onClick={() => relatedHandelar(item.id)}
-                      icon={calendarIcon}
-                      hvColor={Color}
-                      style={{
-                        borderRadius: "10px 10px 0px 0px",
-                        cursor: "pointer",
-                      }}
-                    />
+            <div className="m-art__share">
+              <span>Share this guide</span>
+              <a href={`https://wa.me/?text=${encodeURIComponent(`${singleBlog?.title || ""} ${shareUrl}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">Facebook</a>
+              <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(singleBlog?.title || "")}`} target="_blank" rel="noopener noreferrer">X</a>
+              <button type="button" onClick={copyLink}>{copied ? "Link copied" : "Copy link"}</button>
+            </div>
+
+            {others.length > 0 && (
+              <section className="m-art__more">
+                <h2>Keep reading</h2>
+                <div className="m-art__grid">
+                  {others.slice(0, 3).map((item) => (
+                    <button type="button" className="m-gcard" key={item.id} onClick={() => open(item.id)}>
+                      <span className="m-gcard__img">{item.image && <img src={item.image} alt="" loading="lazy" />}</span>
+                      <span className="m-gcard__body">
+                        <small>{prettyBlogDate(item.created_at)}</small>
+                        <b>{item.title}</b>
+                        <span className="m-gcard__more">Read guide →</span>
+                      </span>
+                    </button>
                   ))}
-                </SingleRelatedPost>
-              </RelatedPostWrapper>
-            </Col>
-            <Col lg="4" md="12" sm="12">
-              <RightSideTop>
-                {/* <SearchWrapper>
-                  <TextField placeholder="search.." />
-                  <SearchButton
-                    btnbgcolor={webSettingData?.buttoncolor}
-                    btnhvcolor={webSettingData?.buttoncolorhover}
-                  >
-                    <img src={searchIcon} alt="searchIcon" />
-                  </SearchButton>
-                </SearchWrapper> */}
-                <PopularHeader>
-                  {" "}
-                  {languageData?.popular_post
-                    ? languageData?.popular_post[webSettingData?.language]
-                    : "popular_post"}
-                </PopularHeader>
-              </RightSideTop>
-              <RightSideUl>
-                {blogs.slice(0, 5).map((item) => (
-                  <RightSideUlLi
-                    onClick={() => clickHandelar(item.id)}
-                    key={item?.id}
-                  >
-                    <PopularWrapper>
-                      <PopularImage src={item.image} alt="blogImage" />
-                      <PopularTextWrapper>
-                        <PopularTitle
-                          header={item.title}
-                          headerLength={width > 1250 ? "40" : "30"}
-                        />
-                        <PopularCalendarWrapper>
-                          <PopularCalendarImage
-                            src={calendarIcon}
-                            alt="calendarIcon"
-                          />
-                          <PopularDate>{singleBlog?.created_at}</PopularDate>
-                        </PopularCalendarWrapper>
-                      </PopularTextWrapper>
-                    </PopularWrapper>
-                  </RightSideUlLi>
+                </div>
+              </section>
+            )}
+          </article>
+
+          <aside className="m-art__side">
+            <div className="m-art__sideIn">
+              <h2>More travel guides</h2>
+              <ul>
+                {others.slice(0, 5).map((item) => (
+                  <li key={item.id}>
+                    <button type="button" onClick={() => open(item.id)}>
+                      <span className="m-art__thumb">{item.image && <img src={item.image} alt="" loading="lazy" />}</span>
+                      <span>
+                        <b>{item.title}</b>
+                        <small>{prettyBlogDate(item.created_at)}</small>
+                      </span>
+                    </button>
+                  </li>
                 ))}
-              </RightSideUl>
-            </Col>
-          </Row>
-        </BlogWrapper>
+              </ul>
+              <a className="m-art__cta" href="/">
+                <b>Ready to travel?</b>
+                <span>Compare buses and book your seat →</span>
+              </a>
+            </div>
+          </aside>
+        </div>
       </Container>
     </Layout>
   );

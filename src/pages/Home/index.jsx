@@ -30,6 +30,30 @@ const HERO = HERO_ORDER.map((slug) => HERO_PHOTOS.find((p) => p.slug === slug)).
 
 /* Rotating destination wallpapers (Wikimedia Commons, free licences, credited). */
 const HeroSlides = () => {
+  const [slides, setSlides] = useState(null);
+  useEffect(() => {
+    let done = false;
+    const use = (list) => { if (!done) { done = true; setSlides(list); } };
+    const t = setTimeout(() => use(HERO), 1500);
+    fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/mobility/hero`)
+      .then((r) => r.json())
+      .then((j) => use(j?.status === "success" && Array.isArray(j.data) && j.data.length ? j.data : HERO))
+      .catch(() => use(HERO));
+    return () => clearTimeout(t);
+  }, []);
+  if (!slides) return <div className="m-hero__media m-hero__slides" aria-hidden="true" />;
+  return <HeroSlideShow slides={slides} />;
+};
+
+/* Bundled photos have a small variant (-sm.webp); uploaded ones are used as is. */
+const srcFor = (p) => p.image || `/img/hero/${p.slug}.webp`;
+const srcSetFor = (p) => {
+  const src = srcFor(p);
+  return /^\/img\/hero\/.+\.webp$/.test(src) ? `${src.replace(/\.webp$/, "-sm.webp")} 1024w, ${src} 2048w` : undefined;
+};
+
+const HeroSlideShow = ({ slides }) => {
+  const HERO = slides;
   // A different photo on every reload (never the same one twice in a row).
   const [first] = useState(() => {
     let last = -1;
@@ -60,10 +84,10 @@ const HeroSlides = () => {
         {HERO.map((p, k) =>
           ready.has(k) || k === (first + 1) % HERO.length ? (
             <img
-              key={p.slug}
+              key={p.id || p.slug}
               className={k === i ? "is-on" : ""}
-              src={`/img/hero/${p.slug}.webp`}
-              srcSet={`/img/hero/${p.slug}-sm.webp 1024w, /img/hero/${p.slug}.webp 2048w`}
+              src={srcFor(p)}
+              srcSet={srcSetFor(p)}
               sizes="100vw"
               alt=""
               decoding="async"
@@ -74,8 +98,9 @@ const HeroSlides = () => {
         )}
       </div>
       {cur && (
-        <a className="m-hero__credit" href={cur.source} target="_blank" rel="noopener noreferrer">
-          <b>{cur.place}</b> · Photo: {cur.artist.replace(/ from .*$/, "")}, {cur.license}
+        <a className="m-hero__credit" href={cur.source || undefined} target="_blank" rel="noopener noreferrer">
+          <b>{cur.place}</b>
+          {cur.artist ? ` · Photo: ${String(cur.artist).replace(/ from .*$/, "")}${cur.license ? `, ${cur.license}` : ""}` : ""}
         </a>
       )}
     </>
