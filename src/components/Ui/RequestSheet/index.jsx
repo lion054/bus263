@@ -120,7 +120,7 @@ const RequestSheet = ({ open, onClose, kind, title, lines = [], estimate, detail
                 )}
               </dl>
             )}
-            {note && <div className="m-sheet__muted">{note}</div>}
+            {note && <div className="m-sheet__extra">{note}</div>}
 
             <div className="m-sheet__fields">
               <label className={`m-in ${errors.name ? "is-bad" : ""}`}>

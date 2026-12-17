@@ -101,7 +101,7 @@ export const Login = () => {
     <Layout title="Login" userProfileInfo={userProfileInfo}>
       <Container>
         <FormArea>
-          <InnerFormArea>
+          <InnerFormArea className="m-auth m-auth--form">
             <Form onSubmit={handleSubmit}>
               <FormHeader>
                 {languageData?.login_page_title[webSettingData?.language]}

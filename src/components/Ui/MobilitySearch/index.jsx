@@ -236,9 +236,10 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
       <div className="m-search__opts">
         {[
           ["", "All passes"],
+          ["Daily", "Visitor day passes"],
           ["Monthly", "Monthly"],
           ["Weekly", "Weekly"],
-          ["Transfer", "Airport transfers"],
+          ["Transfer", "Transfers"],
         ].map(([id, label]) => (
           <label key={label} className="m-opt">
             <input type="radio" name="pPeriod" checked={pPeriod === id} onChange={() => setPPeriod(id)} /> {label}

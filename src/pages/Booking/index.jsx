@@ -338,9 +338,13 @@ const Booking = () => {
     history.push("/checkout");
   };
 
+  const prettyTripDate = (d) => {
+    const x = d ? new window.Date(`${String(d).slice(0, 10)}T12:00`) : null;
+    return x && !isNaN(x) ? x.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : "";
+  };
   const getLocationName = (id) => {
     const locationName = location.find((item) => item.id === id);
-    return toUpperFirst(locationName?.name);
+    return String(locationName?.name || "").split(",")[0];
   };
 
   const locationProvider = (type) => {
@@ -348,7 +352,7 @@ const Booking = () => {
     const to = getLocationName(searchInfoStore?.dropLocation || searchInfo?.dropLocation);
 
     if (from && to) {
-      return type === "forward" ? `${from} - ${to}` : `${to} - ${from}`;
+      return type === "forward" ? `${from} → ${to}` : `${to} → ${from}`;
     } else {
       return "Loading...";
     }
@@ -366,7 +370,7 @@ const Booking = () => {
         <Layout title="Booking" userProfileInfo={userProfileInfo}>
           {/* start hero section */}
           <HeroWrapper>
-            <HeroComponent img={heroData?.image} />
+            <HeroComponent className="m-bp-hero" img={heroData?.image} />
             {filterBus?.length === 0 ? (
               <></>
             ) : (
@@ -504,7 +508,7 @@ const Booking = () => {
                             </Depature>
                             <LocationAndDate>
                               <Location>{locationProvider("forward")}</Location>
-                              <Date>{searchInfoStore?.journeydate || searchInfo?.journeydate}</Date>
+                              <Date>{prettyTripDate(searchInfoStore?.journeydate || searchInfo?.journeydate)}</Date>
                             </LocationAndDate>
                           </TripHeaderLeft>
 
@@ -521,7 +525,7 @@ const Booking = () => {
                                 <Location>
                                   {locationProvider("reverse")}
                                 </Location>
-                                <Date>{searchInfoStore?.returnDate}</Date>
+                                <Date>{prettyTripDate(searchInfoStore?.returnDate)}</Date>
                               </LocationAndDate>
                             </TripHeaderRight>
                           )}

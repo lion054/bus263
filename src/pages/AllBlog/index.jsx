@@ -77,8 +77,8 @@ const AllBlog = () => {
                     <InnerBlogCard>
                       <SingleCard
                         item={item}
-                        headerLength="25"
-                        descriptaionLength="60"
+                        headerLength="90"
+                        descriptaionLength="150"
                         url={`/blog/details/${item?.id}`}
                         id={item?.id}
                       />
@@ -86,13 +86,13 @@ const AllBlog = () => {
                   </Col>
                 ))}
               </Row>
-              <PaginationWrapper
+              {pageCount > 1 && (<PaginationWrapper
                 btnAndBorderColor={webSettingData?.buttoncolor}
                 btnColor={webSettingData?.buttontextcolor}
               >
                 <ReactPaginate
-                  previousLabel={"Previous"}
-                  nextLabel={"Next"}
+                  previousLabel={"‹ Previous"}
+                  nextLabel={"Next ›"}
                   pageCount={pageCount}
                   onPageChange={changePage}
                   containerClassName={"paginationBttn"}
@@ -100,7 +100,7 @@ const AllBlog = () => {
                   nextLinkClassName={"nextBttn"}
                   disabledClassName={"paginationDisabled"}
                 />
-              </PaginationWrapper>
+              </PaginationWrapper>)}
             </BlogWrapper>
           </Container>
         </>

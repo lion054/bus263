@@ -7,6 +7,13 @@ import RequestSheet from "../../components/Ui/RequestSheet";
 import DateRange from "../../components/Ui/DateRange";
 import { addDays, fetchPasses, money, prettyDate, ymd } from "../../lib/mobility";
 
+const tierPrice = (p, pax) => {
+  const t = (p?.tiers || []).find((x) => pax >= x.min && (x.max == null || pax <= x.max));
+  if (!t) return Number(p?.price || 0);
+  return t.per === "person" ? pax * t.price : t.price;
+};
+const tierLabel = (t) => `${t.max == null ? `${t.min}+` : t.min === t.max ? t.min : `${t.min}–${t.max}`} ${t.max === 1 ? "person" : "people"}`;
+
 const Passes = () => {
   const { search } = useLocation();
   const history = useHistory();
@@ -16,6 +23,9 @@ const Passes = () => {
   const [pick, setPick] = useState(null);
   const [start, setStart] = useState(ymd(addDays(new Date(), 1)));
   const [line, setLine] = useState("");
+  const [pax, setPax] = useState(2);
+  const [endDay, setEndDay] = useState(ymd(addDays(new Date(), 3)));
+  const dayCount = Math.max(1, Math.round((new Date(`${endDay}T12:00`) - new Date(`${start}T12:00`)) / 86400000) + 1);
 
   useEffect(() => {
     let alive = true;
@@ -31,149 +41,169 @@ const Passes = () => {
   const city = state.data[0]?.city?.split(",")[0];
   const close = useCallback(() => setPick(null), []);
 
+  const transfers = list.filter((p) => p.period === "Transfer");
+  const passes = list.filter((p) => p.period !== "Transfer");
+  const [paxBy, setPaxBy] = [pax, setPax];
+  const FILTERS = [
+    ["", "All"],
+    ["Transfer", "Transfers"],
+    ["Daily", "Visitor day passes"],
+    ["Monthly", "Monthly passes"],
+    ["Weekly", "Weekly passes"],
+  ];
+  const has = (id) => !id || state.data.some((p) => p.period === id);
+  const open = (p) => {
+    setLine("");
+    setPick(p);
+  };
+
   return (
     <Layout title={city ? `${city} passes and transfers` : "Passes and transfers"}>
-      <div className="m-fx">
-        <div className="m-fx__bar">
+      <div className="m-pt">
+        <header className="m-pt__hero">
           <Container>
-            <div className="m-fx__route">
-              <Icon name="pass" />
-              <b>{city ? `${city} passes & transfers` : "Passes & transfers"}</b>
-              <span>City bus passes and airport transfers</span>
-              <button type="button" className="m-fx__edit" onClick={() => history.push("/#search")}>
+            <div className="m-pt__heroIn">
+              <div>
+                <p className="m-pt__kicker">Passes &amp; transfers</p>
+                <h1>{city || "Your city"}</h1>
+                <p className="m-pt__lead">Transfers to and from the airport, bus station or your hotel, and city bus passes. We confirm by phone before you pay.</p>
+              </div>
+              <button type="button" className="m-pt__change" onClick={() => history.push("/?tab=pass#search")}>
                 <Icon name="search" /> Change city
               </button>
             </div>
+            <nav className="m-pt__filters" aria-label="Filter">
+              {FILTERS.filter(([id]) => has(id)).map(([id, l]) => (
+                <button key={l} type="button" aria-pressed={period === id} className={period === id ? "is-on" : ""} onClick={() => setPeriod(id)}>
+                  {l}
+                </button>
+              ))}
+            </nav>
           </Container>
-        </div>
+        </header>
+
         <Container>
-          <div className="m-fx__tabs m-fx__tabs--inline" role="tablist">
-            {[
-              ["", "All"],
-              ["Monthly", "Monthly"],
-              ["Weekly", "Weekly"],
-              ["Transfer", "Airport transfers"],
-            ].map(([id, l]) => (
-              <button key={l} type="button" role="tab" aria-selected={period === id} className={period === id ? "is-on" : ""} onClick={() => setPeriod(id)}>
-                <b>{l}</b>
-              </button>
-            ))}
-          </div>
-          <div className="m-passes">
-            {state.loading && [0, 1, 2].map((i) => <div key={i} className="m-tixw m-skel-card" style={{ height: 420, borderRadius: 20 }} />)}
-            {!state.loading && !list.length && <p className="m-fx__count">No passes for this city yet.</p>}
-            {list.map((p, i) => {
-              const transfer = p.period === "Transfer";
-              const best = p.scope === "All city routes" && p.period === "Monthly";
-              const city = (p.city || "").split(",")[0];
-              const unit = transfer ? "trip" : p.period === "Weekly" ? "week" : "month";
-              if (transfer) {
-                const [title, vehicle] = String(p.name).split(" · ");
-                return (
-                  <div className="m-tixw m-tixw--transfer" key={p.id} data-reveal style={{ "--i": i }}>
-                    <article className="m-tix">
-                      <div className="m-tix__top">
-                        <div className="m-tix__row">
-                          <span className="m-tix__brand">
-                            <Icon name="plane" /> Airport transfer
-                          </span>
-                          <span className="m-tix__no">{vehicle}</span>
+          {state.loading && (
+            <div className="m-pt__grid">
+              {[0, 1, 2].map((i) => <div key={i} className="m-skel-card" style={{ height: 300, borderRadius: 20 }} />)}
+            </div>
+          )}
+          {!state.loading && !list.length && <p className="m-pt__empty">Nothing here yet for {city || "this city"}. Try another city.</p>}
+
+          {transfers.length > 0 && (
+            <section className="m-pt__sec">
+              <div className="m-pt__secHead">
+                <h2>Transfers</h2>
+                <p>A driver collects you from the airport, bus station or your hotel and takes you where you're going. Prices are for the whole group.</p>
+              </div>
+              <div className="m-pt__list">
+                {transfers.map((p) => {
+                  const [title, vehicle] = String(p.name).split(" · ");
+                  const [from, to] = title.split(" ↔ ");
+                  const tiered = p.tiers?.length > 0;
+                  const airport = p.scope === "Airport";
+                  const icon = airport ? "plane" : p.scope === "Bus station" ? "bus" : "car";
+                  const n = paxBy;
+                  return (
+                    <article className="m-tr" key={p.id}>
+                      <div className="m-tr__route">
+                        <span className="m-tr__icon"><Icon name={icon} /></span>
+                        <div>
+                          <h3>
+                            {from} <span aria-hidden="true">⇄</span> {to}
+                          </h3>
+                          <p>{vehicle ? `${vehicle[0].toUpperCase()}${vehicle.slice(1)} · ${p.rides}` : "Car, van or minibus to suit your group"}</p>
+                          <ul className="m-tr__perks">
+                            <li><Icon name="check" /> {airport ? "Meet & greet at arrivals" : "Pick-up at your bus stop or hotel"}</li>
+                            <li><Icon name="check" /> Either direction</li>
+                            <li><Icon name="check" /> Luggage included</li>
+                          </ul>
                         </div>
-                        <div className="m-tix__city">{city}</div>
-                        <div className="m-tix__row m-tix__row--end">
-                          <div>
-                            <small>{title.replace(/ · .*/, "")}</small>
-                            <b>{p.rides}</b>
-                          </div>
-                          <div className="m-tix__price">
-                            <small>from</small>
+                      </div>
+
+                      {tiered ? (
+                        <div className="m-tr__tiers">
+                          {p.tiers.map((t) => {
+                            const on = n >= t.min && (t.max == null || n <= t.max);
+                            return (
+                              <div key={t.min} className={`m-tr__tier${on ? " is-on" : ""}`}>
+                                <span>{tierLabel(t)}</span>
+                                <b>{money(t.price)}</b>
+                                <small>{t.per === "person" ? "per person" : "per trip"}</small>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="m-tr__tiers m-tr__tiers--flat">
+                          <div className="m-tr__tier is-on">
+                            <span>{p.rides}</span>
                             <b>{money(p.price)}</b>
-                            <small>/ {unit}</small>
+                            <small>per trip · estimate</small>
                           </div>
                         </div>
-                      </div>
-                      <div className="m-tix__body">
-                        <ul>
-                          <li>
-                            <Icon name="check" /> Driver meets you at arrivals
-                          </li>
-                          <li>
-                            <Icon name="check" /> Airport to hotel, or hotel to airport
-                          </li>
-                          <li>
-                            <Icon name="check" /> Price per vehicle, not per person
-                          </li>
-                        </ul>
-                        {p.description && <p className="m-pass__desc">{p.description}</p>}
-                      </div>
-                      <div className="m-tix__stub">
-                        <span className="m-tix__code" aria-hidden="true" />
-                        <button type="button" className="m-btn" onClick={() => setPick(p)} data-haptic="medium">
+                      )}
+
+                      <div className="m-tr__buy">
+                        {tiered && (
+                          <div className="m-tr__pax">
+                            <span>People</span>
+                            <div className="m-tr__step">
+                              <button type="button" aria-label="Fewer people" onClick={() => setPaxBy(Math.max(1, n - 1))}>−</button>
+                              <b>{n}</b>
+                              <button type="button" aria-label="More people" onClick={() => setPaxBy(Math.min(60, n + 1))}>+</button>
+                            </div>
+                          </div>
+                        )}
+                        <div className="m-tr__total">
+                          <small>{tiered ? "Total" : "From"}</small>
+                          <b>{money(tiered ? tierPrice(p, n) : p.price)}</b>
+                        </div>
+                        <button type="button" className="m-tr__btn" onClick={() => open(p)} data-haptic="medium">
                           Book transfer
                         </button>
                       </div>
                     </article>
-                  </div>
-                );
-              }
-              return (
-                <div className={`m-tixw ${best ? "is-best" : ""}`} key={p.id} data-reveal style={{ "--i": i }}>
-                  <article className="m-tix">
-                    <div className="m-tix__top">
-                      <div className="m-tix__row">
-                        <span className="m-tix__brand">
-                          <Icon name="bus" /> Bus pass
-                        </span>
-                        {best ? <span className="m-tix__badge">Most popular</span> : <span className="m-tix__no">No. {String(p.id).padStart(4, "0")}</span>}
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {passes.length > 0 && (
+            <section className="m-pt__sec">
+              <div className="m-pt__secHead">
+                <h2>City bus passes</h2>
+                <p>Ride commuter buses as often as you like. Your pass lives on your phone.</p>
+              </div>
+              <div className="m-pt__grid">
+                {passes.map((p) => {
+                  const best = p.scope === "All city routes" && p.period === "Monthly";
+                  const unit = p.period === "Weekly" ? "week" : p.period === "Daily" ? "day" : "month";
+                  return (
+                    <article className={`m-pc${best ? " is-best" : ""}`} key={p.id}>
+                      {best && <span className="m-pc__badge">Most popular</span>}
+                      <p className="m-pc__period">{p.period} pass</p>
+                      <h3>{p.scope}</h3>
+                      <div className="m-pc__price">
+                        <b>{money(p.price)}</b>
+                        <span>/ {unit}</span>
                       </div>
-                      <div className="m-tix__city">{city}</div>
-                      <div className="m-tix__row m-tix__row--end">
-                        <div>
-                          <small>{p.period} pass</small>
-                          <b>{p.scope}</b>
-                        </div>
-                        <div className="m-tix__price">
-                          <b>{money(p.price)}</b>
-                          <small>/ {unit}</small>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="m-tix__body">
-                      <dl className="m-tix__meta">
-                        <div>
-                          <dt>Rides</dt>
-                          <dd>{p.rides}</dd>
-                        </div>
-                        <div>
-                          <dt>Valid</dt>
-                          <dd>1 {unit}</dd>
-                        </div>
-                        <div>
-                          <dt>Routes</dt>
-                          <dd>{p.scope === "One line" ? "1 line" : "All"}</dd>
-                        </div>
-                      </dl>
-                      <ul>
-                        <li>
-                          <Icon name="check" /> {p.scope === "One line" ? "Your chosen line or route" : `Every commuter route in ${city}`}
-                        </li>
-                        <li>
-                          <Icon name="check" /> Digital pass on your phone
-                        </li>
+                      <ul className="m-pc__list">
+                        <li><Icon name="check" /> {p.period === "Daily" ? `${p.rides} rides each day you choose` : `${p.rides} rides for 1 ${unit}`}</li>
+                        <li><Icon name="check" /> {p.period === "Daily" ? `Town, the Falls and the lodges` : p.scope === "One line" ? "One line or route you choose" : `Every commuter route in ${city}`}</li>
+                        <li><Icon name="check" /> Digital pass on your phone</li>
                       </ul>
-                      {p.description && <p className="m-pass__desc">{p.description}</p>}
-                    </div>
-                    <div className="m-tix__stub">
-                      <span className="m-tix__code" aria-hidden="true" />
-                      <button type="button" className={`m-btn ${best ? "" : "m-btn--ghost"}`} onClick={() => setPick(p)} data-haptic="medium">
+                      {p.description && <p className="m-pc__desc">{p.description}</p>}
+                      <button type="button" className={`m-pc__btn${best ? " is-primary" : ""}`} onClick={() => open(p)} data-haptic="medium">
                         Get this pass
                       </button>
-                    </div>
-                  </article>
-                </div>
-              );
-            })}
-          </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </Container>
       </div>
 
@@ -185,27 +215,84 @@ const Passes = () => {
         lines={
           pick
             ? pick.period === "Transfer"
-              ? [["Date", prettyDate(start)], ["Price from", money(pick.price)], ...(line ? [["Flight & stay", line]] : [])]
+              ? [
+                  ["Date", prettyDate(start)],
+                  ["People", String(pick.tiers?.length ? pax : pick.rides)],
+                  [pick.tiers?.length ? "Price" : "Price from", money(pick.tiers?.length ? tierPrice(pick, pax) : pick.price)],
+                  ...(line ? [[pick.scope === "Airport" ? "Flight & stay" : "Pick-up & drop-off", line]] : []),
+                ]
+              : pick.period === "Daily"
+              ? [
+                  ["Days", `${prettyDate(start)} – ${prettyDate(endDay)} · ${dayCount} day${dayCount > 1 ? "s" : ""}`],
+                  ["Price per day", money(pick.price)],
+                  ...(line ? [["Line", line]] : []),
+                ]
               : [["Starts", prettyDate(start)], ["Price", money(pick.price)], ...(line ? [["Line", line]] : [])]
             : []
         }
-        estimate={pick?.price}
-        details={pick ? { pass_id: pick.id, start, line } : {}}
+        estimate={pick ? (pick.period === "Transfer" && pick.tiers?.length ? tierPrice(pick, pax) : pick.period === "Daily" ? dayCount * pick.price : pick.price) : 0}
+        details={pick ? { pass_id: pick.id, start, line, ...(pick.period === "Transfer" ? { pax } : {}), ...(pick.period === "Daily" ? { end: endDay } : {}) } : {}}
         note={
           pick && (
-            <span className="m-pass__opts">
-              <div className="m-in">
-                <DateRange mode="single" start={start} labels={[pick.period === "Transfer" ? "Transfer date" : "Start date"]} onChange={({ start: s }) => setStart(s)} className="m-dr--boxed" />
-              </div>
-              <label className="m-in">
-                <span>{pick.period === "Transfer" ? "Flight number and time, and your hotel or address" : `Line or route ${pick.scope === "One line" ? "" : "(optional)"}`}</span>
+            <div className="m-pass__opts">
+              {pick.period === "Daily" ? (
+                <div className="m-in m-in--wide">
+                  <span>Days you need the pass</span>
+                  <DateRange
+                    mode="range"
+                    start={start}
+                    end={endDay}
+                    labels={["First day", "Last day"]}
+                    onChange={({ start: s, end: e }) => {
+                      setStart(s);
+                      setEndDay(e || s);
+                    }}
+                    className="m-dr--boxed"
+                  />
+                </div>
+              ) : (
+                <div className="m-in">
+                  <span>{pick.period === "Transfer" ? "Date" : "Start date"}</span>
+                  <DateRange mode="single" start={start} labels={[pick.period === "Transfer" ? "Date" : "Start date"]} onChange={({ start: s }) => setStart(s)} className="m-dr--boxed m-dr--bare" />
+                </div>
+              )}
+              {pick.period === "Transfer" && pick.tiers?.length > 0 && (
+                <div className="m-in">
+                  <span>People</span>
+                  <div className="m-stepper m-stepper--boxed">
+                    <button type="button" aria-label="Fewer people" onClick={() => setPax(Math.max(1, pax - 1))}>
+                      <Icon name="minus" />
+                    </button>
+                    <b>
+                      {pax} {pax === 1 ? "person" : "people"}
+                    </b>
+                    <button type="button" aria-label="More people" onClick={() => setPax(Math.min(60, pax + 1))}>
+                      <Icon name="plus" />
+                    </button>
+                  </div>
+                </div>
+              )}
+              <label className="m-in m-in--wide">
+                <span>
+                  {pick.period === "Transfer"
+                    ? pick.scope === "Airport"
+                      ? "Flight number and time, and your hotel or address"
+                      : "Pick-up time and place, and where you're going"
+                    : `Line or route ${pick.scope === "One line" ? "" : "(optional)"}`}
+                </span>
                 <input
                   value={line}
                   onChange={(e) => setLine(e.target.value)}
-                  placeholder={pick.period === "Transfer" ? "e.g. FN 123 lands 14:30 · Kingdom Hotel" : "e.g. Town – Chitungwiza"}
+                  placeholder={
+                    pick.period === "Transfer"
+                      ? pick.scope === "Airport"
+                        ? "e.g. FN 123 lands 14:30 · Kingdom Hotel"
+                        : "e.g. 06:00 from Rainbow Hotel to the bus terminus"
+                      : "e.g. Town – Chitungwiza"
+                  }
                 />
               </label>
-            </span>
+            </div>
           )
         }
       />

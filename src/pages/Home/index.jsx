@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import HERO_PHOTOS from "../../lib/heroPhotos.json";
 import { useSelector } from "react-redux";
 import Layout from "../../bootstrap/Layout";
 import Container from "../../bootstrap/Container";
@@ -23,13 +24,69 @@ const FEATURES = [
 ];
 
 
+
+const HERO_ORDER = ["victoria-falls", "johannesburg", "harare", "cape-town", "great-zimbabwe", "durban", "victoria-falls-bridge", "pretoria", "kariba"];
+const HERO = HERO_ORDER.map((slug) => HERO_PHOTOS.find((p) => p.slug === slug)).filter(Boolean);
+
+/* Rotating destination wallpapers (Wikimedia Commons, free licences, credited). */
+const HeroSlides = () => {
+  // A different photo on every reload (never the same one twice in a row).
+  const [first] = useState(() => {
+    let last = -1;
+    try { last = Number(localStorage.getItem("heroLast") ?? -1); } catch (e) {}
+    let n = Math.floor(Math.random() * HERO.length);
+    if (HERO.length > 1 && n === last) n = (n + 1) % HERO.length;
+    try { localStorage.setItem("heroLast", String(n)); } catch (e) {}
+    return n;
+  });
+  const [i, setI] = useState(first);
+  const [ready, setReady] = useState(() => new Set([first]));
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      if (document.hidden) return;
+      setI((n) => {
+        const next = (n + 1) % HERO.length;
+        setReady((r) => new Set([...r, next, (next + 1) % HERO.length]));
+        return next;
+      });
+    }, 7000);
+    return () => clearInterval(t);
+  }, []);
+  const cur = HERO[i];
+  return (
+    <>
+      <div className="m-hero__media m-hero__slides" aria-hidden="true">
+        {HERO.map((p, k) =>
+          ready.has(k) || k === (first + 1) % HERO.length ? (
+            <img
+              key={p.slug}
+              className={k === i ? "is-on" : ""}
+              src={`/img/hero/${p.slug}.webp`}
+              srcSet={`/img/hero/${p.slug}-sm.webp 1024w, /img/hero/${p.slug}.webp 2048w`}
+              sizes="100vw"
+              alt=""
+              decoding="async"
+              fetchpriority={k === first ? "high" : "low"}
+              loading={k === first ? "eager" : "lazy"}
+            />
+          ) : null
+        )}
+      </div>
+      {cur && (
+        <a className="m-hero__credit" href={cur.source} target="_blank" rel="noopener noreferrer">
+          <b>{cur.place}</b> · Photo: {cur.artist.replace(/ from .*$/, "")}, {cur.license}
+        </a>
+      )}
+    </>
+  );
+};
+
 const HomeHero = ({ locationRef, setFilterBus }) => {
   return (
     <>
       <section className="m-hero m-hero--photo">
-        <div className="m-hero__media" aria-hidden="true">
-          <img src="/img/places/hero.webp" alt="" fetchpriority="high" decoding="async" />
-        </div>
+        <HeroSlides />
         <Container className="m-hero__main">
           <div className="m-hero__split">
             <div className="m-hero__copy">

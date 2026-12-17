@@ -518,9 +518,11 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
         ) : (
           <div>
             {/* for booking page */}
-            <BookingPageExchangePhoto src={exchangePhoto} alt="exchangePhoto" />
-            <BookingPageInnerForm>
-              <BookingPageLocation>
+            <BookingPageInnerForm className="m-bpf">
+              <BookingPageLocation className="m-bpf__loc">
+                <span className="m-bpf__swap" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
+                </span>
                 <SearchLocation
                   classNamePrefix="rs"
                   styles={cursorStyles}
@@ -570,6 +572,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
               </BookingPageDate>
 
               <BookingPageSearchBtn
+                className="m-bpf__btn"
                 searchbtnbgcolor={webSettingData?.buttoncolor}
                 searchbtnbghvcolor={webSettingData?.buttoncolorhover}
                 btntextcolor={webSettingData?.buttontextcolor}

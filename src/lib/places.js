@@ -114,7 +114,7 @@ export async function searchPlaces(query) {
 }
 
 // Locally stored Unsplash photos (see public/img/places/credits.json).
-const PHOTO_SLUGS = new Set([
+const PHOTO_SLUGS = new Set(["mutare", "gweru", 
   "victoria-falls", "harare", "bulawayo", "johannesburg", "masvingo", "kariba", "gaborone", "lusaka",
   "cape-town", "pretoria", "windhoek", "dar-es-salaam", "lilongwe", "musina",
 ]);

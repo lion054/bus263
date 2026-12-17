@@ -59,7 +59,12 @@ const Journy = () => {
       const result = await response.json();
 
       if (result.status === "success") {
-        setJournyData(result.data);
+        const list = [...(result.data || [])];
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        setJournyData(list);
         setLoading(false);
       }
     } catch (error) {
@@ -112,6 +117,19 @@ const Journy = () => {
 
   const [busyId, setBusyId] = useState(null);
   const rail = useRef(null);
+  const paused = useRef(false);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => {
+      const el = rail.current;
+      if (!el || paused.current || document.hidden) return;
+      const card = el.firstElementChild;
+      const step = card ? card.getBoundingClientRect().width + 16 : el.clientWidth * 0.8;
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 8) el.scrollTo({ left: 0, behavior: "smooth" });
+      else el.scrollBy({ left: step, behavior: "smooth" });
+    }, 4500);
+    return () => clearInterval(t);
+  }, []);
   const scrollRail = (dir) => {
     const el = rail.current;
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
@@ -172,7 +190,7 @@ const Journy = () => {
       <Container>
         <div className="m-section-head m-section-head__row" data-reveal>
           <div style={{ maxWidth: 640 }}>
-            <p className="m-kicker">Popular routes</p>
+            <p className="m-kicker">Where buses go</p>
             <h2 className="m-h2" style={{ marginTop: 10 }}>{journyHeader?.title || "Where are you going?"}</h2>
             {journyHeader?.sub_title && <p className="m-lead" style={{ marginTop: 14 }}>{journyHeader.sub_title}</p>}
           </div>
@@ -186,7 +204,17 @@ const Journy = () => {
           </div>
         </div>
 
-        <div className="m-rail" ref={rail} data-reveal>
+        <div
+          className="m-rail"
+          ref={rail}
+          data-reveal
+          onMouseEnter={() => (paused.current = true)}
+          onMouseLeave={() => (paused.current = false)}
+          onFocus={() => (paused.current = true)}
+          onBlur={() => (paused.current = false)}
+          onTouchStart={() => (paused.current = true)}
+          onTouchEnd={() => setTimeout(() => (paused.current = false), 6000)}
+        >
           {loading
             ? [0, 1, 2, 3].map((i) => <div key={i} className="m-skel" style={{ aspectRatio: "4 / 5", borderRadius: 24 }} />)
             : journyData.map((item, i) => (

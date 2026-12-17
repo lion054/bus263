@@ -31,12 +31,12 @@ const PageContent = ({ content, faqQuestion }) => {
         subHeader={contentDetails?.sub_title}
       />
       <Container>
-        <InnerWrapper>
-          <Description
+        <InnerWrapper className="m-prose-wrap">
+          <Description className="m-prose"
             dangerouslySetInnerHTML={{ __html: contentDetails?.description }}
           />
 
-          <FAQWrapper>
+          <FAQWrapper className="m-faq">
             {faqQuestion && (
               <Accordion>
                 {faqQuestion.map((item, index) => (

@@ -266,7 +266,7 @@ export const Signup = () => {
       <Layout title="Signup" userProfileInfo={userProfileInfo}>
          <Container>
             <FormWrapper>
-               <InnerFormWrapper>
+               <InnerFormWrapper className="m-auth m-auth--form">
                   <LogoArea>
                      <FormLogo src={webSettingData?.headerlogo} alt="logo" />
                   </LogoArea>
