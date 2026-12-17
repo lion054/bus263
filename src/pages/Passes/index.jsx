@@ -27,19 +27,19 @@ const Passes = () => {
     };
   }, [q.city]);
 
-  const list = state.data.filter((p) => !period || p.period === period);
+  const list = state.data.filter((p) => !period || p.period === period).sort((a, b) => (a.period === b.period ? a.price - b.price : 0));
   const city = state.data[0]?.city?.split(",")[0];
   const close = useCallback(() => setPick(null), []);
 
   return (
-    <Layout title={city ? `${city} bus passes` : "Bus passes"}>
+    <Layout title={city ? `${city} passes and transfers` : "Passes and transfers"}>
       <div className="m-fx">
         <div className="m-fx__bar">
           <Container>
             <div className="m-fx__route">
               <Icon name="pass" />
-              <b>{city ? `${city} bus passes` : "Bus passes"}</b>
-              <span>Unlimited rides on city commuter buses</span>
+              <b>{city ? `${city} passes & transfers` : "Passes & transfers"}</b>
+              <span>City bus passes and airport transfers</span>
               <button type="button" className="m-fx__edit" onClick={() => history.push("/#search")}>
                 <Icon name="search" /> Change city
               </button>
@@ -52,6 +52,7 @@ const Passes = () => {
               ["", "All"],
               ["Monthly", "Monthly"],
               ["Weekly", "Weekly"],
+              ["Transfer", "Airport transfers"],
             ].map(([id, l]) => (
               <button key={l} type="button" role="tab" aria-selected={period === id} className={period === id ? "is-on" : ""} onClick={() => setPeriod(id)}>
                 <b>{l}</b>
@@ -62,9 +63,59 @@ const Passes = () => {
             {state.loading && [0, 1, 2].map((i) => <div key={i} className="m-tixw m-skel-card" style={{ height: 420, borderRadius: 20 }} />)}
             {!state.loading && !list.length && <p className="m-fx__count">No passes for this city yet.</p>}
             {list.map((p, i) => {
+              const transfer = p.period === "Transfer";
               const best = p.scope === "All city routes" && p.period === "Monthly";
               const city = (p.city || "").split(",")[0];
-              const unit = p.period === "Weekly" ? "week" : "month";
+              const unit = transfer ? "trip" : p.period === "Weekly" ? "week" : "month";
+              if (transfer) {
+                const [title, vehicle] = String(p.name).split(" · ");
+                return (
+                  <div className="m-tixw m-tixw--transfer" key={p.id} data-reveal style={{ "--i": i }}>
+                    <article className="m-tix">
+                      <div className="m-tix__top">
+                        <div className="m-tix__row">
+                          <span className="m-tix__brand">
+                            <Icon name="plane" /> Airport transfer
+                          </span>
+                          <span className="m-tix__no">{vehicle}</span>
+                        </div>
+                        <div className="m-tix__city">{city}</div>
+                        <div className="m-tix__row m-tix__row--end">
+                          <div>
+                            <small>{title.replace(/ · .*/, "")}</small>
+                            <b>{p.rides}</b>
+                          </div>
+                          <div className="m-tix__price">
+                            <small>from</small>
+                            <b>{money(p.price)}</b>
+                            <small>/ {unit}</small>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="m-tix__body">
+                        <ul>
+                          <li>
+                            <Icon name="check" /> Driver meets you at arrivals
+                          </li>
+                          <li>
+                            <Icon name="check" /> Airport to hotel, or hotel to airport
+                          </li>
+                          <li>
+                            <Icon name="check" /> Price per vehicle, not per person
+                          </li>
+                        </ul>
+                        {p.description && <p className="m-pass__desc">{p.description}</p>}
+                      </div>
+                      <div className="m-tix__stub">
+                        <span className="m-tix__code" aria-hidden="true" />
+                        <button type="button" className="m-btn" onClick={() => setPick(p)} data-haptic="medium">
+                          Book transfer
+                        </button>
+                      </div>
+                    </article>
+                  </div>
+                );
+              }
               return (
                 <div className={`m-tixw ${best ? "is-best" : ""}`} key={p.id} data-reveal style={{ "--i": i }}>
                   <article className="m-tix">
@@ -131,18 +182,28 @@ const Passes = () => {
         onClose={close}
         kind="pass"
         title={pick?.name || ""}
-        lines={pick ? [["Starts", prettyDate(start)], ["Price", money(pick.price)], ...(line ? [["Line", line]] : [])] : []}
+        lines={
+          pick
+            ? pick.period === "Transfer"
+              ? [["Date", prettyDate(start)], ["Price from", money(pick.price)], ...(line ? [["Flight & stay", line]] : [])]
+              : [["Starts", prettyDate(start)], ["Price", money(pick.price)], ...(line ? [["Line", line]] : [])]
+            : []
+        }
         estimate={pick?.price}
         details={pick ? { pass_id: pick.id, start, line } : {}}
         note={
           pick && (
             <span className="m-pass__opts">
               <div className="m-in">
-                <DateRange mode="single" start={start} labels={["Start date"]} onChange={({ start: s }) => setStart(s)} className="m-dr--boxed" />
+                <DateRange mode="single" start={start} labels={[pick.period === "Transfer" ? "Transfer date" : "Start date"]} onChange={({ start: s }) => setStart(s)} className="m-dr--boxed" />
               </div>
               <label className="m-in">
-                <span>Line or route {pick.scope === "One line" ? "" : "(optional)"}</span>
-                <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="e.g. Town – Chitungwiza" />
+                <span>{pick.period === "Transfer" ? "Flight number and time, and your hotel or address" : `Line or route ${pick.scope === "One line" ? "" : "(optional)"}`}</span>
+                <input
+                  value={line}
+                  onChange={(e) => setLine(e.target.value)}
+                  placeholder={pick.period === "Transfer" ? "e.g. FN 123 lands 14:30 · Kingdom Hotel" : "e.g. Town – Chitungwiza"}
+                />
               </label>
             </span>
           )
