@@ -48,86 +48,100 @@ function Footer() {
   const droid = appDataAction?.button_two_status != 0 && appDataAction?.button_two_link; // eslint-disable-line eqeqeq
   const year = new Date().getFullYear();
 
+  const phone = contactInfoData?.contact ? contactInfoData.contact.replace(/[^\d+]/g, "") : "";
+  const wa = phone.replace(/^\+/, "");
+
   return (
-    <footer className="m-footer">
+    <footer className="m-foot">
       <Container>
-        <div className="m-footer__grid">
-          <div className="m-footer__brand">
+        <div className="m-foot__cta">
+          <div>
+            <p className="m-foot__kicker">Where to next?</p>
+            <h2>Book your seat in a minute. Travel with confidence.</h2>
+          </div>
+          <div className="m-foot__ctaBtns">
+            <Link to="/#search" className="m-foot__primary">Find a bus</Link>
+            {phone && <a className="m-foot__ghost" href={`tel:${phone}`}>Call us</a>}
+            {wa && <a className="m-foot__ghost" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+          </div>
+        </div>
+
+        <div className="m-foot__grid">
+          <div className="m-foot__brand">
             <Link to="/" aria-label="Home">
-              <img className="m-footer__logo" src={webSettingData?.footerlogo || "/brand/bus263-logo-web.png"} alt="BUS263 · Navigate Africa" height="56" />
+              <img className="m-foot__logo" src="/brand/bus263-logo-white-web.png" alt="BUS263 · Navigate Africa" height="48" />
             </Link>
-            <p>Bus tickets, trains, car hire with or without a chauffeur, city bus passes and flights, booked in one place.</p>
-            <p style={{ marginTop: 10, fontSize: 12 }}>Place search © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>OpenStreetMap</a> contributors · Photos from <a href="https://unsplash.com/?utm_source=bus&utm_medium=referral" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>Unsplash</a> (<a href="/img/places/credits.json" style={{ color: "inherit" }}>credits</a>)</p>
+            <p>Buses, trains, car hire, transfers, passes and flights across Zimbabwe and Southern Africa, booked in one place.</p>
             {(ios || droid) && (
-              <div style={{ display: "flex", gap: 8, marginTop: 18, flexWrap: "wrap" }}>
+              <div className="m-foot__apps">
                 {ios && (
                   <a href={appDataAction.button_one_link} target="_blank" rel="noreferrer" aria-label="App Store">
-                    <img src={apple} alt="App Store" style={{ height: 40 }} />
+                    <img src={apple} alt="Download on the App Store" />
                   </a>
                 )}
                 {droid && (
                   <a href={appDataAction.button_two_link} target="_blank" rel="noreferrer" aria-label="Google Play">
-                    <img src={android} alt="Google Play" style={{ height: 40 }} />
+                    <img src={android} alt="Get it on Google Play" />
                   </a>
                 )}
               </div>
             )}
           </div>
 
-          <div>
+          <nav className="m-foot__col" aria-label="Travel">
             <h4>Travel</h4>
-            <ul>
-              <li><Link to="/">Bus tickets</Link></li>
-              <li><Link to="/trains">Trains</Link></li>
-              <li><Link to="/cars">Car hire</Link></li>
-              <li><Link to="/passes">Bus passes</Link></li>
-              <li><Link to="/track-request">Track a request</Link></li>
-            </ul>
-          </div>
+            <Link to="/">Bus tickets</Link>
+            <Link to="/trains">Trains</Link>
+            <Link to="/cars">Car hire</Link>
+            <Link to="/passes">Passes &amp; transfers</Link>
+            <Link to="/ticket-tracking">Track a ticket</Link>
+          </nav>
 
-          <div>
+          <nav className="m-foot__col" aria-label="Company">
             <h4>Company</h4>
-            <ul>
-              <li><Link to="/about">{t("footer_top_about_button", "About")}</Link></li>
-              <li><Link to="/blog">{t("footer_top_blog_button", "Blog")}</Link></li>
-              <li><Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link></li>
-              <li><Link to="/privacy">{t("footer_top_privacy_button", "Privacy")}</Link></li>
-              <li><Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link></li>
-              <li><Link to="/terms-and-condition">{t("footer_top_terms_button", "Terms")}</Link></li>
-            </ul>
-          </div>
+            <Link to="/about">{t("footer_top_about_button", "About")}</Link>
+            <Link to="/blog">Travel guides</Link>
+            <Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link>
+            <Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link>
+            <Link to="/terms-and-condition">{t("footer_top_terms_button", "Terms")}</Link>
+            <Link to="/privacy">{t("footer_top_privacy_button", "Privacy")}</Link>
+          </nav>
 
-          <div>
-            <h4>Get in touch</h4>
-            <div className="m-footer__contact">
-              {contactInfoData?.contact && (
-                <div><Icon name="phone" /> <a href={`tel:${contactInfoData.contact.replace(/[^\d+]/g, "")}`}>{contactInfoData.contact}</a></div>
-              )}
-              {contactInfoData?.email && (
-                <div><Icon name="mail" /> <a href={`mailto:${contactInfoData.email}`} style={{ textTransform: "none" }}>{contactInfoData.email}</a></div>
-              )}
-              {contactInfoData?.opentime && (
-                <div><Icon name="clock" /> {contactInfoData.opentime}</div>
-              )}
-              {contactInfoData?.address && (
-                <div><Icon name="pin" /> {contactInfoData.address}</div>
-              )}
-            </div>
+          <div className="m-foot__col m-foot__contact">
+            <h4>Help, 7 days</h4>
+            {contactInfoData?.contact && (
+              <a href={`tel:${phone}`}><Icon name="phone" /> {contactInfoData.contact}</a>
+            )}
+            {contactInfoData?.email && (
+              <a href={`mailto:${contactInfoData.email}`}><Icon name="mail" /> {contactInfoData.email}</a>
+            )}
+            {contactInfoData?.opentime && (
+              <span><Icon name="clock" /> {contactInfoData.opentime}</span>
+            )}
+            {contactInfoData?.address && (
+              <span><Icon name="pin" /> {contactInfoData.address}</span>
+            )}
           </div>
         </div>
 
-        <div className="m-footer__bottom">
+        <div className="m-foot__bottom">
           <span>
-            &copy; {year} {webSettingData?.copyright} · Built by{" "}
-            <a className="m-footer__by" href="https://peachpy.cloud" target="_blank" rel="noopener" aria-label="Peachpy">
-              <img src="/brand/peachpy.png" alt="Peachpy" width="62" height="17" />
+            &copy; {year} {webSettingData?.copyright || "Bus"}
+          </span>
+          <span className="m-foot__powered">
+            Powered by
+            <a href="https://tanovaapp.com" target="_blank" rel="noopener noreferrer" aria-label="Tanova">
+              <img src="/brand/tanova-white.png" alt="Tanova" height="18" />
             </a>
           </span>
+          <span className="m-foot__credits">
+            Photos: Wikimedia Commons &amp; Unsplash contributors · Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+          </span>
           {social?.length > 0 && (
-            <div className="m-social">
-              {social.map((s) => (
-                <a key={s.id} href={withScheme(s.link)} target="_blank" rel="noopener noreferrer" aria-label={`Bus on ${(s.link.match(/(instagram|x\.com|twitter|facebook|youtube|tiktok|linkedin)/i) || ["social media"])[0].replace(".com", "")}`}>
-                  {socialIcon(s.link) || <img src={s.image_path} alt="" />}
+            <div className="m-foot__social">
+              {social.map((x) => (
+                <a key={x.id} href={withScheme(x.link)} target="_blank" rel="noopener noreferrer" aria-label={`Bus on ${(x.link.match(/(instagram|x\.com|twitter|facebook|youtube|tiktok|linkedin)/i) || ["social media"])[0].replace(".com", "")}`}>
+                  {socialIcon(x.link) || <img src={x.image_path} alt="" />}
                 </a>
               ))}
             </div>

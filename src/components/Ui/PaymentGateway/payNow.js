@@ -616,6 +616,7 @@ export const payNow = async (
     const result = await response.json();
     if (result.status === "success") {
       // dispatch(regularBookingInformation(result?.data[0]?.booking_id));
+      localStorage.removeItem("connectionBooking");
       window.location.href = result.data.url;
       localStorage.removeItem("searchInfo");
       localStorage.removeItem("bookingInfo");

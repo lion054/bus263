@@ -1,253 +1,100 @@
-import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
-import Col from '../../../bootstrap/Col/index.jsx';
-import Row from '../../../bootstrap/Row/index.jsx';
+import { useEffect, useMemo, useState } from "react";
 
-import {
-   BoardingAndDroppingPointUl,
-   CommonHeader,
-   CommonNavItem,
-   Input,
-   LocationName,
-   LocationRoadName,
-   Point,
-   PointLabel,
-   Select,
-   Time,
-} from './BoardingAndDropping.styles.js';
+/*
+ * Pick-up and drop-off points for the towns the customer searched.
+ * The API only returns points in those towns, so one point is chosen automatically;
+ * with several, the first is pre-selected and the customer can switch.
+ */
+const clock = (t) => String(t || "").replace(/^0/, "").replace(/(\d)(AM|PM)$/i, "$1 $2");
 
-const BoardingAndDropping = ({
-   id,
-   tripId,
-   setBoardingInfromation,
-   setDroppingInformation,
-}) => {
-   const { webSettingData, languageData } = useSelector(
-      (state) => state.busLists
-   );
-   const [width, setWidth] = useState();
-   const [boardingPoint, setBoardingPoint] = useState([]);
-   const [droppingPoint, setDroppingPoint] = useState([]);
-   const [standList, setStandList] = useState([]);
-   // const [languageData, setLanguageData] = useState();
-   const innerWidth = window.innerWidth;
+const PointGroup = ({ label, points, chosen, onChoose, standName }) => {
+  if (!points.length) {
+    return (
+      <div className="m-pts__group">
+        <span className="m-pts__label">{label}</span>
+        <p className="m-pts__none">The operator confirms the exact point with you.</p>
+      </div>
+    );
+  }
+  if (points.length === 1) {
+    const p = points[0];
+    return (
+      <div className="m-pts__group">
+        <span className="m-pts__label">{label}</span>
+        <div className="m-pts__one">
+          <span className="m-pts__tick" aria-hidden="true">✓</span>
+          <div>
+            <b>{p.detail || standName(p.stand_id)}</b>
+            <small>{[standName(p.stand_id), clock(p.time)].filter(Boolean).join(" · ")}</small>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="m-pts__group" role="radiogroup" aria-label={label}>
+      <span className="m-pts__label">{label}</span>
+      {points.map((p) => {
+        const on = chosen === p.id;
+        return (
+          <label key={p.id} className={`m-pts__opt${on ? " is-on" : ""}`}>
+            <input type="radio" name={label} checked={on} onChange={() => onChoose(p)} />
+            <span className="m-pts__dot" aria-hidden="true" />
+            <div>
+              <b>{p.detail || standName(p.stand_id)}</b>
+              <small>{standName(p.stand_id)}</small>
+            </div>
+            <time>{clock(p.time)}</time>
+          </label>
+        );
+      })}
+    </div>
+  );
+};
 
-   useEffect(() => {
-      fetch(
-         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/boardings/${tripId}?subtrip=${id || ""}`
-      )
-         .then((res) => res.json())
-         .then((data) => setBoardingPoint(data.data));
+const BoardingAndDropping = ({ id, tripId, setBoardingInfromation, setDroppingInformation }) => {
+  const [boarding, setBoarding] = useState([]);
+  const [dropping, setDropping] = useState([]);
+  const [stands, setStands] = useState([]);
+  const [pick, setPick] = useState(null);
+  const [drop, setDrop] = useState(null);
 
-      fetch(
-         `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/droppings/${tripId}?subtrip=${id || ""}`
-      )
-         .then((res) => res.json())
-         .then((data) => setDroppingPoint(data.data));
+  useEffect(() => {
+    const api = process.env.REACT_APP_API_MODULE_DOMAIN;
+    const get = (u) => fetch(u).then((r) => r.json()).then((d) => (Array.isArray(d?.data) ? d.data : [])).catch(() => []);
+    get(`${api}/triplist/boardings/${tripId}?subtrip=${id || ""}`).then(setBoarding);
+    get(`${api}/triplist/droppings/${tripId}?subtrip=${id || ""}`).then(setDropping);
+    get(`${api}/stands`).then(setStands);
+  }, [tripId, id]);
 
-      fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/stands`)
-         .then((res) => res.json())
-         .then((data) => setStandList(data.data));
-   }, [tripId, id]);
-   // useEffect(() => {
-   //   fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/localize/strings`)
-   //     .then((res) => res.json())
-   //     .then((data) => setLanguageData(data.data));
-   // }, []);
+  const standName = useMemo(() => {
+    const m = new Map(stands.map((s) => [s.id, s.name]));
+    return (sid) => m.get(sid) || "";
+  }, [stands]);
 
-   const getStandName = (id) => {
-      const standName = standList.find((item) => item.id === id);
-      return standName?.name;
-   };
+  const choose = (setter, setLocal) => (p) => {
+    setLocal(p.id);
+    setter({ time: p.time, detail: p.detail, standName: standName(p.stand_id), stand_id: p.id });
+  };
+  const choosePick = choose(setBoardingInfromation, setPick);
+  const chooseDrop = choose(setDroppingInformation, setDrop);
 
-   const handleBoardingClick = (e, boardingItem) => {
-      const item = boardingPoint.find((item) => {
-         const value = `${item.time}-${item.detail}-${getStandName(
-            item.stand_id
-         )}`;
-         return value === e.target.value;
-      });
+  // Pre-select the first point of each list once they load (and again when stand names arrive).
+  useEffect(() => {
+    if (boarding.length && (pick === null || !boarding.some((p) => p.id === pick))) choosePick(boarding[0]);
+    else if (boarding.length && pick !== null) choosePick(boarding.find((p) => p.id === pick));
+  }, [boarding, standName]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (dropping.length && (drop === null || !dropping.some((p) => p.id === drop))) chooseDrop(dropping[0]);
+    else if (dropping.length && drop !== null) chooseDrop(dropping.find((p) => p.id === drop));
+  }, [dropping, standName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-      const values = e.target.value.split('-');
-      setBoardingInfromation({
-         time: values[0],
-         detail: values[1],
-         standName: values[2],
-         stand_id: item?.id || boardingItem?.id,
-      });
-   };
-
-   const handleDroppingClick = (e, droppingItem) => {
-      const item = droppingPoint.find((item) => {
-         const value = `${item.time}-${item.detail}-${getStandName(
-            item.stand_id
-         )}`;
-         return value === e.target.value;
-      });
-
-      const values = e.target.value.split('-');
-      setDroppingInformation({
-         time: values[0],
-         detail: values[1],
-         standName: values[2],
-         stand_id: item?.id || droppingItem?.id,
-      });
-   };
-
-   useEffect(() => {
-      setWidth(innerWidth);
-   }, [width]);
-
-   return (
-      <Point>
-         <Row style={{ alignItems: 'flex-start' }}>
-            <Col md="6" sm="12">
-               {width < 768 ? (
-                  <Select
-                     name="boardingPoint"
-                     id="boardingPoint"
-                     onChange={(e) => handleBoardingClick(e)}
-                  >
-                     <option value="">
-                        {
-                           languageData?.booking_page_boarding_title[
-                              webSettingData?.language
-                           ]
-                        }
-                     </option>
-                     {boardingPoint?.map((item) => (
-                        <option
-                           key={item.id}
-                           id="boardingPoint"
-                           name="boardingPoint"
-                           value={`${item.time}-${item.detail}-${getStandName(
-                              item.stand_id
-                           )}`}
-                        >
-                           {`${item.time}-${item.detail}-${getStandName(
-                              item.stand_id
-                           )}`}
-                        </option>
-                     ))}
-                  </Select>
-               ) : (
-                  <div>
-                     <CommonHeader>
-                        {
-                           languageData?.booking_page_boarding_title[
-                              webSettingData?.language
-                           ]
-                        }
-                        <span>
-                           {' '}
-                           <b style={{ color: 'red' }}>*</b>
-                        </span>
-                     </CommonHeader>
-                     <BoardingAndDroppingPointUl>
-                        {boardingPoint?.map((item) => (
-                           <CommonNavItem key={item.id}>
-                              <Input
-                                 type="radio"
-                                 id={`${id}${item.id}`}
-                                 name="boardingPoint"
-                                 value={`${item.time}-${
-                                    item.detail
-                                 }-${getStandName(item.stand_id)}`}
-                                 onClick={(e) => handleBoardingClick(e, item)}
-                              />
-                              <PointLabel htmlFor={`${id}${item.id}`}>
-                                 <Time>{item.time}</Time>
-                                 <div>
-                                    <LocationName>
-                                       {getStandName(item.stand_id)}
-                                    </LocationName>
-                                    <LocationRoadName>
-                                       {item.detail}
-                                    </LocationRoadName>
-                                 </div>
-                              </PointLabel>
-                           </CommonNavItem>
-                        ))}
-                     </BoardingAndDroppingPointUl>
-                  </div>
-               )}
-            </Col>
-            {/* end BordingPoint */}
-
-            <Col md="6" sm="12">
-               {width < 768 ? (
-                  <Select
-                     name="droppingPoint"
-                     id="droppingPoint"
-                     onChange={(e) => handleDroppingClick(e)}
-                  >
-                     <option value="">
-                        {
-                           languageData?.booking_page_dropping_title[
-                              webSettingData?.language
-                           ]
-                        }
-                     </option>
-                     {droppingPoint?.map((item) => (
-                        <option
-                           key={item.id}
-                           id="droppingPoint"
-                           name="droppingPoint"
-                           value={`${item.time}-${item.detail}-${getStandName(
-                              item.stand_id
-                           )}`}
-                        >
-                           {`${item.time}-${item.detail}-${getStandName(
-                              item.stand_id
-                           )}`}
-                        </option>
-                     ))}
-                  </Select>
-               ) : (
-                  <div>
-                     <CommonHeader>
-                        {
-                           languageData?.booking_page_dropping_title[
-                              webSettingData?.language
-                           ]
-                        }
-                        <span>
-                           {' '}
-                           <b style={{ color: 'red' }}>*</b>
-                        </span>
-                     </CommonHeader>
-                     <BoardingAndDroppingPointUl>
-                        {droppingPoint?.map((item) => (
-                           <CommonNavItem key={item.id}>
-                              <Input
-                                 type="radio"
-                                 id={`${id}${item.id}`}
-                                 name="droppingPoint"
-                                 value={`${item.time}-${
-                                    item.detail
-                                 }-${getStandName(item.stand_id)}`}
-                                 onClick={(e) => handleDroppingClick(e, item)}
-                              />
-                              <PointLabel htmlFor={`${id}${item.id}`}>
-                                 <Time>{item.time}</Time>
-                                 <div>
-                                    <LocationName>
-                                       {getStandName(item.stand_id)}
-                                    </LocationName>
-                                    <LocationRoadName>
-                                       {item.detail}
-                                    </LocationRoadName>
-                                 </div>
-                              </PointLabel>
-                           </CommonNavItem>
-                        ))}
-                     </BoardingAndDroppingPointUl>
-                  </div>
-               )}
-            </Col>
-         </Row>
-      </Point>
-   );
+  return (
+    <div className="m-pts">
+      <PointGroup label="Pick-up" points={boarding} chosen={pick} onChoose={choosePick} standName={standName} />
+      <PointGroup label="Drop-off" points={dropping} chosen={drop} onChoose={chooseDrop} standName={standName} />
+    </div>
+  );
 };
 
 export default BoardingAndDropping;

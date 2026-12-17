@@ -77,29 +77,27 @@ const Connections = () => {
     [all, sort, maxWait]
   );
 
-  const bookLeg = async (conn, idx) => {
-    const leg = conn.legs[idx];
+  // Book both buses in one go: seats on bus 1, seats on bus 2, one checkout.
+  const bookConnection = async (conn) => {
     if (busy) return;
-    setBusy(`${progressKey(conn)}#${idx}`);
+    const key = progressKey(conn);
+    setBusy(key);
+    const [l1] = conn.legs;
     const fd = new FormData();
-    fd.append("pick_location_id", leg.pick_location_id);
-    fd.append("drop_location_id", leg.drop_location_id);
-    fd.append("journeydate", leg.journeydate);
-    const searchInfo = { pickLocation: String(leg.pick_location_id), dropLocation: String(leg.drop_location_id), journeydate: leg.journeydate, returnDate: "" };
+    fd.append("pick_location_id", l1.pick_location_id);
+    fd.append("drop_location_id", l1.drop_location_id);
+    fd.append("journeydate", l1.journeydate);
     try {
       const res = await (await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`, { method: "POST", body: fd })).json();
-      const bus = (res?.data || []).filter((t) => Number(t.tripid) === leg.trip_id);
-      if (res.status !== "success" || !bus.length) {
+      if (res.status !== "success" || !(res?.data || []).some((t) => Number(t.tripid) === l1.trip_id)) {
         toast.error("That bus is no longer available. Please search again.");
         return;
       }
-      const prev = JSON.parse(localStorage.getItem(progressKey(conn)) || "{}");
-      localStorage.setItem(progressKey(conn), JSON.stringify({ ...prev, [idx]: Date.now() }));
+      ["journeyInfo", "bookingInfo", "returnFirstJourneyInfo", "regular", "return", "discount"].forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem("connectionBooking", JSON.stringify({ legs: conn.legs, step: 0, hub: conn.hub?.name || "" }));
+      const searchInfo = { pickLocation: String(l1.pick_location_id), dropLocation: String(l1.drop_location_id), journeydate: l1.journeydate, returnDate: "" };
       localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
-      dispatch(SearchInfoStore(searchInfo));
-      dispatch(setJourneyDepartureDate(new Date(leg.departs_at)));
-      dispatch(addBusName(bus));
-      history.push("/booking");
+      window.location.assign("/booking");
     } catch (e) {
       toast.error("Could not load this bus. Please try again.");
     } finally {
@@ -227,22 +225,6 @@ const Connections = () => {
                                   <b>{short(leg.to)}</b> <span>{day(leg.arrives_at)}</span>
                                 </div>
                               </div>
-                              <div className="m-fx__segact">
-                                {li === 0 ? (
-                                  <button type="button" className="m-btn" onClick={() => bookLeg(c, 0)} disabled={!!busy} data-haptic="medium">
-                                    {busy === `${key}#0` ? "Loading…" : started[0] ? "Book bus 1 again" : `Book bus 1 · ${money(leg.adult_fair)}`}
-                                  </button>
-                                ) : (
-                                  <>
-                                    <p className="m-fx__secure">
-                                      Pay <b>{money(leg.adult_fair)}</b> to secure your connecting ride
-                                    </p>
-                                    <button type="button" className="m-btn m-btn--dark" onClick={() => bookLeg(c, 1)} disabled={!!busy} data-haptic="medium">
-                                      {busy === `${key}#1` ? "Loading…" : started[1] ? "Secure again" : "Secure connection"}
-                                    </button>
-                                  </>
-                                )}
-                              </div>
                             </div>
                             {li === 0 && (
                               <div className="m-fx__layover">
@@ -252,7 +234,16 @@ const Connections = () => {
                             )}
                           </div>
                         ))}
-                        <p className="m-fx__note">Each bus is its own e-ticket. Book bus 1 first, then come back here to secure bus 2.</p>
+                        <div className="m-fx__bookall">
+                          <div>
+                            <b>{money(c.total_fare)}</b>
+                            <span>both buses, per adult</span>
+                          </div>
+                          <button type="button" className="m-btn" onClick={() => bookConnection(c)} disabled={!!busy} data-haptic="medium">
+                            {busy === key ? "Loading…" : "Book this connection"}
+                          </button>
+                        </div>
+                        <p className="m-fx__note">You choose seats on both buses, then pay once. You get an e-ticket for each bus.</p>
                       </div>
                     )}
                   </article>

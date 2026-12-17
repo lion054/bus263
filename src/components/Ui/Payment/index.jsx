@@ -87,6 +87,7 @@ const Payment = ({
     localStorage.removeItem("bookingInfoTax");
     localStorage.removeItem("journeyInfoTax");
     localStorage.removeItem("subtripId");
+    localStorage.removeItem("connectionBooking");
   };
 
   useEffect(() => {

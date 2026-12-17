@@ -10,7 +10,6 @@ import { isRegurnDateValid } from "../../../helpers";
 import { addBusName, addError } from "../../../redux/action/busAction";
 import BoardingAndDropping from "../BoardingAndDropping/index.jsx";
 import BusSeatMap from "../BusSeatMap/index.jsx";
-import SelectedBoardingAndDropping from "../SelectedBoardingAndDropping/index.jsx";
 import {
   Amount,
   BookingBtn,
@@ -107,6 +106,28 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
   };
 
   const saveSeatBookingInfo = async (bookingInfo) => {
+    // Connection (two buses, one booking): bus 1 → bus 2 → one checkout.
+    let conn = null;
+    try { conn = JSON.parse(localStorage.getItem("connectionBooking") || "null"); } catch (e) { conn = null; }
+    if (conn && conn.step < 2 && Array.isArray(conn.legs) && conn.legs.length === 2) {
+      const [l1, l2] = conn.legs;
+      if (conn.step === 0) {
+        localStorage.setItem("journeyInfo", JSON.stringify({ ...bookingInfo, journeydate: l1.journeydate, returnDate: l2.journeydate, isRoundTrip: true, connection: true }));
+        localStorage.setItem("connectionBooking", JSON.stringify({ ...conn, step: 1 }));
+        localStorage.setItem("searchInfo", JSON.stringify({ pickLocation: String(l2.pick_location_id), dropLocation: String(l2.drop_location_id), journeydate: l2.journeydate, returnDate: "" }));
+        toast.success("Bus 1 saved. Now choose your seats on bus 2.");
+        setTimeout(() => window.location.assign("/booking"), 600);
+        return;
+      }
+      localStorage.setItem("bookingInfo", JSON.stringify({ ...bookingInfo, isRoundTrip: false }));
+      // the checkout's two-leg booking reads leg 1 from searchInfo (swapped) and leg 2 from returnFirstJourneyInfo (swapped)
+      localStorage.setItem("searchInfo", JSON.stringify({ pickLocation: String(l1.drop_location_id), dropLocation: String(l1.pick_location_id), journeydate: l1.journeydate, returnDate: l2.journeydate }));
+      localStorage.setItem("returnFirstJourneyInfo", JSON.stringify({ pickLocation: String(l2.drop_location_id), dropLocation: String(l2.pick_location_id), journeydate: l2.journeydate }));
+      localStorage.setItem("connectionBooking", JSON.stringify({ ...conn, step: 2 }));
+      history.push("/checkout");
+      return;
+    }
+
     if (
       (!isRegurnDateValid(searchData?.returnDate) &&
         moment(searchData?.journeydate).isBefore(searchData?.returnDate)) ||
@@ -341,7 +362,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
   }, [newLuggageData]);
 
   return (
-    <BusSeatWrapper>
+    <BusSeatWrapper className="m-seatwrap">
       <BusSeatMap
         tripData={tripData}
         busDetails={busDetails}
@@ -365,144 +386,34 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         />
         {/* end BoardingAndDropping  */}
 
-        <SelectedBoardingAndDropping
-          boardingInfromation={boardingInformation}
-          droppingInformation={droppingInformation}
-        />
-        {/* end SelectedBoardingAndDropping */}
+
 
         {selectedSeatNumbers?.length > 0 && (
           <SeatNo>
             <div>Seat No</div>
-            <div>{selectedSeatNumbers.map((seat) => `${seat.seat_no}, `)}</div>
+            <div>{selectedSeatNumbers.map((seat) => seat.seat_no).join(", ")}</div>
           </SeatNo>
         )}
         {/* end seat no */}
 
-        <FareDetails>
-          <FareHeader>
-            {
-              languageData?.booking_page_fare_details_title[
-                webSettingData?.language
-              ]
-            }
-          </FareHeader>
-          <Ul style={{ flexDirection: "column" }}>
-            <PriceItem>
-              <div>
-                {
-                  languageData?.booking_page_child_price_title[
-                    webSettingData?.language
-                  ]
-                }
-              </div>
-              <div>
-                {`${webSettingData?.currency_code} `}
-                {childrenSelectSeat * tripData.child_fair}
-              </div>
-            </PriceItem>
-            <PriceItem>
-              <div>
-                {
-                  languageData?.booking_page_adult_price_title[
-                    webSettingData?.language
-                  ]
-                }
-              </div>
-              <div>
-                {`${webSettingData?.currency_code} `}
-                {adultSelectSeat * tripData.adult_fair}
-              </div>
-            </PriceItem>
-            <PriceItem>
-              <div>
-                {
-                  languageData?.booking_page_special_price_title[
-                    webSettingData?.language
-                  ]
-                }
-              </div>
-              <div>
-                {`${webSettingData?.currency_code} `}
-                {specialSelectSeat * tripData.special_fair}
-              </div>
-            </PriceItem>
-
-            {webSettingData?.luggage_service && (
-              <LuggageDetailsWrapper>
-                <LuggageItem>
-                  <div>
-                    {/* {
-                           languageData?.booking_page_special_price_title[
-                              webSettingData?.language
-                           ]
-                        } */}
-                    {languageData?.paid_luggage
-                      ? languageData?.paid_luggage[webSettingData?.language]
-                      : "paid_luggage"}
-                    ({newLuggageData?.paid_max_luggage_pcs || 0} Pcs )
-                  </div>
-                  <div>
-                    {`${webSettingData?.currency_code} `}
-                    {luggageData?.price_pcs *
-                      newLuggageData?.paid_max_luggage_pcs}
-                  </div>
-                </LuggageItem>
-                <LuggageItem>
-                  <div>
-                    {/* {
-                           languageData?.booking_page_special_price_title[
-                              webSettingData?.language
-                           ]
-                        } */}
-                    {languageData?.special_luggage
-                      ? languageData?.special_luggage[webSettingData?.language]
-                      : "special_luggage"}
-                    ({newLuggageData?.paid_max_luggage_kg || 0} Pcs )
-                  </div>
-                  <div>
-                    {`${webSettingData?.currency_code} `}
-                    {luggageData?.special_price_pcs *
-                      1 *
-                      newLuggageData?.paid_max_luggage_kg}
-                  </div>
-                </LuggageItem>
-                <LuggageItem>
-                  <div>
-                    {/* {
-                           languageData?.booking_page_special_price_title[
-                              webSettingData?.language
-                           ]
-                        } */}
-                    {languageData?.ticket_price
-                      ? languageData?.ticket_price[webSettingData?.language]
-                      : "ticket_price"}
-                  </div>
-                  <div>
-                    {`${webSettingData?.currency_code} `}
-                    {ticketPrice()}
-                  </div>
-                </LuggageItem>
-              </LuggageDetailsWrapper>
-            )}
-
-            <PriceItem>
-              <Amount>
-                {
-                  languageData?.booing_page_total_ammount_title[
-                    webSettingData?.language
-                  ]
-                }
-              </Amount>
-              <Amount>
-                {`${webSettingData?.currency_code} `}
-                {totalLuggageCost
-                  ? totalLuggageCost + ticketPrice()
-                  : ticketPrice()}
-              </Amount>
-            </PriceItem>
-          </Ul>
-        </FareDetails>
+        <div className="m-fare">
+          <div className="m-fare__row">
+            <span>
+              {Number(totalSelectSeat) > 0 ? `${totalSelectSeat} seat${Number(totalSelectSeat) > 1 ? "s" : ""}` : "Seats"}
+            </span>
+            <b>{webSettingData?.currency_symbol || "$"}{Number(ticketPrice() || 0).toFixed(2)}</b>
+          </div>
+          {Number(totalLuggageCost) > 0 && (
+            <div className="m-fare__row">
+              <span>Extra luggage</span>
+              <b>{webSettingData?.currency_symbol || "$"}{Number(totalLuggageCost).toFixed(2)}</b>
+            </div>
+          )}
+          <div className="m-fare__total">
+            <span>Total</span>
+            <b>{webSettingData?.currency_symbol || "$"}{Number((Number(totalLuggageCost) || 0) + Number(ticketPrice() || 0)).toFixed(2)}</b>
+          </div>
+        </div>
         {/* end FareDetails */}
 
         <TaxText>
@@ -511,6 +422,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         {/* end TaxText */}
 
         <BookingBtn
+          className="m-fare__btn"
           onClick={(e) => handleBooking()}
           disabled={isLoading}
           btnbgcolor={webSettingData?.buttoncolor}

@@ -287,18 +287,20 @@ const SeatCount = ({
           />
         </Children>)}
         {/* end children */}
-        <Adult>
-          <InputHeader htmlFor="adult">
-            {languageData?.booking_page_adul_seat[webSettingData?.language]}
-          </InputHeader>
-          <SingleInput
-            id="adult"
-            type="number"
-            value={adultSelectSeat}
-            onChange={handleAdult}
-            placeholder="0"
-          />
-        </Adult>
+        <div className="m-seatsum" aria-live="polite">
+          {Number(totalSelectSeat) > 0 ? (
+            <>
+              <b>{totalSelectSeat} seat{Number(totalSelectSeat) > 1 ? "s" : ""} selected</b>
+              <span>
+                {adultSelectSeat} adult{Number(adultSelectSeat) === 1 ? "" : "s"}
+                {Number(childrenSelectSeat) > 0 ? ` · ${childrenSelectSeat} child${Number(childrenSelectSeat) > 1 ? "ren" : ""}` : ""}
+                {Number(specialSelectSeat) > 0 ? ` · ${specialSelectSeat} special` : ""}
+              </span>
+            </>
+          ) : (
+            <span>Tap a free seat on the map to choose it.</span>
+          )}
+        </div>
         {/* end Adult */}
         {Number(bookingData?.spseat) > 0 && (<Special>
           <InputHeader htmlFor="special">

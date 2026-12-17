@@ -23,6 +23,11 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
 
   // close the mobile menu on navigation / Escape
   useEffect(() => setOpen(false), [pathname]);
+  // lock page scroll while the menu is open
+  useEffect(() => {
+    document.documentElement.style.overflow = open ? "hidden" : "";
+    return () => { document.documentElement.style.overflow = ""; };
+  }, [open]);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
@@ -109,29 +114,56 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
         </div>
       </Container>
 
-      <nav className={`m-mobile-nav ${open ? "is-open" : ""}`} aria-label="Mobile" aria-hidden={!open}>
-        <Container>
-          <div className="m-mobile-nav__inner">
-            {[...links, { to: "/blog", label: t("navigation_blog_button", "Blog") }].map((l) => (
-              <Link key={l.to} to={l.to} tabIndex={open ? 0 : -1}>
-                {l.label} <Icon name="arrow" style={{ width: 16, height: 16, color: "#94a3b8" }} />
+      <div className={`m-menu ${open ? "is-open" : ""}`} aria-hidden={!open}>
+        <div className="m-menu__scrim" onClick={() => setOpen(false)} />
+        <nav className="m-menu__panel" aria-label="Menu">
+          <div className="m-menu__head">
+            <img src="/brand/bus263-logo-web.png" alt="BUS263" height="34" />
+            <button type="button" className="m-menu__close" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>✕</button>
+          </div>
+
+          <p className="m-menu__kicker">Book</p>
+          <div className="m-menu__tiles">
+            {[
+              { to: "/?tab=bus", label: "Buses", icon: "bus" },
+              { to: "/?tab=flight", label: "Flights", icon: "plane" },
+              { to: "/?tab=train", label: "Trains", icon: "train" },
+              { to: "/?tab=car", label: "Car hire", icon: "car" },
+              { to: "/passes", label: "Passes & transfers", icon: "pass" },
+              { to: "/ticket-tracking", label: "Track ticket", icon: "ticket" },
+            ].map((l) => (
+              <Link key={l.to} to={l.to} className="m-menu__tile" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
+                <span className="m-menu__icon"><Icon name={l.icon} /></span>
+                <b>{l.label}</b>
               </Link>
             ))}
-            <Link to="/ticket-tracking" tabIndex={open ? 0 : -1}>
-              {t("navigation_track_button", "Track ticket")} <Icon name="ticket" style={{ width: 16, height: 16, color: "#94a3b8" }} />
-            </Link>
+          </div>
+
+          <p className="m-menu__kicker">More</p>
+          <div className="m-menu__list">
+            <Link to="/blog" tabIndex={open ? 0 : -1}>Travel guides <Icon name="arrow" /></Link>
+            <Link to="/faq" tabIndex={open ? 0 : -1}>Help &amp; FAQ <Icon name="arrow" /></Link>
+            <Link to="/about" tabIndex={open ? 0 : -1}>About us <Icon name="arrow" /></Link>
             {signedIn ? (
               <Link to="/tickets" tabIndex={open ? 0 : -1}>
-                {userProfileInfo?.first_name} <span className="m-avatar">{initial}</span>
+                <span className="m-menu__me"><span className="m-avatar">{initial}</span> My tickets</span> <Icon name="arrow" />
               </Link>
             ) : (
-              <Link to="/login" tabIndex={open ? 0 : -1}>
-                {t("navigation_login_button", "Log in")} <Icon name="arrow" style={{ width: 16, height: 16, color: "#94a3b8" }} />
-              </Link>
+              <Link to="/login" tabIndex={open ? 0 : -1}>{t("navigation_login_button", "Log in")} <Icon name="arrow" /></Link>
             )}
           </div>
-        </Container>
-      </nav>
+
+          <div className="m-menu__foot">
+            <button type="button" className="m-menu__book" onClick={() => { setOpen(false); bookNow(); }} tabIndex={open ? 0 : -1}>
+              Book a seat
+            </button>
+            <div className="m-menu__help">
+              <a href="tel:+263777749798" tabIndex={open ? 0 : -1}><Icon name="phone" /> Call</a>
+              <a href="https://wa.me/263777749798" target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}><Icon name="headset" /> WhatsApp</a>
+            </div>
+          </div>
+        </nav>
+      </div>
     </header>
   );
 };

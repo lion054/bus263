@@ -567,11 +567,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
               <div>
                 <p>
                   {" "}
-                  {
-                    languageData?.side_bar_return_ticket_fare_title[
-                      webSettingData?.language
-                    ]
-                  }
+                  {journeyInfo?.connection ? "Bus 2 fare" : languageData?.side_bar_return_ticket_fare_title[webSettingData?.language]}
                 </p>
               </div>
               {taxApi?.tax_type === "exclusive" ? (
@@ -599,11 +595,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
               <BaseFare>
                 <div>
                   <p>
-                    {languageData?.luggage_cost_return
-                      ? languageData?.luggage_cost_return[
-                          webSettingData?.language
-                        ]
-                      : "luggage_cost_return"}{" "}
+                    {journeyInfo?.connection ? "Bus 2 luggage" : "Return luggage"}{" "}
                   </p>
                 </div>
                 <strong>
@@ -621,11 +613,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
             <div>
               <p>
                 {" "}
-                {
-                  languageData?.side_bar_return_ticket_tax_title[
-                    webSettingData?.language
-                  ]
-                }
+                {journeyInfo?.connection ? "Bus 2 tax" : languageData?.side_bar_return_ticket_tax_title[webSettingData?.language]}
               </p>
             </div>
 

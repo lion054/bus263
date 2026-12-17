@@ -88,7 +88,12 @@ const Booking = () => {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [sortBy, setSortBy] = useState("best");
   const [showFilters, setShowFilters] = useState(false);
-  const visibleBuses = useMemo(() => applyFiltersAndSort(filterBus, filters, sortBy), [filterBus, filters, sortBy]);
+  const [editOpen, setEditOpen] = useState(false);
+  // Two-bus connection booked as one: show only the bus for the current leg.
+  const conn = useMemo(() => { try { return JSON.parse(localStorage.getItem("connectionBooking") || "null"); } catch (e) { return null; } }, [filterBus]); // eslint-disable-line react-hooks/exhaustive-deps
+  const connLeg = conn && conn.step < 2 ? conn.legs?.[conn.step] : null;
+  const legBuses = useMemo(() => (connLeg ? (filterBus || []).filter((b) => Number(b.tripid ?? b.trip_id) === Number(connLeg.trip_id)) : filterBus), [filterBus, connLeg]);
+  const visibleBuses = useMemo(() => applyFiltersAndSort(legBuses, filters, sortBy), [legBuses, filters, sortBy]);
   const currency = webSettingData?.currency_symbol || "$";
   useEffect(() => { setFilters(EMPTY_FILTERS); }, [searchInfo]);
   useEffect(() => {
@@ -369,7 +374,38 @@ const Booking = () => {
       {!pageLoader && (
         <Layout title="Booking" userProfileInfo={userProfileInfo}>
           {/* start hero section */}
-          <HeroWrapper>
+          {width <= 768 && !connLeg && (
+            <div className="m-tripbar">
+              <a className="m-tripbar__back" href="/" aria-label="Back to home">‹</a>
+              <button type="button" className="m-tripbar__main" onClick={() => setEditOpen(true)}>
+                <b>{locationProvider("forward")}</b>
+                <span>{prettyTripDate(searchInfoStore?.journeydate || searchInfo?.journeydate)}{(searchInfoStore?.returnDate || searchInfo?.returnDate) && !String(searchInfoStore?.returnDate || searchInfo?.returnDate).includes("NaN") ? " · return" : ""}</span>
+              </button>
+              <button type="button" className="m-tripbar__edit" onClick={() => setEditOpen(true)}>Edit</button>
+            </div>
+          )}
+          {width <= 768 && editOpen && (
+            <div className="m-flt-sheet m-edit-sheet" role="dialog" aria-modal="true" aria-label="Change search" onClick={(e) => e.target === e.currentTarget && setEditOpen(false)}>
+              <div className="m-edit-sheet__panel">
+                <div className="m-edit-sheet__head">
+                  <b>Change your search</b>
+                  <button type="button" onClick={() => setEditOpen(false)} aria-label="Close">✕</button>
+                </div>
+                <SearchFrom searchInfo={searchInfo} setFilterBus={(v) => { setFilterBus(v); setEditOpen(false); }} />
+              </div>
+            </div>
+          )}
+          {connLeg && (
+            <div className="m-connbar">
+              <span className="m-connbar__step">Bus {conn.step + 1} of 2</span>
+              <div>
+                <b>{String(connLeg.from || "").split(",")[0]} → {String(connLeg.to || "").split(",")[0]} · {connLeg.departs}</b>
+                <small>{conn.step === 0 ? `Then bus 2 to ${String(conn.legs[1].to || "").split(",")[0]}. You pay for both at checkout.` : "Choose seats on your connecting bus, then pay once for both."}</small>
+              </div>
+              <button type="button" onClick={() => { localStorage.removeItem("connectionBooking"); localStorage.removeItem("journeyInfo"); window.location.assign("/connections"); }}>Cancel</button>
+            </div>
+          )}
+          <HeroWrapper className={`m-bp-herowrap${connLeg ? " is-conn" : ""}`}>
             <HeroComponent className="m-bp-hero" img={heroData?.image} />
             {filterBus?.length === 0 ? (
               <></>
@@ -437,7 +473,7 @@ const Booking = () => {
                           {filterBus?.length > 0 && (
                             <div className="m-res-head m-res-head--mobile">
                               <div className="m-res-head__row">
-                                <strong>{visibleBuses.length} of {filterBus.length} buses</strong>
+                                <strong>{visibleBuses.length} of {legBuses.length} buses</strong>
                                 <button type="button" className="m-flt-toggle" onClick={() => setShowFilters(true)}>
                                   Filters{filters.companies.length + filters.windows.length + (filters.direct ? 1 : 0) + (filters.maxPrice != null ? 1 : 0) + (filters.maxHours != null ? 1 : 0) > 0 ? " •" : ""}
                                 </button>
@@ -543,7 +579,7 @@ const Booking = () => {
                           <RightSide>
                             <div className="m-res-head">
                               <strong>
-                                {visibleBuses.length} of {filterBus?.length || 0} buses
+                                {visibleBuses.length} of {legBuses?.length || 0} buses
                               </strong>
                               <SortBar buses={filterBus} sortBy={sortBy} setSortBy={setSortBy} currency={currency} />
                             </div>

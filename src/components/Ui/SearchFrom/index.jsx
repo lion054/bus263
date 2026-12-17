@@ -310,6 +310,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     localStorage.removeItem("searchInfo");
     localStorage.removeItem("returnFirstJourneyInfo");
     localStorage.removeItem("journeyInfo");
+    localStorage.removeItem("connectionBooking");
 
     localStorage.removeItem("discount");
     localStorage.removeItem("regular");

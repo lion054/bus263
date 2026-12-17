@@ -127,6 +127,12 @@ const BusSeatMap = ({
     }
   };
 
+  // Adults = seats picked minus any child / special seats; the customer never types it.
+  useEffect(() => {
+    const adults = Math.max(0, Number(totalSelectSeat || 0) - Number(childrenSelectSeat || 0) - Number(specialSelectSeat || 0));
+    if (Number(adultSelectSeat) !== adults) setAdultSelectSeat(adults);
+  }, [totalSelectSeat, childrenSelectSeat, specialSelectSeat]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleAdultSelectSeat = (num) => {
     setAdultSelectSeat(num);
   };
@@ -274,29 +280,14 @@ const BusSeatMap = ({
           <Alert type="danger">{seatSelectionError}</Alert>
         )}
 
-        <SeatTypeHeader>
-          {languageData?.booking_page_seat_legend[webSettingData?.language]}
-        </SeatTypeHeader>
-        <SeatLegend>
-          <SeatType>
-            <img src={available} alt="Available Seat" />
-            <div>
-              {languageData?.booking_page_available[webSettingData?.language]}
-            </div>
-          </SeatType>
-          <SeatType>
-            <img src={unavailable} alt="Unavailable Seat" />
-            <div>
-              {languageData?.booking_page_unavailable[webSettingData?.language]}
-            </div>
-          </SeatType>
-          <SeatType>
-            <img src={selectedSeatIcon} alt="Selected Seat" />
-            <div>
-              {languageData?.booking_page_book[webSettingData?.language]}
-            </div>
-          </SeatType>
-        </SeatLegend>
+        <div className="m-seatkey">
+          <b>Choose your seats</b>
+          <ul>
+            <li><i className="is-free" /> Free</li>
+            <li><i className="is-taken" /> Taken</li>
+            <li><i className="is-mine" /> Your seat</li>
+          </ul>
+        </div>
 
         <SeatCoutWrapper>
           <SeatCount

@@ -49,8 +49,11 @@ const CheckoutTrip = () => {
     <section className="m-co__card m-co__trip" aria-label="Your trip">
       {round ? (
         <>
-          <Leg info={outbound} label="Outbound" />
-          <Leg info={single} label="Return" />
+          <Leg info={outbound} label={outbound?.connection ? "Bus 1" : "Outbound"} />
+          {outbound?.connection && (
+            <p className="m-trip__change">Change buses in {String(single?.summary?.stops?.[0]?.name || "").split(",")[0]} · allow time to get to the next station</p>
+          )}
+          <Leg info={single} label={outbound?.connection ? "Bus 2" : "Return"} />
         </>
       ) : (
         <Leg info={single} />
