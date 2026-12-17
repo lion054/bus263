@@ -47,7 +47,7 @@ const Passes = () => {
   const FILTERS = [
     ["", "All"],
     ["Transfer", "Transfers"],
-    ["Daily", "Visitor day passes"],
+    ["Daily", "Day passes"],
     ["Monthly", "Monthly passes"],
     ["Weekly", "Weekly passes"],
   ];
@@ -183,7 +183,7 @@ const Passes = () => {
                   return (
                     <article className={`m-pc${best ? " is-best" : ""}`} key={p.id}>
                       {best && <span className="m-pc__badge">Most popular</span>}
-                      <p className="m-pc__period">{p.period} pass</p>
+                      <p className="m-pc__period">{p.period === "Daily" ? "Day" : p.period} pass</p>
                       <h3>{p.scope}</h3>
                       <div className="m-pc__price">
                         <b>{money(p.price)}</b>

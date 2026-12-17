@@ -236,7 +236,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
       <div className="m-search__opts">
         {[
           ["", "All passes"],
-          ["Daily", "Visitor day passes"],
+          ["Daily", "Day passes"],
           ["Monthly", "Monthly"],
           ["Weekly", "Weekly"],
           ["Transfer", "Transfers"],
