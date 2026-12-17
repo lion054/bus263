@@ -6,7 +6,7 @@ import Icon from "../../components/Ui/Icon";
 import RequestSheet from "../../components/Ui/RequestSheet";
 import { fetchCars, money, prettyDateTime } from "../../lib/mobility";
 
-const CATEGORY_ART = { Economy: 210, Sedan: 225, "SUV 4x4": 150, "Pickup 4x4": 30, Executive: 260, Luxury: 280 };
+const CATEGORY_ART = { Economy: 210, Sedan: 225, SUV: 170, "SUV 4x4": 150, "Pickup 4x4": 30, Minibus: 190, "Tour bus": 200, Executive: 260, Luxury: 280, "Luxury 4x4": 280 };
 
 const Cars = () => {
   const { search } = useLocation();
@@ -103,19 +103,24 @@ const Cars = () => {
                     <div className="m-car__body">
                       <span className="m-car__cat">{c.category}</span>
                       <h3>{c.name}</h3>
+                      {c.company && <p className="m-car__co">by <b>{c.company}</b></p>}
                       <ul className="m-car__specs">
                         <li>
                           <Icon name="user" /> {c.seats} seats
                         </li>
-                        <li>
-                          <Icon name="ticket" /> {c.bags} bags
-                        </li>
-                        <li>
-                          <Icon name="seat" /> {c.transmission}
-                        </li>
+                        {c.bags > 0 && (
+                          <li>
+                            <Icon name="ticket" /> {c.bags} bags
+                          </li>
+                        )}
+                        {c.transmission && (
+                          <li>
+                            <Icon name="seat" /> {c.transmission}
+                          </li>
+                        )}
                       </ul>
                       <div className="m-car__tags">
-                        {c.quote.chauffeur && <span className="is-on">Chauffeur included</span>}
+                        {c.quote.chauffeur && <span className="is-on">{c.quote.lines.some((l) => l.on_request) ? "Driver on request" : "Chauffeur included"}</span>}
                         {c.features.slice(0, 3).map((f) => (
                           <span key={f}>{f}</span>
                         ))}
@@ -140,13 +145,13 @@ const Cars = () => {
         open={!!pick}
         onClose={close}
         kind="car"
-        title={pick ? `${pick.category} · ${pick.name}` : ""}
+        title={pick ? `${pick.name}${pick.company ? ` · ${pick.company}` : ""}` : ""}
         lines={
           pick && m
             ? [
                 ["Pick-up", `${short(m.pickup_name)} · ${prettyDateTime(m.from)}`],
                 ["Drop-off", `${short(m.dropoff_name)} · ${prettyDateTime(m.to)}`],
-                ...pick.quote.lines.map((l) => [l.label, money(l.amount)]),
+                ...pick.quote.lines.map((l) => [l.label, l.on_request ? "On request" : money(l.amount)]),
                 ...(pick.deposit && !pick.quote.chauffeur ? [["Refundable deposit", money(pick.deposit)]] : []),
               ]
             : []

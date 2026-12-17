@@ -5,6 +5,7 @@ import { addDays, atHour, cachedMobilityConfig, flightUrl, localDateTime, mobili
 import Icon from "../Icon";
 import PlaceSelect from "../PlaceSelect";
 import AirportSelect from "../AirportSelect";
+import DateRange from "../DateRange";
 
 const Stepper = ({ value, set, min = 1, max = 9, unit }) => (
   <div className="m-stepper">
@@ -78,7 +79,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
       if (mode === "flight") {
         if (!fFrom || !fTo) return toast.error("Choose where you fly from and to");
         if (fFrom.iata === fTo.iata) return toast.error("Choose two different airports");
-        if (fTrip === "round" && fRet < fDep) return toast.error("Return must be after departure");
+        if (fTrip === "round" && (!fRet || fRet < fDep)) return toast.error("Choose your return date");
         const url = flightUrl({ from: fFrom.iata, to: fTo.iata, depart: fDep, ret: fTrip === "round" ? fRet : null, adults: fPax });
         window.open(url, "_blank", "noopener");
         return;
@@ -91,6 +92,7 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
       if (mode === "car") {
         if (!cPick) return toast.error("Choose a pick-up location");
         if (!cSame && !cDrop) return toast.error("Choose a drop-off location");
+        if (new Date(cFrom) < new Date()) return toast.error("Pick-up time has already passed. Choose a later time.");
         if (new Date(cTo) <= new Date(cFrom)) return toast.error("Drop-off must be after pick-up");
         history.push(`/cars?${new URLSearchParams({ pickup: cPick.id, dropoff: cSame ? cPick.id : cDrop.id, from: cFrom, to: cTo, chauffeur: cChauffeur ? 1 : 0 })}`);
         return;
@@ -131,17 +133,17 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
             <span className="m-field__label">Going to</span>
             <AirportSelect value={fTo} onChange={setFTo} />
           </div>
-          <div className="m-field m-field--dates">
-            <div>
-              <span className="m-field__label">Depart</span>
-              <input className="m-input" type="date" value={fDep} min={ymd(today)} onChange={(e) => setFDep(e.target.value)} />
-            </div>
-            {fTrip === "round" && (
-              <div>
-                <span className="m-field__label">Return</span>
-                <input className="m-input" type="date" value={fRet} min={fDep} onChange={(e) => setFRet(e.target.value)} />
-              </div>
-            )}
+          <div className="m-field m-field--dr">
+            <DateRange
+              mode={fTrip === "round" ? "range" : "single"}
+              start={fDep}
+              end={fRet}
+              labels={["Depart", "Return"]}
+              onChange={({ start, end }) => {
+                setFDep(start);
+                if (fTrip === "round") setFRet(end);
+              }}
+            />
           </div>
           <div className="m-field">
             <span className="m-field__label">Travellers</span>
@@ -168,9 +170,9 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
             <span className="m-field__label">To station</span>
             <PlaceSelect options={opts} value={tTo} onChange={setTTo} placeholder="City" />
           </div>
-          <Field label="Travel date">
-            <input className="m-input" type="date" value={tDate} min={ymd(today)} onChange={(e) => setTDate(e.target.value)} />
-          </Field>
+          <div className="m-field m-field--dr">
+            <DateRange mode="single" start={tDate} labels={["Travel date"]} onChange={({ start }) => setTDate(start)} />
+          </div>
           <div className="m-field">
             <span className="m-field__label">Passengers</span>
             <Stepper value={tPax} set={setTPax} unit="passenger" />
@@ -202,25 +204,25 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
               <PlaceSelect options={opts} value={cDrop} onChange={setCDrop} placeholder="City or airport" />
             </Field>
           )}
-          <div className="m-field m-field--dates">
-            <div>
-              <span className="m-field__label">Pick-up</span>
-              <input
-                className="m-input"
-                type="datetime-local"
-                value={cFrom}
-                min={localDateTime(today)}
-                step="1800"
-                onChange={(e) => {
-                  setCFrom(e.target.value);
-                  if (new Date(cTo) <= new Date(e.target.value)) setCTo(localDateTime(addDays(new Date(e.target.value), 1)));
-                }}
-              />
-            </div>
-            <div>
-              <span className="m-field__label">Drop-off</span>
-              <input className="m-input" type="datetime-local" value={cTo} min={cFrom} step="1800" onChange={(e) => setCTo(e.target.value)} />
-            </div>
+          <div className="m-field m-field--dr">
+            <DateRange
+              mode="range"
+              start={cFrom.slice(0, 10)}
+              end={cTo.slice(0, 10)}
+              labels={["Pick-up", "Drop-off"]}
+              onChange={({ start, end }) => {
+                setCFrom(`${start}T${cFrom.slice(11, 16) || "10:00"}`);
+                setCTo(end ? `${end}T${cTo.slice(11, 16) || "10:00"}` : `${start}T${cTo.slice(11, 16) || "10:00"}`);
+              }}
+              times={{
+                start: cFrom.slice(11, 16) || "10:00",
+                end: cTo.slice(11, 16) || "10:00",
+                onChange: ({ start: ts, end: te }) => {
+                  setCFrom(`${cFrom.slice(0, 10)}T${ts}`);
+                  setCTo(`${cTo.slice(0, 10)}T${te}`);
+                },
+              }}
+            />
           </div>
         </div>
       </>

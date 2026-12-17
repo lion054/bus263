@@ -1,4 +1,5 @@
 import moment from "moment";
+import DateRange, { toYmd, fromYmd } from "../DateRange";
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useLocation } from "react-router-dom";
@@ -481,27 +482,17 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                       components={{ DropdownIndicator: () => null, IndicatorSeparator: () => null }}
                     />
                   </div>
-                  <div className="m-field m-field--dates">
-                    <div>
-                      <span className="m-field__label">Depart</span>
-                      <Calendar onChange={startJourneyDateHandler} value={journeyStartDate} clearIcon={null} format="dd/MM/y" calendarIcon={null} minDate={moment().toDate()} />
-                    </div>
-                    {tripType === "round" && (
-                      <div>
-                        <span className="m-field__label">Return</span>
-                        <Calendar
-                          onChange={returnJourneyDateHandler}
-                          value={journeyReturnDate}
-                          clearIcon={null}
-                          format="dd/MM/y"
-                          calendarIcon={null}
-                          minDate={journeyStartDate || moment().toDate()}
-                          dayPlaceholder="dd"
-                          monthPlaceholder="mm"
-                          yearPlaceholder="yyyy"
-                        />
-                      </div>
-                    )}
+                  <div className="m-field m-field--dr">
+                    <DateRange
+                      mode={tripType === "round" ? "range" : "single"}
+                      start={toYmd(journeyStartDate instanceof Date ? journeyStartDate : null)}
+                      end={toYmd(journeyReturnDate instanceof Date ? journeyReturnDate : null)}
+                      labels={["Depart", "Return"]}
+                      onChange={({ start, end }) => {
+                        setJourneyStartDate(fromYmd(start));
+                        if (tripType === "round") setJourneyReturnDate(end ? fromYmd(end) : "");
+                      }}
+                    />
                   </div>
                 </div>
                 <div className="m-search__actions">
@@ -563,36 +554,19 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
               </BookingPageLocation>
 
               {/* booking page */}
-              <BookingPageDate>
-                <BookingPageJourneyDate>
-                  <DateText>Depart</DateText>
-                  <Calendar
-                    onChange={startJourneyDateHandler}
-                    value={journeyStartDate}
-                    clearIcon={null}
-                    format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                    minDate={moment().toDate()}
-                    dayPlaceholder="dd"
-                    monthPlaceholder="mm"
-                    yearPlaceholder="yyyy"
-                  />
-                </BookingPageJourneyDate>
-                <BookingPageReturnDate>
-                  <DateText>Return (Optional)</DateText>
-                  <Calendar
-                    onChange={returnJourneyDateHandler}
-                    value={journeyReturnDate}
-                    clearIcon={null}
-                    format="dd/MM/y"
-                    calendarIcon={<Icon name="calendar" className="m-cal-ico" />}
-                    minDate={journeyStartDate}
-                    valueDefault={null}
-                    dayPlaceholder="dd"
-                    monthPlaceholder="mm"
-                    yearPlaceholder="yyyy"
-                  />
-                </BookingPageReturnDate>
+              <BookingPageDate className="m-bp-dates">
+                <DateRange
+                  mode="range"
+                  endOptional
+                  endPlaceholder="Add return (optional)"
+                  start={toYmd(journeyStartDate instanceof Date ? journeyStartDate : null)}
+                  end={toYmd(journeyReturnDate instanceof Date ? journeyReturnDate : null)}
+                  labels={["Depart", "Return"]}
+                  onChange={({ start, end }) => {
+                    setJourneyStartDate(fromYmd(start));
+                    setJourneyReturnDate(end ? fromYmd(end) : "");
+                  }}
+                />
               </BookingPageDate>
 
               <BookingPageSearchBtn

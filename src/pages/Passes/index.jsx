@@ -4,6 +4,7 @@ import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon from "../../components/Ui/Icon";
 import RequestSheet from "../../components/Ui/RequestSheet";
+import DateRange from "../../components/Ui/DateRange";
 import { addDays, fetchPasses, money, prettyDate, ymd } from "../../lib/mobility";
 
 const Passes = () => {
@@ -136,10 +137,9 @@ const Passes = () => {
         note={
           pick && (
             <span className="m-pass__opts">
-              <label className="m-in">
-                <span>Start date</span>
-                <input type="date" value={start} min={ymd(new Date())} onChange={(e) => setStart(e.target.value)} />
-              </label>
+              <div className="m-in">
+                <DateRange mode="single" start={start} labels={["Start date"]} onChange={({ start: s }) => setStart(s)} className="m-dr--boxed" />
+              </div>
               <label className="m-in">
                 <span>Line or route {pick.scope === "One line" ? "" : "(optional)"}</span>
                 <input value={line} onChange={(e) => setLine(e.target.value)} placeholder="e.g. Town – Chitungwiza" />
