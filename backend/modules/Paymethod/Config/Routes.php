@@ -83,6 +83,10 @@ $routes->group('modules/api/v1/paymethods', ["filter" => "cors", "namespace" => 
         $routes->get('callback', 'Paymentgateway::linkwaCallback', ['as' => 'linkwa-payment-callback']);
         $routes->post('webhook', 'Paymentgateway::linkwaWebhook', ['as' => 'linkwa-webhook']);
     });
+    $routes->group('finivex', function ($routes) {
+        $routes->get('callback', 'Paymentgateway::finivexCallback', ['as' => 'finivex-payment-callback']);
+        $routes->post('webhook', 'Paymentgateway::finivexWebhook', ['as' => 'finivex-webhook']);
+    });
 
     $routes->group('stripe', function ($routes) {
         $routes->post('', 'Paymentgateway::stripePayment');

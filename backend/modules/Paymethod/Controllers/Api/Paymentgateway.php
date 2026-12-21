@@ -893,13 +893,37 @@ class Paymentgateway extends BaseController
     }
 
     /** LinkWa is switched on and has a key for the current mode. */
-    public function linkwaAvailable(): bool
+    private function linkwaReady(): bool
     {
         return (bool) $this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID) && $this->linkwaConfig()['key'] !== '';
     }
 
-    /** Create the LinkWa payment link for a booking. Called from Ticket::bookticket. */
+    /** Online payment is possible (Finivex, else LinkWa). Name kept for existing callers. */
+    public function linkwaAvailable(): bool
+    {
+        return $this->finivexReady() || $this->linkwaReady();
+    }
+
+    /** % added to the customer's total for the gateway's fee (Finivex; LinkWa adds its own 3% on its page). */
+    public function paymentFeePct(): float
+    {
+        return $this->finivexReady() ? $this->finivexFeePct() : 0.0;
+    }
+
+    /**
+     * Start an online payment for a booking (bus, car, pass, operator top-up).
+     * Finivex is the main gateway; LinkWa is the fallback. Name kept for existing callers.
+     */
     public function linkwaPayment(array $postedData): array
+    {
+        if ($this->finivexReady() && $this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID)) {
+            return $this->finivexPayment($postedData);
+        }
+        return $this->linkwaCreate($postedData);
+    }
+
+    /** Create the LinkWa payment link for a booking. */
+    private function linkwaCreate(array $postedData): array
     {
         if (!$this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID)) {
             return ['message' => 'LinkWa is disabled in the system', 'status' => 'failed', 'response' => 204];
@@ -1000,7 +1024,7 @@ class Paymentgateway extends BaseController
             return [false, 'Amount paid does not match the booking'];
         }
 
-        $detail = 'LinkWa ' . ($meta['reference'] ?? '');
+        $detail = ($meta['gateway'] ?? 'LinkWa') . ' ' . ($meta['reference'] ?? '');
         $this->db->transStart();
         foreach ($tickets as $ticket) {
             $this->ticketModel->where('booking_id', $ticket->booking_id)->set([
@@ -1123,6 +1147,143 @@ class Paymentgateway extends BaseController
             'receipt_id' => $event['receipt_id'] ?? null,
         ]);
         // 5xx makes LinkWa retry; a mismatch is logged and acknowledged so it is not retried forever.
+        return $this->response->setStatusCode($ok || $msg !== 'Could not save the payment' ? 200 : 500)->setJSON(['message' => $msg]);
+    }
+
+    /* ======================================================================
+     * Finivex (https://finivex.online/docs)
+     * Hosted checkout: POST /v1/payments/hosted-checkout, send the buyer to redirectUrl,
+     * confirm with GET /v1/payments/status on return and on the webhook. Nothing is
+     * marked paid without that server-side status check.
+     * The customer pays Finivex's fee: amount = total / (1 - fee%), so Bus263 receives the total.
+     * Keys live in .env: FINIVEX_API_KEY, FINIVEX_API_SECRET, FINIVEX_WEBHOOK_SECRET, FINIVEX_FEE_PCT.
+     * Payments are stored in linkwa_payments with gateway = 'finivex'.
+     * ==================================================================== */
+
+    private const FINIVEX_BASE = 'https://gateway.finivex.online/api/pg';
+
+    private function finivexReady(): bool
+    {
+        return (string) env('FINIVEX_API_KEY', '') !== '' && (string) env('FINIVEX_API_SECRET', '') !== '';
+    }
+
+    private function finivexFeePct(): float
+    {
+        return max(0.0, min(10.0, (float) env('FINIVEX_FEE_PCT', '2')));
+    }
+
+    /** @return array{0:int,1:?array} */
+    private function finivexRequest(string $method, string $path, ?array $body = null): array
+    {
+        $ch = curl_init(self::FINIVEX_BASE . $path);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CUSTOMREQUEST  => $method,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json', 'Accept: application/json',
+                'X-API-Key: ' . env('FINIVEX_API_KEY', ''), 'X-API-Secret: ' . env('FINIVEX_API_SECRET', '')],
+            CURLOPT_TIMEOUT        => 25,
+            CURLOPT_CONNECTTIMEOUT => 8,
+        ]);
+        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+        $raw = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        if ($raw === false) {
+            log_message('error', 'Finivex request failed: ' . $err);
+            return [0, null];
+        }
+        return [$code, json_decode($raw, true)];
+    }
+
+    private function finivexPayment(array $postedData): array
+    {
+        $total = round((float) $postedData['total_amount'], 2);
+        $amount = round($total / (1 - $this->finivexFeePct() / 100), 2);
+        // a fresh id per attempt, so a retried payment is not refused as a duplicate
+        $txn = substr($postedData['tran_id'], 0, 40) . '-' . strtoupper(bin2hex(random_bytes(3)));
+        $back = rawurlencode($this->safeCallbackUrl($postedData['callback_url'] ?? null));
+        $returnUrl = base_url(route_to('finivex-payment-callback')) . '?tran_id=' . rawurlencode($postedData['tran_id']) . '&callback_url=' . $back;
+
+        [$code, $res] = $this->finivexRequest('POST', '/v1/payments/hosted-checkout', [
+            'transactionId' => $txn,
+            'amount'        => $amount,
+            'currency'      => 'USD',
+            'description'   => mb_substr((string) ($postedData['description'] ?? 'Bus263 booking ' . $postedData['tran_id']), 0, 120),
+            'returnUrl'     => $returnUrl,
+            'cancelUrl'     => $returnUrl . '&cancelled=1',
+            'callbackUrl'   => base_url(route_to('finivex-webhook')),
+        ]);
+        $data = $res['data'] ?? null;
+        if (empty($res['success']) || empty($data['redirectUrl'])) {
+            log_message('error', 'Finivex hosted checkout failed (' . $code . '): ' . json_encode($res));
+            return ['message' => $res['errorMessage'] ?? $res['message'] ?? 'Could not start the payment. Please try again.', 'status' => 'failed', 'response' => $code ?: 502];
+        }
+
+        $this->db->table('linkwa_payments')->insert([
+            'gateway'                  => 'finivex',
+            'booking_id'               => $postedData['tran_id'],
+            'short_url'                => $txn,
+            'external_payment_link_id' => mb_substr((string) ($data['reference'] ?? $data['transactionRef'] ?? ''), 0, 64) ?: null,
+            'checkout_url'             => mb_substr((string) $data['redirectUrl'], 0, 255),
+            'amount'                   => $amount,
+            'currency'                 => 'USD',
+            'status'                   => 'pending',
+            'created_at'               => date('Y-m-d H:i:s'),
+            'updated_at'               => date('Y-m-d H:i:s'),
+        ]);
+        return ['message' => 'Redirecting to secure payment', 'status' => 'success', 'response' => 200, 'data' => ['url' => $data['redirectUrl'], 'amount' => $amount, 'fee' => round($amount - $total, 2)]];
+    }
+
+    /** Ask Finivex for the payment's status and settle it if completed. Returns [ok, message, status]. */
+    private function finivexConfirm(object $payment): array
+    {
+        if ($payment->status === 'paid') return [true, 'Already paid', 'COMPLETED'];
+        [$code, $res] = $this->finivexRequest('GET', '/v1/payments/status?transactionId=' . rawurlencode($payment->short_url));
+        $d = $res['data'] ?? [];
+        $status = strtoupper((string) ($d['status'] ?? ''));
+        if ($code !== 200 || empty($res['success']) || $status !== 'COMPLETED') return [false, 'Not paid', $status];
+        [$ok, $msg] = $this->linkwaSettle($payment->booking_id, (float) ($d['amount'] ?? 0), ['gateway' => 'Finivex', 'reference' => $payment->short_url . ' ' . ($d['paymentMethod'] ?? '')]);
+        return [$ok, $msg, $status];
+    }
+
+    /** Buyer returns from Finivex: ?tran_id&callback_url (ours). */
+    public function finivexCallback()
+    {
+        $tranId = (string) $this->request->getGet('tran_id');
+        $back = $this->safeCallbackUrl($this->request->getGet('callback_url'));
+        $back .= str_contains($back, '?') ? '&' : '?';
+        $fail = fn($m) => redirect()->to($back . 'status=failed&message=' . rawurlencode($m));
+        $payment = $this->db->table('linkwa_payments')->where('booking_id', $tranId)->where('gateway', 'finivex')->orderBy('id', 'DESC')->get()->getRow();
+        if (!$payment) return $fail('Invalid transaction id');
+        // mobile money can take a few seconds to confirm
+        for ($i = 0; $i < 4; $i++) {
+            [$ok, $msg, $status] = $this->finivexConfirm($payment);
+            if ($ok) return redirect()->to($back . 'booking_id=' . rawurlencode($tranId) . '&status=success&message=' . rawurlencode('Payment successful'));
+            if (in_array($status, ['FAILED', 'CANCELLED', 'EXPIRED', 'REFUNDED'], true) || $this->request->getGet('cancelled')) break;
+            sleep(3);
+        }
+        $s = $status ?? '';
+        return $fail($s === 'CANCELLED' || $this->request->getGet('cancelled') ? 'Payment cancelled' : ($s === 'EXPIRED' ? 'Payment timed out' : ($s === 'FAILED' ? 'Payment failed' : 'Payment not confirmed yet. If you paid, your ticket will arrive by WhatsApp and email in a few minutes.')));
+    }
+
+    /** Finivex webhook. Signature checked when FINIVEX_WEBHOOK_SECRET is set; the status is always re-checked with Finivex. */
+    public function finivexWebhook()
+    {
+        $raw = (string) $this->request->getBody();
+        $secret = (string) env('FINIVEX_WEBHOOK_SECRET', '');
+        if ($secret !== '') {
+            $ts = (string) $this->request->getHeaderLine('X-PG-Timestamp');
+            $sig = (string) $this->request->getHeaderLine('X-PG-Signature');
+            if (!ctype_digit($ts) || abs(time() - (int) $ts) > 300 || !hash_equals('v1=' . hash_hmac('sha256', $ts . '.' . $raw, $secret), $sig)) {
+                return $this->response->setStatusCode(401)->setJSON(['message' => 'Invalid signature']);
+            }
+        }
+        $event = json_decode($raw, true) ?: [];
+        $txn = (string) ($event['transactionId'] ?? $event['merchantReference'] ?? '');
+        $payment = $txn !== '' ? $this->db->table('linkwa_payments')->where('gateway', 'finivex')->where('short_url', $txn)->get()->getRow() : null;
+        if (!$payment) return $this->response->setStatusCode(200)->setJSON(['message' => 'Unknown payment']);
+        [$ok, $msg] = $this->finivexConfirm($payment);
         return $this->response->setStatusCode($ok || $msg !== 'Could not save the payment' ? 200 : 500)->setJSON(['message' => $msg]);
     }
 }

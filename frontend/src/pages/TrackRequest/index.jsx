@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon from "../../components/Ui/Icon";
-import { money, payRequest, prettyDateTime, toWhatsApp, trackRequest } from "../../lib/mobility";
+import { mobilityConfig, money, payRequest, prettyDateTime, toWhatsApp, trackRequest, withPayFee } from "../../lib/mobility";
 
 const when = (s) => (s ? prettyDateTime(s.replace(" ", "T")) : "");
 
@@ -30,6 +30,12 @@ const TrackRequest = () => {
   const [ref, setRef] = useState(params.get("ref") || params.get("booking_id") || "");
   const [phone, setPhone] = useState(saved.phone || "");
   const [res, setRes] = useState(null);
+  const [feePct, setFeePct] = useState(0);
+  useEffect(() => {
+    mobilityConfig()
+      .then((c) => setFeePct(Number(c?.pay_fee_pct) || 0))
+      .catch(() => {});
+  }, []);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState(false);
@@ -152,14 +158,14 @@ const TrackRequest = () => {
                 {res.payable && (
                   <div className="m-track__pay">
                     <div>
-                      <b>Pay {money(res.due)} to confirm</b>
+                      <b>Pay {money(withPayFee(res.due, feePct))} to confirm</b>
                       <small>
-                        EcoCash, OneMoney, InnBucks, Omari, Visa or Mastercard
+                        EcoCash, OneMoney, InnBucks, Omari, Visa or Mastercard{feePct > 0 ? ` · includes ${feePct}% payment fee` : ""}
                         {res.hold_until ? ` · held until ${when(res.hold_until).split(", ").pop()}` : ""}
                       </small>
                     </div>
                     <button type="button" className="m-btn m-btn--lg" onClick={pay} disabled={paying}>
-                      <Icon name="lock" /> {paying ? "Opening…" : `Pay ${money(res.due)}`}
+                      <Icon name="lock" /> {paying ? "Opening…" : `Pay ${money(withPayFee(res.due, feePct))}`}
                     </button>
                   </div>
                 )}

@@ -10,29 +10,18 @@ import Paystack from "../PaymentGateway/Paystack";
 import Razorpay from "../PaymentGateway/Razorpay";
 import SslCommerz from "../PaymentGateway/SslCommerz";
 import StripeCheckoutBtn from "../PaymentGateway/StripeCheckoutBtn";
-import {
-  ButtonWrapper,
-  CancelButton,
-  Label,
-  PaymentAndButton,
-  PaymentButton,
-  PaymentInput,
-  PaymentMethod,
-  PaymentUl,
-  SinglePayment,
-} from "./Payment.styles";
+import { ButtonWrapper, CancelButton, Label, PaymentAndButton, PaymentButton, PaymentInput, PaymentMethod, PaymentUl, SinglePayment } from "./Payment.styles";
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
+import { mobilityConfig, withPayFee } from "../../../lib/mobility";
 
-const Payment = ({
-  handleSubmitPayment,
-  paymentStutas,
-  setPaymentStutas,
-  paymentGateway,
-  setpaymentGateway,
-  passengerInformation,
-  allBookingInformation,
-  setLoading,
-}) => {
+const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, paymentGateway, setpaymentGateway, passengerInformation, allBookingInformation, setLoading }) => {
+  // payment gateway fee passed on to the customer (Finivex 2%), shown before they pay
+  const [feePct, setFeePct] = useState(0);
+  useEffect(() => {
+    mobilityConfig()
+      .then((c) => setFeePct(Number(c?.pay_fee_pct) || 0))
+      .catch(() => {});
+  }, []);
   const history = useHistory();
   const { webSettingData } = useSelector((state) => state.busLists);
   const languageData = useSelector((state) => state.busLists.languageData);
@@ -42,9 +31,7 @@ const Payment = ({
   const [payPalClientId, setPayPalPaymentId] = useState(null);
 
   const getPaymentMethods = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods`
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods`);
     const result = await response.json();
     if (result?.status === "success") {
       setPaymentMethods(result?.data);
@@ -52,9 +39,7 @@ const Payment = ({
   };
 
   const getPaypalData = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods/paypal`
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods/paypal`);
     const result = await response.json();
 
     if (result?.status === "success") {
@@ -95,13 +80,8 @@ const Payment = ({
     setDate(searchInfo?.journeydate);
 
     if (allBookingInformation?.bookingInfo?.seatnumbers) {
-      const _convertToArray =
-        allBookingInformation?.bookingInfo?.seatnumbers?.split(",");
-      setSeatsForBooking(
-        _convertToArray.length
-          ? _convertToArray
-          : [allBookingInformation?.bookingInfo?.seatnumbers]
-      );
+      const _convertToArray = allBookingInformation?.bookingInfo?.seatnumbers?.split(",");
+      setSeatsForBooking(_convertToArray.length ? _convertToArray : [allBookingInformation?.bookingInfo?.seatnumbers]);
     }
   }, []);
 
@@ -116,8 +96,14 @@ const Payment = ({
       [p.nok_phone, "a next of kin phone number"],
       [paymentGateway, "a payment method"],
     ].find(([v]) => !String(v || "").trim());
-    if (missing) { toast.error(`Please add ${missing[1]}.`); return false; }
-    if (!validateEmail(p.login_email)) { toast.error("Please check your email address."); return false; }
+    if (missing) {
+      toast.error(`Please add ${missing[1]}.`);
+      return false;
+    }
+    if (!validateEmail(p.login_email)) {
+      toast.error("Please check your email address.");
+      return false;
+    }
 
     if (date && allBookingInformation?.bookingInfo?.subtripId) {
       const result = await fetchSeatData(date, allBookingInformation?.bookingInfo?.subtripId);
@@ -144,10 +130,7 @@ const Payment = ({
     // *check seat available or not
 
     if (date && allBookingInformation?.bookingInfo?.subtripId) {
-      const result = await fetchSeatData(
-        date,
-        allBookingInformation?.bookingInfo?.subtripId
-      );
+      const result = await fetchSeatData(date, allBookingInformation?.bookingInfo?.subtripId);
 
       // Check response data
       if (!result?.seatlayout) {
@@ -214,9 +197,7 @@ const Payment = ({
   const validateEmail = (email) => {
     return String(email)
       .toLowerCase()
-      .match(
-        /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-      );
+      .match(/^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/);
   };
 
   // One gateway: choose it for the buyer.
@@ -237,9 +218,24 @@ const Payment = ({
 
   const symbol = webSettingData?.currency_symbol || "$";
   const amount = Number(allBookingInformation?.totalprice);
-  const PAY_LOGO = { EcoCash: "/img/pay/ecocash.webp", OneMoney: "/img/pay/onemoney.webp", SmileCash: "/img/pay/smilecash.webp", InnBucks: "/img/pay/innbucks.webp", Omari: "/img/pay/omari.webp", Visa: "/img/pay/visa.svg", Mastercard: "/img/pay/mastercard.svg" };
+  const online = paymentGateway === "linkwa";
+  const payTotal = online ? withPayFee(amount, feePct) : amount;
+  const payFee = Math.round((payTotal - amount) * 100) / 100;
+  const PAY_LOGO = {
+    EcoCash: "/img/pay/ecocash.webp",
+    OneMoney: "/img/pay/onemoney.webp",
+    SmileCash: "/img/pay/smilecash.webp",
+    InnBucks: "/img/pay/innbucks.webp",
+    Omari: "/img/pay/omari.webp",
+    Visa: "/img/pay/visa.svg",
+    Mastercard: "/img/pay/mastercard.svg",
+  };
   const METHOD = {
-    linkwa: { label: "Mobile money or card", hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard", badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney", "SmileCash"] },
+    linkwa: {
+      label: "Mobile money or card",
+      hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard",
+      badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney", "SmileCash"],
+    },
     stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },
     sslcommerz: { label: "SSLCommerz", hint: "Cards and mobile wallets" },
     paypal: { label: "PayPal", hint: "Pay with your PayPal account" },
@@ -254,7 +250,7 @@ const Payment = ({
         <span className="m-co__step">3</span>
         <div>
           <h2>Payment</h2>
-          <p>You'll pay on LinkWa's secure page. Your seats are confirmed as soon as payment goes through, and your e-ticket is sent straight away.</p>
+          <p>You'll pay on a secure payment page. Your seats are confirmed as soon as payment goes through, and your e-ticket is sent straight away.</p>
         </div>
       </header>
 
@@ -269,7 +265,10 @@ const Payment = ({
                 name="payment"
                 value={item.name}
                 checked={on}
-                onChange={(e) => { setPaymentStutas("Pay Now"); setpaymentGateway(e.target.value); }}
+                onChange={(e) => {
+                  setPaymentStutas("Pay Now");
+                  setpaymentGateway(e.target.value);
+                }}
               />
               <span className="m-pay__dot" aria-hidden="true" />
               <span className="m-pay__txt">
@@ -283,25 +282,52 @@ const Payment = ({
                         </em>
                       ) : (
                         <em key={b}>{b}</em>
-                      )
+                      ),
                     )}
                   </span>
-                ) : (m.hint && <small>{m.hint}</small>)}
+                ) : (
+                  m.hint && <small>{m.hint}</small>
+                )}
               </span>
             </label>
           );
         })}
       </div>
 
+      {online && payFee > 0 && Number.isFinite(amount) && (
+        <div className="m-pay__fee">
+          <span>
+            Booking {symbol}
+            {amount.toFixed(2)} + payment fee ({feePct}%) {symbol}
+            {payFee.toFixed(2)}
+          </span>
+          <b>
+            You pay {symbol}
+            {payTotal.toFixed(2)}
+          </b>
+        </div>
+      )}
       <button type="button" className="m-pay__btn" onClick={handlePay}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        {Number.isFinite(amount) && amount > 0 ? `Pay ${symbol}${amount.toFixed(2)} securely` : "Pay securely"}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+          <rect x="4" y="11" width="16" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        {Number.isFinite(amount) && amount > 0 ? `Pay ${symbol}${payTotal.toFixed(2)} securely` : "Pay securely"}
       </button>
       <p className="m-pay__fine">
-        By paying you agree to the <a href="/terms-and-condition" target="_blank" rel="noreferrer">terms</a> and{" "}
-        <a href="/refund-policy" target="_blank" rel="noreferrer">refund policy</a>. Online booking closes 2 hours before departure.
+        By paying you agree to the{" "}
+        <a href="/terms-and-condition" target="_blank" rel="noreferrer">
+          terms
+        </a>{" "}
+        and{" "}
+        <a href="/refund-policy" target="_blank" rel="noreferrer">
+          refund policy
+        </a>
+        . Online booking closes 2 hours before departure.
       </p>
-      <button type="button" className="m-pay__cancel" onClick={handleCancel}>Cancel booking</button>
+      <button type="button" className="m-pay__cancel" onClick={handleCancel}>
+        Cancel booking
+      </button>
     </section>
   );
 };

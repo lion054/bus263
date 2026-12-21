@@ -2573,3 +2573,7 @@ body.m-noscroll { overflow: hidden; }
 .m-pay__logo img[alt="Omari"], .m-pay__logo img[alt="InnBucks"] { height: 18px; }
 .m-pay__logo img[alt="OneMoney"] { height: 26px; }
 .m-pay__logo img[alt="SmileCash"] { height: 26px; }
+
+/* Payment fee passed on to the customer (shown before paying) */
+.m-pay__fee { margin-top: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #f6f7f9; font-size: 14px; color: #5b6170; }
+.m-pay__fee b { color: #111; font-size: 16px; }

@@ -31,8 +31,7 @@ export const mobilityConfig = () => {
 };
 export const cachedMobilityConfig = () => readCache("mobility");
 
-const qs = (o) =>
-  new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
+const qs = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== "")).toString();
 
 export const fetchCars = (p) => getJson(`${API}/cars?${qs(p)}`);
 export const fetchTrains = (p) => getJson(`${API}/trains?${qs(p)}`);
@@ -61,17 +60,14 @@ export const atHour = (d, h) => {
   x.setHours(h, 0, 0, 0);
   return x;
 };
-export const prettyDate = (s, opts = { weekday: "short", day: "numeric", month: "short" }) =>
-  new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("en-ZW", opts);
-export const prettyDateTime = (s) =>
-  new Date(s).toLocaleString("en-ZW", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const prettyDate = (s, opts = { weekday: "short", day: "numeric", month: "short" }) => new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("en-ZW", opts);
+export const prettyDateTime = (s) => new Date(s).toLocaleString("en-ZW", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 export const duration = (min) => `${Math.floor(min / 60)}h${min % 60 ? ` ${pad(min % 60)}m` : ""}`;
 export const money = (v) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // ---- flights: our server builds the affiliate link and logs the click, then redirects to the partner
-export const flightUrl = ({ from, to, depart, ret, adults = 1 }) =>
-  `${API}/go/flights?${qs({ from, to, depart, return: ret || "", adults })}`;
+export const flightUrl = ({ from, to, depart, ret, adults = 1 }) => `${API}/go/flights?${qs({ from, to, depart, return: ret || "", adults })}`;
 
 // Turn an admin contact number into a wa.me id. Local Zimbabwe numbers (07xx…) get +263.
 export const toWhatsApp = (raw) => {
@@ -133,8 +129,7 @@ export const operatorBooking = (ref, body) => send(`${API}/operators/bookings/${
 export const operatorSaveProfile = (body) => send(`${API}/operators/profile`, body, opHeaders());
 
 /** A fresh LinkWa checkout link for an unpaid booking (the phone proves it is theirs). */
-export const payRequest = (ref, phone) =>
-  send(`${API}/requests/${encodeURIComponent(ref.trim().toUpperCase())}/pay`, { phone, callback_url: window.location.origin });
+export const payRequest = (ref, phone) => send(`${API}/requests/${encodeURIComponent(ref.trim().toUpperCase())}/pay`, { phone, callback_url: window.location.origin });
 
 // "Town CBD", "CBD" and "town" are the same place; "Chitungwiza." is "chitungwiza"
 export const placeKey = (s) => {
@@ -158,3 +153,10 @@ export const dayText = (w = []) => {
 };
 /** {from:"06:00", to:"06:30"} → "06:00–06:30" */
 export const timeWindow = (w, fallback = "") => (!w ? fallback : w.from === w.to ? w.from : `${w.from}–${w.to}`);
+
+/** What the customer pays when the payment gateway's fee (e.g. Finivex 2%) is passed on: total / (1 - fee%). */
+export const withPayFee = (total, pct) => {
+  const t = Number(total) || 0;
+  const p = Number(pct) || 0;
+  return p > 0 && t > 0 ? Math.round((t / (1 - p / 100)) * 100) / 100 : t;
+};

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useHistory, useLocation } from "react-router-dom";
 import Container from "../../../bootstrap/Container";
 import { haptic } from "../../../lib/haptics";
-import { createRequest, mobilityConfig, money } from "../../../lib/mobility";
+import { createRequest, mobilityConfig, money, withPayFee } from "../../../lib/mobility";
 import Icon from "../Icon";
 
 const SAVED = "bus:customer";
@@ -13,7 +13,7 @@ const KIND = { car: "car", pass: "pass", train: "train ticket", flight: "flight"
 /**
  * Checkout for a car, train or pass, shown as its own page (#checkout) in place of the results,
  * so the browser's back button returns to the list as it was.
- * Firm prices are paid straight away through LinkWa; the payment confirms the booking and
+ * Firm prices are paid straight away online (Finivex, else LinkWa); the payment confirms the booking and
  * the customer lands on /confirmation. Anything we must price first is sent as a request.
  * The server re-prices everything.
  */
@@ -212,12 +212,12 @@ const RequestSheet = ({ open, onClose, kind, title, subtitle, lines = [], estima
                   <div className="m-bk__paybar">
                     {estimate > 0 && (
                       <div className="m-bk__paytotal">
-                        <small>{payNow ? "Total" : "Estimate"}</small>
-                        <b>{money(estimate)}</b>
+                        <small>{payNow ? (Number(cfg?.pay_fee_pct) > 0 ? `Total incl. ${cfg.pay_fee_pct}% payment fee` : "Total") : "Estimate"}</small>
+                        <b>{money(payNow ? withPayFee(estimate, cfg?.pay_fee_pct) : estimate)}</b>
                       </div>
                     )}
                     <button className="m-btn m-btn--block m-btn--lg" disabled={busy} data-haptic="medium">
-                      {payNow && <Icon name="lock" />} {busy ? (payNow ? "Reserving…" : "Sending…") : payNow ? `Pay ${money(estimate)}` : "Send booking request"}
+                      {payNow && <Icon name="lock" />} {busy ? (payNow ? "Reserving…" : "Sending…") : payNow ? `Pay ${money(withPayFee(estimate, cfg?.pay_fee_pct))}` : "Send booking request"}
                     </button>
                   </div>
                   {payNow ? (
@@ -227,7 +227,7 @@ const RequestSheet = ({ open, onClose, kind, title, subtitle, lines = [], estima
                           <span key={m}>{m}</span>
                         ))}
                       </div>
-                      <p className="m-sheet__fine">Secure checkout by LinkWa. Your booking is confirmed the moment you pay.</p>
+                      <p className="m-sheet__fine">Secure checkout. Your booking is confirmed the moment you pay.</p>
                     </div>
                   ) : (
                     <p className="m-sheet__fine">No payment now. We confirm availability and the price, then send you a secure link to pay, usually within an hour.</p>

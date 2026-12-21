@@ -78,8 +78,9 @@ class Mobility extends BaseController
             'car_locations' => array_keys($carCities),
             'train_locations' => array_keys($trainCities),
             'pass_locations' => array_values($passCities),
-            // cars, trains and passes are paid at booking when LinkWa is set up
-            'pay_online' => (new \Modules\Paymethod\Controllers\Api\Paymentgateway())->linkwaAvailable(),
+            // cars, trains and passes are paid at booking when online payment (Finivex, else LinkWa) is set up
+            'pay_online' => ($pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway())->linkwaAvailable(),
+            'pay_fee_pct' => $pg->paymentFeePct(),
             'pass_fee' => AppSettings::passMarkupPerson(), 'car_fee_day' => AppSettings::carMarkupDay(),
             'hold_minutes' => AppSettings::holdMinutes(),
         ]);
