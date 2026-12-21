@@ -2577,3 +2577,10 @@ body.m-noscroll { overflow: hidden; }
 /* Payment fee passed on to the customer (shown before paying) */
 .m-pay__fee { margin-top: 16px; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; background: #f6f7f9; font-size: 14px; color: #5b6170; }
 .m-pay__fee b { color: #111; font-size: 16px; }
+
+/* Shown while the browser leaves for the payment page */
+.m-redirect { position: fixed; inset: 0; z-index: 99999; background: rgba(255, 255, 255, .97); display: flex; align-items: center; justify-content: center; }
+.m-redirect__box { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: 18px; color: #111; }
+.m-redirect__box small { font-size: 14px; color: #6b7280; }
+.m-redirect__spin { width: 40px; height: 40px; border-radius: 50%; border: 4px solid #f1d4d6; border-top-color: var(--brand, #e50914); animation: m-redirect-spin .8s linear infinite; }
+@keyframes m-redirect-spin { to { transform: rotate(360deg); } }

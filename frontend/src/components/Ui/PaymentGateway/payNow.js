@@ -616,6 +616,11 @@ export const payNow = async (
     const result = await response.json();
     if (result.status === "success") {
       // dispatch(regularBookingInformation(result?.data[0]?.booking_id));
+      // Cover the page while the browser leaves for the payment page, so the emptied checkout never flashes.
+      const cover = document.createElement("div");
+      cover.className = "m-redirect";
+      cover.innerHTML = '<div class="m-redirect__box"><span class="m-redirect__spin"></span><b>Taking you to secure payment…</b><small>EcoCash, OneMoney, InnBucks, Omari or card</small></div>';
+      document.body.appendChild(cover);
       localStorage.removeItem("connectionBooking");
       window.location.href = result.data.url;
       localStorage.removeItem("searchInfo");
@@ -633,7 +638,6 @@ export const payNow = async (
         zip_code: "",
       });
       // dispatch(ticketTracking(result?.data));
-      toast.success("Your booking has been done successfully");
       return Promise.resolve(result);
     } else {
       toast.error(result.message);
