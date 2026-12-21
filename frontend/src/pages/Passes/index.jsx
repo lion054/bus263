@@ -6,6 +6,7 @@ import Icon from "../../components/Ui/Icon";
 import Portal from "../../components/Ui/Portal";
 import RequestSheet from "../../components/Ui/RequestSheet";
 import DateRange from "../../components/Ui/DateRange";
+import PassMap from "./PassMap";
 import { haptic } from "../../lib/haptics";
 import { addDays, cachedMobilityConfig, dayText, fetchPasses, mobilityConfig, fetchRoutes, money, placeMatch, prettyDate, requestRoute, timeWindow, wantRoute, ymd } from "../../lib/mobility";
 
@@ -248,7 +249,7 @@ const Passes = () => {
   const { search } = useLocation();
   const history = useHistory();
   const q = useMemo(() => Object.fromEntries(new URLSearchParams(search)), [search]);
-  const [state, setState] = useState({ loading: true, data: [] });
+  const [state, setState] = useState({ loading: true, all: [] });
   const [routes, setRoutes] = useState([]);
   const [tab, setTab] = useState(FROM_OLD[q.period] || q.tab || "");
   const [from, setFrom] = useState(q.from || "");
@@ -266,25 +267,55 @@ const Passes = () => {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([fetchPasses({ city: q.city }), fetchRoutes({ city: q.city }).catch(() => ({ data: [] }))])
-      .then(([p, r]) => {
-        if (!alive) return;
-        setState({ loading: false, data: p.data });
-        setRoutes(r.data);
-      })
-      .catch(() => alive && setState({ loading: false, data: [] }));
+    // every pass once (a small list): the map and the city picker need all cities
+    fetchPasses({})
+      .then((p) => alive && setState({ loading: false, all: p.data || [] }))
+      .catch(() => alive && setState({ loading: false, all: [] }));
     return () => {
       alive = false;
     };
-  }, [q.city]);
+  }, []);
 
-  const city = state.data[0]?.city?.split(",")[0] || routes[0]?.city?.split(",")[0];
+  // cities that sell passes, and the one chosen (?city= takes an id or a name)
+  const cities = useMemo(() => {
+    const m = new Map();
+    state.all.forEach((p) => {
+      const c = m.get(p.location_id) || { id: p.location_id, name: p.city || "", count: 0 };
+      c.count += 1;
+      m.set(p.location_id, c);
+    });
+    return [...m.values()].sort((a, b) => b.count - a.count);
+  }, [state.all]);
+  const sel = useMemo(() => {
+    const v = String(q.city || "")
+      .trim()
+      .toLowerCase();
+    if (!v) return null;
+    return cities.find((c) => String(c.id) === v) || cities.find((c) => c.name.toLowerCase().startsWith(v)) || null;
+  }, [cities, q.city]);
+  const pickCity = useCallback((c) => history.replace(`/passes?city=${c.id}${tab ? `&tab=${tab}` : ""}`), [history, tab]);
+  const data = useMemo(() => (sel ? state.all.filter((p) => p.location_id === sel.id) : state.all), [state.all, sel]);
+  useEffect(() => {
+    let alive = true;
+    if (!sel) {
+      setRoutes([]);
+      return undefined;
+    }
+    fetchRoutes({ city: sel.id })
+      .then((r) => alive && setRoutes(r.data || []))
+      .catch(() => alive && setRoutes([]));
+    return () => {
+      alive = false;
+    };
+  }, [sel]);
+
+  const city = sel ? sel.name.split(",")[0] : "";
   const close = useCallback(() => setPick(null), []);
   const closeRoute = useCallback(() => setRouteSheet(null), []);
 
   const searching = !!(from.trim() || to.trim());
   const matches = (x) => placeMatch(x.from, from) && placeMatch(x.to, to);
-  const byKind = (k) => state.data.filter((p) => kindOf(p) === k);
+  const byKind = (k) => data.filter((p) => kindOf(p) === k);
   const commute = byKind("commute").filter(matches);
   const cityPasses = byKind("city");
   const transfers = byKind("transfer");
@@ -324,7 +355,7 @@ const Passes = () => {
     setTo("");
     setTimeout(() => document.getElementById(`pass-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
   };
-  const requestThis = () => (q.city ? setRouteSheet({ prefill: { from, to } }) : history.push("/?tab=pass#search"));
+  const requestThis = () => (sel ? setRouteSheet({ prefill: { from, to } }) : history.push("/?tab=pass#search"));
 
   const commuteEnd =
     pick?.period === "Commute"
@@ -381,53 +412,74 @@ const Passes = () => {
       <div className="m-pt" hidden={!!pick}>
         <header className="m-pt__hero">
           <Container>
-            <div className="m-pt__heroIn">
-              <div>
-                <p className="m-pt__kicker">Passes</p>
-                <h1>{city || "Your city"}</h1>
-                <p className="m-pt__lead">Get picked up at home and taken to work and back by a verified driver, paid by the week or month. Visiting? Take a city pass and ride around town.</p>
-              </div>
-              <button type="button" className="m-pt__change" onClick={() => history.push("/?tab=pass#search")}>
-                <Icon name="search" /> Change city
-              </button>
-            </div>
+            <div className="m-pt__top">
+              <div className="m-pt__intro">
+                <div className="m-pt__heroIn">
+                  <div>
+                    <p className="m-pt__kicker">Passes &amp; transfers</p>
+                    <h1>{city || "Choose your city"}</h1>
+                    <p className="m-pt__lead">Get picked up at home and taken to work and back by a verified driver, paid by the week or month. Visiting? Take a city pass and ride around town.</p>
+                  </div>
+                </div>
+                <div className="m-pt__cities" role="group" aria-label="City">
+                  {cities.map((c) => (
+                    <button key={c.id} type="button" className={sel?.id === c.id ? "is-on" : ""} aria-pressed={sel?.id === c.id} onClick={() => pickCity(c)}>
+                      {c.name.split(",")[0]}
+                      <small>{c.count}</small>
+                    </button>
+                  ))}
+                </div>
 
-            <form
-              className="m-rs"
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setTab((t) => (t === "commute" || !t ? t : "commute"));
-                results.current?.scrollIntoView({ behavior: "smooth" });
-              }}
-            >
-              <label className="m-rs__f">
-                <Icon name="home" />
-                <span className="sr-only">Pick-up area</span>
-                <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="From: your suburb" list="m-rs-from" autoComplete="off" />
-              </label>
-              <button type="button" className="m-rs__swap" onClick={swap} aria-label="Swap from and to">
-                <Icon name="swap" />
-              </button>
-              <label className="m-rs__f">
-                <Icon name="flag" />
-                <span className="sr-only">Going to</span>
-                <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="To: work, school, town" list="m-rs-to" autoComplete="off" />
-              </label>
-              <button className="m-rs__go" data-haptic="light">
-                <Icon name="search" /> Find a route
-              </button>
-              <datalist id="m-rs-from">
-                {[...new Set([...byKind("commute"), ...routes].map((x) => x.from))].map((v) => (
-                  <option key={v} value={v} />
-                ))}
-              </datalist>
-              <datalist id="m-rs-to">
-                {[...new Set([...byKind("commute"), ...routes].map((x) => x.to))].map((v) => (
-                  <option key={v} value={v} />
-                ))}
-              </datalist>
-            </form>
+                <form
+                  className="m-rs"
+                  role="search"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setTab((t) => (t === "commute" || !t ? t : "commute"));
+                    results.current?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  <label className="m-rs__f">
+                    <Icon name="home" />
+                    <span className="sr-only">Pick-up area</span>
+                    <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="From: your suburb" list="m-rs-from" autoComplete="off" />
+                  </label>
+                  <button type="button" className="m-rs__swap" onClick={swap} aria-label="Swap from and to">
+                    <Icon name="swap" />
+                  </button>
+                  <label className="m-rs__f">
+                    <Icon name="flag" />
+                    <span className="sr-only">Going to</span>
+                    <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="To: work, school, town" list="m-rs-to" autoComplete="off" />
+                  </label>
+                  <button className="m-rs__go" data-haptic="light">
+                    <Icon name="search" /> Find a route
+                  </button>
+                  <datalist id="m-rs-from">
+                    {[...new Set([...byKind("commute"), ...routes].map((x) => x.from))].map((v) => (
+                      <option key={v} value={v} />
+                    ))}
+                  </datalist>
+                  <datalist id="m-rs-to">
+                    {[...new Set([...byKind("commute"), ...routes].map((x) => x.to))].map((v) => (
+                      <option key={v} value={v} />
+                    ))}
+                  </datalist>
+                </form>
+                <ul className="m-pt__perks">
+                  <li>
+                    <Icon name="check" /> Verified drivers
+                  </li>
+                  <li>
+                    <Icon name="check" /> Pay by EcoCash, OneMoney or card
+                  </li>
+                  <li>
+                    <Icon name="check" /> Pass on your phone
+                  </li>
+                </ul>
+              </div>
+              <PassMap cities={cities} city={sel} passes={data} routes={routes} onPick={pickCity} />
+            </div>
 
             <nav className="m-pt__filters" aria-label="Filter">
               {TABS.map(([id, l]) => (
@@ -456,7 +508,12 @@ const Passes = () => {
                   <h2>Commute passes</h2>
                   <p>A verified driver picks you up at home, takes you to work or school and brings you back. Pay by the week or the month.</p>
                 </div>
-                <button type="button" className="m-pt__ask" onClick={() => (q.city ? setRouteSheet({ prefill: { from, to } }) : history.push("/?tab=pass#search"))} data-haptic="light">
+                <button
+                  type="button"
+                  className="m-pt__ask"
+                  onClick={() => (sel ? setRouteSheet({ prefill: { from, to } }) : document.querySelector(".m-pt__cities")?.scrollIntoView({ behavior: "smooth", block: "center" }))}
+                  data-haptic="light"
+                >
                   <Icon name="plus" /> Request a route
                 </button>
               </div>
@@ -810,7 +867,7 @@ const Passes = () => {
       </div>
 
       <Sheet open={!!routeSheet} onClose={closeRoute} label="Request a route">
-        {routeSheet && <RouteForm city={q.city} route={routeSheet.route} prefill={routeSheet.prefill} onDone={onRouteSaved} onClose={closeRoute} />}
+        {routeSheet && <RouteForm city={sel?.id} route={routeSheet.route} prefill={routeSheet.prefill} onDone={onRouteSaved} onClose={closeRoute} />}
       </Sheet>
 
       <RequestSheet

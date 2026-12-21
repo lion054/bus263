@@ -2584,3 +2584,66 @@ body.m-noscroll { overflow: hidden; }
 .m-redirect__box small { font-size: 14px; color: #6b7280; }
 .m-redirect__spin { width: 40px; height: 40px; border-radius: 50%; border: 4px solid #f1d4d6; border-top-color: var(--brand, #e50914); animation: m-redirect-spin .8s linear infinite; }
 @keyframes m-redirect-spin { to { transform: rotate(360deg); } }
+
+/* ---- Passes 2026: map hero, city chips, calmer cards ---- */
+.m-pt__hero { padding: 36px 0 0; background: radial-gradient(900px 380px at 100% -10%, rgba(229, 9, 20, .09), transparent 70%), radial-gradient(700px 300px at -10% 0%, rgba(245, 158, 11, .06), transparent 70%), #fff; }
+.m-pt__top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 36px; align-items: stretch; }
+.m-pt__intro { display: flex; flex-direction: column; min-width: 0; }
+.m-pt__intro .m-rs { margin-top: 22px; }
+.m-pt__cities { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.m-pt__cities button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 8px 0 16px; border: 1px solid #e3e6ec; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 650; color: #1f2430; cursor: pointer; transition: all .15s ease; }
+.m-pt__cities button small { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #f2f3f6; font-size: 12px; font-weight: 700; line-height: 24px; color: #5b6170; }
+.m-pt__cities button:hover { border-color: #1f2430; transform: translateY(-1px); }
+.m-pt__cities button.is-on { background: #111; border-color: #111; color: #fff; box-shadow: 0 8px 18px rgba(17, 17, 17, .18); }
+.m-pt__cities button.is-on small { background: var(--brand, #e50914); color: #fff; }
+.m-pt__perks { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; font-weight: 600; color: #3b4150; }
+.m-pt__perks li { display: inline-flex; align-items: center; gap: 6px; }
+.m-pt__perks svg { width: 15px; height: 15px; color: #12a150; }
+.m-pt__filters { position: sticky; top: 0; z-index: 5; margin-top: 28px; background: rgba(255, 255, 255, .92); backdrop-filter: saturate(1.4) blur(8px); }
+
+.pm { position: relative; min-height: 380px; border-radius: 24px; overflow: hidden; border: 1px solid #e6e8ee; box-shadow: 0 24px 60px -24px rgba(15, 20, 40, .28); background: #eef1f4; }
+.pm__map { position: absolute; inset: 0; }
+.pm .leaflet-tile-pane { filter: saturate(.6) contrast(.97) brightness(1.03); }
+.pm .leaflet-control-attribution { font-size: 10.5px; background: rgb(255 255 255 / .8); }
+.pm .leaflet-bar { border: 0; box-shadow: 0 6px 16px rgba(15, 20, 40, .16); border-radius: 12px; overflow: hidden; }
+.pm .leaflet-bar a { width: 34px; height: 34px; line-height: 34px; }
+.pm__legend { position: absolute; left: 12px; top: 12px; z-index: 500; display: flex; flex-wrap: wrap; gap: 6px 12px; max-width: calc(100% - 24px); padding: 8px 12px; border-radius: 12px; background: rgba(255, 255, 255, .94); box-shadow: 0 6px 18px rgba(15, 20, 40, .12); font-size: 12px; font-weight: 600; color: #3b4150; }
+.pm__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.pm-k { display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
+.pm-k--area { width: 12px; height: 12px; border: 1.5px dashed #e60505; border-radius: 50%; background: rgba(230, 5, 5, .1); }
+.pm-k--air { border-top: 3px dotted #0f172a; }
+.pm-k--live { border-color: #e60505; }
+.pm-k--req { border-top: 3px dashed #f59e0b; }
+.pm-pin { transform: translate(-50%, -100%); white-space: nowrap; padding: 6px 10px; border-radius: 12px; background: #fff; box-shadow: 0 8px 20px rgba(15, 20, 40, .2); font-size: 12px; color: #111; line-height: 1.2; position: relative; }
+.pm-pin::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+.pm-pin b { display: block; font-size: 13px; font-weight: 750; }
+.pm-pin small { display: block; font-size: 11px; color: #667085; font-weight: 600; }
+.pm-city { cursor: pointer; transition: transform .15s ease; }
+.pm-city:hover { transform: translate(-50%, -100%) scale(1.06); background: #111; color: #fff; }
+.pm-city:hover small { color: #f3c1c1; }
+.pm-centre { background: #111; color: #fff; }
+.pm-centre small { color: #c8ccd4; }
+.pm-air { background: #0f172a; color: #fff; font-weight: 700; cursor: pointer; }
+.pm-sight { background: #fff7e6; color: #8a4b00; font-weight: 700; }
+
+.m-pt__secHead h2 { font-size: 24px; }
+.m-pc, .m-tr, .m-cm { border-radius: 22px; }
+.m-pc { transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
+.m-pc:hover, .m-tr:hover { transform: translateY(-2px); }
+.m-pc__price b { background: linear-gradient(180deg, #111 30%, #3b4150); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+@media (max-width: 991px) {
+  .m-pt__top { grid-template-columns: 1fr; gap: 20px; }
+  .pm { min-height: 300px; order: 2; }
+}
+@media (max-width: 575px) {
+  .m-pt__hero { padding-top: 24px; }
+  .pm { min-height: 260px; border-radius: 18px; }
+  .pm__legend { font-size: 11px; gap: 4px 10px; }
+}
+.pm-sight { transform: translate(10px, -50%); padding: 3px 8px; border-radius: 999px; font-size: 11px; }
+.pm-sight::after { left: -4px; top: 50%; bottom: auto; width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg); }
+@media (max-width: 575px) {
+  .m-pt__cities { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -20px; padding-right: 20px; }
+  .m-pt__cities button { flex: none; }
+}
