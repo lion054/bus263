@@ -20,6 +20,7 @@ $mobilityNew = \Config\Database::connect()->table('mobility_requests')->where('s
         <li><a href="<?php echo base_url('modules/backend/mobility/cars') ?>">Rental cars</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/trains') ?>">Train services</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/passes') ?>">Bus passes</a></li>
+        <li><a href="<?php echo base_url('modules/backend/mobility/kombi') ?>">Kombi routes</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/pass-operators') ?>">Partners</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/payouts') ?>">Payouts</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/messages') ?>">Payments &amp; messages</a></li>

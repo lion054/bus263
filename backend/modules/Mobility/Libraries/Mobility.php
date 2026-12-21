@@ -147,7 +147,7 @@ class Mobility
     {
         $b = $this->db->table('mobility_city_routes')->where('status', 1)->where('deleted_at', null);
         if ($city) $b->where('location_id', $city);
-        return array_map(fn ($r) => ['id' => (int) $r->id, 'location_id' => (int) $r->location_id, 'from' => $r->from_place, 'to' => $r->to_place, 'fare' => (float) $r->fare],
+        return array_map(fn ($r) => ['id' => (int) $r->id, 'location_id' => (int) $r->location_id, 'city' => $this->name((int) $r->location_id), 'from' => $r->from_place, 'to' => $r->to_place, 'fare' => (float) $r->fare],
             $b->orderBy('sort')->orderBy('id')->get()->getResult());
     }
 

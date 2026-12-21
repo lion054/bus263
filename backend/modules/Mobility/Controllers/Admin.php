@@ -96,6 +96,20 @@ class Admin extends BaseController
                     'status' => ['Active', 'bool', []],
                 ],
             ],
+            'kombi' => [
+                'table' => 'mobility_city_routes', 'title' => 'Kombi routes', 'singular' => 'kombi route', 'icon' => 'fa-shuttle-van',
+                'help' => 'Routes sold as route passes on the Passes page (e.g. Kuwadzana ⇄ Town). Fare = one way. Customers combine up to two routes that share a stop and buy a day, week (Mon–Fri, weekends free) or month (22 working days, weekends free). Pass price = fare × 2 × days per route; Bus263 adds its booking fee on top.',
+                'columns' => ['from_place' => 'From', 'to_place' => 'To', 'location_id' => 'City', 'fare' => 'Fare one way', 'operator_id' => 'Operator', 'sort' => 'Order', 'status' => 'Active'],
+                'fields' => [
+                    'location_id' => ['City', 'location', ['required' => true]],
+                    'from_place' => ['From (suburb, or Town)', 'text', ['required' => true, 'placeholder' => 'Kuwadzana']],
+                    'to_place' => ['To (Town, or a suburb)', 'text', ['required' => true, 'placeholder' => 'Town']],
+                    'fare' => ['Fare one way (USD)', 'money', ['required' => true, 'placeholder' => '1.00']],
+                    'operator_id' => ['Operator (paid for passes on this route)', 'select', ['options' => ['' => '— none (Bus263 assigns) —'] + $this->operatorOptions()]],
+                    'sort' => ['Sort order', 'number', []],
+                    'status' => ['Active', 'bool', []],
+                ],
+            ],
             'operators' => [
                 'table' => 'bus_operators', 'title' => 'Bus companies', 'singular' => 'bus company', 'icon' => 'fa-bus',
                 'help' => 'Logos shown on bus results, filters, checkout and connections. A trip uses this logo when its company name contains one of the match words.',
@@ -272,6 +286,7 @@ class Admin extends BaseController
         }
         if (array_key_exists('price_tiers', $data) && (float) ($data['price'] ?? 0) <= 0 && !isset($errors['price_tiers'])) $errors['price'] = 'Add a price or group prices';
         if (array_key_exists('price_tiers', $data) && $data['price_tiers'] === '') $data['price_tiers'] = null;
+        if ($key === 'kombi') $data['operator_id'] = (int) ($data['operator_id'] ?? 0) ?: null;
         if ($key === 'passes') {
             $data['operator_id'] = (int) ($data['operator_id'] ?? 0) ?: null;
             if ((float) ($data['price_month'] ?? 0) <= 0) $data['price_month'] = null;

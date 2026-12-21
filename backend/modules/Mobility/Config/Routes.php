@@ -52,10 +52,10 @@ $routes->group('modules/backend/mobility', ['namespace' => '\Modules\Mobility\Co
     $routes->get('stops', 'Admin::stops', ['as' => 'mobility-stops']);
     $routes->get('stops/(:num)', 'Admin::stopForm/$1');
     $routes->post('stops/(:num)', 'Admin::saveStops/$1');
-    $routes->get('(cars|trains|passes|partners|operators|hero)', 'Admin::index/$1');
-    $routes->get('(cars|trains|passes|partners|operators|hero)/new', 'Admin::form/$1');
-    $routes->post('(cars|trains|passes|partners|operators|hero)', 'Admin::save/$1');
-    $routes->get('(cars|trains|passes|partners|operators|hero)/(:num)/edit', 'Admin::form/$1/$2');
-    $routes->post('(cars|trains|passes|partners|operators|hero)/(:num)', 'Admin::save/$1/$2');
-    $routes->post('(cars|trains|passes|partners|operators|hero)/(:num)/delete', 'Admin::delete/$1/$2');
+    $routes->get('(cars|trains|passes|kombi|partners|operators|hero)', 'Admin::index/$1');
+    $routes->get('(cars|trains|passes|kombi|partners|operators|hero)/new', 'Admin::form/$1');
+    $routes->post('(cars|trains|passes|kombi|partners|operators|hero)', 'Admin::save/$1');
+    $routes->get('(cars|trains|passes|kombi|partners|operators|hero)/(:num)/edit', 'Admin::form/$1/$2');
+    $routes->post('(cars|trains|passes|kombi|partners|operators|hero)/(:num)', 'Admin::save/$1/$2');
+    $routes->post('(cars|trains|passes|kombi|partners|operators|hero)/(:num)/delete', 'Admin::delete/$1/$2');
 });

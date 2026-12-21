@@ -307,8 +307,9 @@ const Passes = () => {
     });
     // a city's kombi routes count as one more thing to buy there
     cityRoutes.forEach((r) => {
+      if (!m.has(r.location_id)) m.set(r.location_id, { id: r.location_id, name: r.city || "", count: 0 });
       const c = m.get(r.location_id);
-      if (c && !c.routes) {
+      if (!c.routes) {
         c.routes = true;
         c.count += 1;
       }
@@ -346,6 +347,18 @@ const Passes = () => {
   const searching = !!(from.trim() || to.trim());
   const matches = (x) => placeMatch(x.from, from) && placeMatch(x.to, to);
   const byKind = (k) => data.filter((p) => kindOf(p) === k);
+  // places in the chosen city for the From / To suggestions: kombi stops, commute stops, requested routes; Town first
+  const cityPlaces = useMemo(() => {
+    const inCity = (x) => !sel || String(x.location_id ?? sel.id) === String(sel.id);
+    const names = [...selRoutes, ...data.filter((p) => kindOf(p) === "commute").filter(inCity), ...routes.filter(inCity)]
+      .flatMap((x) => [x.from, x.to])
+      .map((v) => (v || "").trim())
+      .filter(Boolean);
+    const seen = new Map();
+    names.forEach((v) => seen.has(v.toLowerCase()) || seen.set(v.toLowerCase(), v));
+    const list = [...seen.values()].filter((v) => !/^town$/i.test(v)).sort((a, b) => a.localeCompare(b));
+    return sel ? ["Town", ...list] : list;
+  }, [sel, selRoutes, routes, data]);
   const commute = byKind("commute").filter(matches);
   const cityPasses = byKind("city");
   const transfers = byKind("transfer");
@@ -493,14 +506,18 @@ const Passes = () => {
                     <Icon name="search" /> Find a route
                   </button>
                   <datalist id="m-rs-from">
-                    {[...new Set([...byKind("commute"), ...routes].map((x) => x.from))].map((v) => (
-                      <option key={v} value={v} />
-                    ))}
+                    {cityPlaces
+                      .filter((v) => v !== to)
+                      .map((v) => (
+                        <option key={v} value={v} />
+                      ))}
                   </datalist>
                   <datalist id="m-rs-to">
-                    {[...new Set([...byKind("commute"), ...routes].map((x) => x.to))].map((v) => (
-                      <option key={v} value={v} />
-                    ))}
+                    {cityPlaces
+                      .filter((v) => v !== from)
+                      .map((v) => (
+                        <option key={v} value={v} />
+                      ))}
                   </datalist>
                 </form>
                 <ul className="m-pt__perks">
