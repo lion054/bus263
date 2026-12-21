@@ -237,7 +237,7 @@ const Payment = ({
 
   const symbol = webSettingData?.currency_symbol || "$";
   const amount = Number(allBookingInformation?.totalprice);
-  const PAY_LOGO = { EcoCash: "/img/pay/ecocash.webp", InnBucks: "/img/pay/innbucks.webp", Omari: "/img/pay/omari.webp", Visa: "/img/pay/visa.svg", Mastercard: "/img/pay/mastercard.svg" };
+  const PAY_LOGO = { EcoCash: "/img/pay/ecocash.webp", OneMoney: "/img/pay/onemoney.webp", SmileCash: "/img/pay/smilecash.webp", InnBucks: "/img/pay/innbucks.webp", Omari: "/img/pay/omari.webp", Visa: "/img/pay/visa.svg", Mastercard: "/img/pay/mastercard.svg" };
   const METHOD = {
     linkwa: { label: "Mobile money or card", hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard", badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney", "SmileCash"] },
     stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },

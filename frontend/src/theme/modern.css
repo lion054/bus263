@@ -2571,3 +2571,5 @@ body.m-noscroll { overflow: hidden; }
 .m-pay__logo img { display: block; height: 16px; width: auto; max-width: 74px; object-fit: contain; }
 .m-pay__logo img[alt="Mastercard"] { height: 22px; }
 .m-pay__logo img[alt="Omari"], .m-pay__logo img[alt="InnBucks"] { height: 18px; }
+.m-pay__logo img[alt="OneMoney"] { height: 26px; }
+.m-pay__logo img[alt="SmileCash"] { height: 26px; }
