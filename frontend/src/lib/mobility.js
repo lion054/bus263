@@ -85,6 +85,8 @@ const send = async (url, body, headers = {}) => {
 };
 
 export const fetchRoutes = (p) => getJson(`${API}/routes?${qs(p)}`);
+/** Kombi routes sold as route passes (?city=). */
+export const fetchCityRoutes = (p) => getJson(`${API}/city-routes?${qs(p)}`);
 export const requestRoute = (body) => send(`${API}/routes`, body);
 export const wantRoute = (id, body) => send(`${API}/routes/${id}/want`, body);
 

@@ -97,6 +97,11 @@ class Bookings
     public function providerFor(object $r): ?int
     {
         $d = json_decode((string) $r->details, true) ?: [];
+        if ($r->kind === 'pass' && !empty($d['routes'])) {
+            // route pass: the routes' operator, when one runs them all
+            $ops = array_unique(array_map(fn ($x) => (int) $x->operator_id, $this->db->table('mobility_city_routes')->select('operator_id')->whereIn('id', array_map('intval', (array) $d['routes']))->get()->getResult()));
+            return count($ops) === 1 && $ops[0] ? $ops[0] : null;
+        }
         if ($r->kind === 'pass' && !empty($d['pass_id'])) {
             $p = $this->db->table('mobility_passes')->select('operator_id')->where('id', (int) $d['pass_id'])->get()->getRow();
             return $p && $p->operator_id ? (int) $p->operator_id : null;

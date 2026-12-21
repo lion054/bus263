@@ -33,6 +33,7 @@ const geoCache = (() => {
   }
 })();
 async function locate(place, near) {
+  if (/^(town|cbd|city centre|city center)\b/i.test(place.trim())) return near;
   const k = `${place}|${near.join(",")}`.toLowerCase();
   if (geoCache[k] !== undefined) return geoCache[k];
   try {
@@ -54,7 +55,7 @@ async function locate(place, near) {
  * cities: [{id, name, count}] · city: selected {id, name} or null
  * passes: passes in the selected city · routes: requested routes there
  */
-const PassMap = ({ cities, city, passes, routes, onPick }) => {
+const PassMap = ({ cities, city, passes, routes, kombi = [], onPick }) => {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -126,7 +127,8 @@ const PassMap = ({ cities, city, passes, routes, onPick }) => {
     const lines = [
       ...passes.filter((p) => p.period === "Commute").map((p) => ({ from: p.from, to: p.to, live: true, id: `pass-${p.id}` })),
       ...routes.map((r) => ({ from: r.from, to: r.to, live: false, id: "commute" })),
-    ].slice(0, 12);
+      ...kombi.map((r) => ({ from: r.from, to: r.to, live: true, id: "route" })),
+    ].slice(0, 24);
     (async () => {
       for (const l of lines) {
         const [a, b] = await Promise.all([locate(`${l.from}, ${city.name}`, centre), locate(`${l.to}, ${city.name}`, centre)]);
@@ -142,7 +144,7 @@ const PassMap = ({ cities, city, passes, routes, onPick }) => {
     return () => {
       live = false;
     };
-  }, [cities, city, passes, routes, onPick]);
+  }, [cities, city, passes, routes, kombi, onPick]);
 
   return (
     <div className="pm">
@@ -160,9 +162,9 @@ const PassMap = ({ cities, city, passes, routes, onPick }) => {
                 <i className="pm-k pm-k--air" /> Airport transfer
               </span>
             )}
-            {passes.some((p) => p.period === "Commute") && (
+            {(kombi.length > 0 || passes.some((p) => p.period === "Commute")) && (
               <span>
-                <i className="pm-k pm-k--live" /> Commute route
+                <i className="pm-k pm-k--live" /> {kombi.length ? "Kombi route" : "Commute route"}
               </span>
             )}
             {routes.length > 0 && (

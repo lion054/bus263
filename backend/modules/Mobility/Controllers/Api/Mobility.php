@@ -126,6 +126,12 @@ class Mobility extends BaseController
         return $this->ok($out, ['runs_on' => array_values(array_unique($runs))]);
     }
 
+    /** GET mobility/city-routes?city= : kombi routes sold as route passes. */
+    public function cityRoutes()
+    {
+        return $this->ok($this->lib->cityRoutes($this->intVar('city')));
+    }
+
     public function passes()
     {
         return $this->ok($this->lib->passesOut($this->intVar('city')));
@@ -393,6 +399,7 @@ class Mobility extends BaseController
                 return [$details, sprintf('%s · %s · %s %s · %d × %s', $t->operator, $t->service_name, date('j M', $date), $t->departs, $pax, $class), $pax * (float) $fares[$class], null];
 
             case 'pass':
+                if (!empty($d['routes'])) return $this->priceRoutePass($d);
                 $p = null;
                 foreach ($this->lib->passes() as $x) if ((int) $x->id === (int) ($d['pass_id'] ?? 0)) $p = $x;
                 $start = $this->ts($d['start'] ?? null);
@@ -436,6 +443,27 @@ class Mobility extends BaseController
                 return [$details, sprintf('Flight %s → %s · %s%s · %d adult%s', explode(',', $details['from_name'])[0], explode(',', $details['to_name'])[0], date('j M', $date), $ret ? ' – ' . date('j M', $ret) : '', $pax, $pax > 1 ? 's' : ''), 0, null];
         }
         return [[], '', 0, 'Unknown request type'];
+    }
+
+    /** Route pass: one or two kombi routes for a day, week or month (weekends free on week/month). */
+    private function priceRoutePass(array $d): array
+    {
+        $ids = array_slice(array_values(array_unique(array_map('intval', (array) $d['routes']))), 0, 2);
+        $rows = $ids ? \Config\Database::connect()->table('mobility_city_routes')->whereIn('id', $ids)->where('status', 1)->where('deleted_at', null)->get()->getResult() : [];
+        $period = in_array($d['period'] ?? '', ['day', 'week', 'month'], true) ? $d['period'] : 'week';
+        $start = $this->ts($d['start'] ?? null);
+        if (!$rows || count($rows) !== count($ids)) return [[], '', 0, 'Choose your route'];
+        if (count(array_unique(array_column($rows, 'location_id'))) > 1) return [[], '', 0, 'Both routes must be in the same city'];
+        if (!$start || $start < strtotime('today')) return [[], '', 0, 'Choose a start date from today'];
+        [$operator, $markup, $total] = \Modules\Mobility\Libraries\Mobility::routePassPrice(array_map(fn ($r) => (float) $r->fare, $rows), $period);
+        $end = $period === 'day' ? $start : ($period === 'week' ? strtotime('+6 days', $start) : strtotime('+1 month -1 day', $start));
+        $names = array_map(fn ($r) => "{$r->from_place} ⇄ {$r->to_place}", $rows);
+        $label = \Modules\Mobility\Libraries\Mobility::ROUTE_PASS_LABEL[$period];
+        $details = ['route_pass' => true, 'routes' => $ids, 'route_names' => $names, 'city' => $this->lib->name((int) $rows[0]->location_id), 'period' => ucfirst($period),
+            'scope' => count($rows) > 1 ? 'Combo' : 'Route', 'line' => implode(' + ', $names), 'start' => date('Y-m-d', $start), 'end' => date('Y-m-d', $end),
+            'weekends_free' => $period !== 'day', 'markup' => $markup];
+        $summary = sprintf('%s · %s · %s%s', $label, implode(' + ', $names), date('j M', $start), $period === 'day' ? '' : ' – ' . date('j M Y', $end));
+        return [$details, $summary, $total, null];
     }
 
     /** Commute pass: a week or a month on one operator's route, picked up at home. */

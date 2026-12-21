@@ -11,6 +11,7 @@ $routes->group('modules/api/v1/mobility', ['filter' => 'cors', 'namespace' => '\
     $routes->get('trains', 'Mobility::trains');
     $routes->get('passes', 'Mobility::passes');
     $routes->get('routes', 'Mobility::routes');
+    $routes->get('city-routes', 'Mobility::cityRoutes');
     $routes->post('routes', 'Mobility::createRoute');
     $routes->post('routes/(:num)/want', 'Mobility::wantRoute/$1');
     // operators: sign up, get verified, then publish commute and city passes

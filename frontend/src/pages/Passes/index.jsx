@@ -7,8 +7,24 @@ import Portal from "../../components/Ui/Portal";
 import RequestSheet from "../../components/Ui/RequestSheet";
 import DateRange from "../../components/Ui/DateRange";
 import PassMap from "./PassMap";
+import RoutePass from "./RoutePass";
 import { haptic } from "../../lib/haptics";
-import { addDays, cachedMobilityConfig, dayText, fetchPasses, mobilityConfig, fetchRoutes, money, placeMatch, prettyDate, requestRoute, timeWindow, wantRoute, ymd } from "../../lib/mobility";
+import {
+  addDays,
+  cachedMobilityConfig,
+  dayText,
+  fetchCityRoutes,
+  fetchPasses,
+  mobilityConfig,
+  fetchRoutes,
+  money,
+  placeMatch,
+  prettyDate,
+  requestRoute,
+  timeWindow,
+  wantRoute,
+  ymd,
+} from "../../lib/mobility";
 
 const tierPrice = (p, pax) => {
   const t = (p?.tiers || []).find((x) => pax >= x.min && (x.max == null || pax <= x.max));
@@ -250,6 +266,7 @@ const Passes = () => {
   const history = useHistory();
   const q = useMemo(() => Object.fromEntries(new URLSearchParams(search)), [search]);
   const [state, setState] = useState({ loading: true, all: [] });
+  const [cityRoutes, setCityRoutes] = useState([]);
   const [routes, setRoutes] = useState([]);
   const [tab, setTab] = useState(FROM_OLD[q.period] || q.tab || "");
   const [from, setFrom] = useState(q.from || "");
@@ -268,8 +285,12 @@ const Passes = () => {
   useEffect(() => {
     let alive = true;
     // every pass once (a small list): the map and the city picker need all cities
-    fetchPasses({})
-      .then((p) => alive && setState({ loading: false, all: p.data || [] }))
+    Promise.all([fetchPasses({}), fetchCityRoutes({}).catch(() => ({ data: [] }))])
+      .then(([p, r]) => {
+        if (!alive) return;
+        setState({ loading: false, all: p.data || [] });
+        setCityRoutes(r.data || []);
+      })
       .catch(() => alive && setState({ loading: false, all: [] }));
     return () => {
       alive = false;
@@ -284,8 +305,16 @@ const Passes = () => {
       c.count += 1;
       m.set(p.location_id, c);
     });
+    // a city's kombi routes count as one more thing to buy there
+    cityRoutes.forEach((r) => {
+      const c = m.get(r.location_id);
+      if (c && !c.routes) {
+        c.routes = true;
+        c.count += 1;
+      }
+    });
     return [...m.values()].sort((a, b) => b.count - a.count);
-  }, [state.all]);
+  }, [state.all, cityRoutes]);
   const sel = useMemo(() => {
     const v = String(q.city || "")
       .trim()
@@ -293,6 +322,7 @@ const Passes = () => {
     if (!v) return null;
     return cities.find((c) => String(c.id) === v) || cities.find((c) => c.name.toLowerCase().startsWith(v)) || null;
   }, [cities, q.city]);
+  const selRoutes = useMemo(() => (sel ? cityRoutes.filter((r) => r.location_id === sel.id) : []), [cityRoutes, sel]);
   const pickCity = useCallback((c) => history.replace(`/passes?city=${c.id}${tab ? `&tab=${tab}` : ""}`), [history, tab]);
   const data = useMemo(() => (sel ? state.all.filter((p) => p.location_id === sel.id) : state.all), [state.all, sel]);
   useEffect(() => {
@@ -323,7 +353,14 @@ const Passes = () => {
   const openRoutes = routes.filter(matches);
   const show = (k) => !tab || tab === k;
 
-  const TABS = [["", "All"], ["commute", "Commute passes"], ["city", "City passes"], ["transfer", "Transfers"], ...(busPasses.length ? [["bus", "Bus passes"]] : [])];
+  const TABS = [
+    ["", "All"],
+    ...(selRoutes.length ? [["route", "Route passes"]] : []),
+    ["commute", "Commute passes"],
+    ["city", "City passes"],
+    ["transfer", "Transfers"],
+    ...(busPasses.length ? [["bus", "Bus passes"]] : []),
+  ];
 
   const [passFeeRate, setPassFeeRate] = useState(() => cachedMobilityConfig()?.pass_fee ?? 1);
   const [coverPct, setCoverPct] = useState(() => cachedMobilityConfig()?.payout_cover_pct ?? 5);
@@ -478,7 +515,7 @@ const Passes = () => {
                   </li>
                 </ul>
               </div>
-              <PassMap cities={cities} city={sel} passes={data} routes={routes} onPick={pickCity} />
+              <PassMap cities={cities} city={sel} passes={data} routes={routes} kombi={selRoutes} onPick={pickCity} />
             </div>
 
             <nav className="m-pt__filters" aria-label="Filter">
@@ -499,6 +536,16 @@ const Passes = () => {
                 <div key={i} className="m-skel-card" style={{ height: 300, borderRadius: 20 }} />
               ))}
             </div>
+          )}
+
+          {!state.loading && show("route") && selRoutes.length > 0 && (
+            <section className="m-pt__sec" id="route">
+              <div className="m-pt__secHead">
+                <h2>Route passes</h2>
+                <p>Ride your kombi route as often as you like. Two routes? Put both on one pass. Week and month passes ride free at weekends.</p>
+              </div>
+              <RoutePass routes={selRoutes} city={city} feePerPass={passFeeRate} coverPct={coverPct} />
+            </section>
           )}
 
           {!state.loading && show("commute") && (
