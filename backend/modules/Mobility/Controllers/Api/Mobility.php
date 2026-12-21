@@ -81,7 +81,7 @@ class Mobility extends BaseController
             // cars, trains and passes are paid at booking when online payment (Finivex) is set up
             'pay_online' => ($pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway())->onlineAvailable(),
             'pay_fee_pct' => $pg->paymentFeePct(),
-            'pass_fee' => AppSettings::passMarkupPerson(), 'car_fee_day' => AppSettings::carMarkupDay(),
+            'pass_fee' => AppSettings::passMarkupPerson(), 'car_fee_day' => AppSettings::carMarkupDay(), 'payout_cover_pct' => AppSettings::payoutCoverPct(),
             'hold_minutes' => AppSettings::holdMinutes(),
         ]);
     }
@@ -422,7 +422,7 @@ class Mobility extends BaseController
                     $details['pax'] = $pax;
                     $price = \Modules\Mobility\Libraries\Mobility::tierPrice($p, $pax);
                 }
-                $details['markup'] = round(\Modules\Mobility\Libraries\AppSettings::passMarkupPerson() * ($p->period === 'Transfer' ? $pax : 1), 2);
+                $details['markup'] = round(\Modules\Mobility\Libraries\AppSettings::passMarkupPerson() * ($p->period === 'Transfer' ? $pax : 1) + $price * \Modules\Mobility\Libraries\AppSettings::payoutCoverPct() / 100, 2);
                 $price = round($price + $details['markup'], 2);
                 $who = $p->period === 'Transfer' ? sprintf(' · %d %s', $pax, $pax === 1 ? 'person' : 'people') : '';
                 return [$details, sprintf('%s%s%s · %s %s', $p->name, $who, $line ? " ($line)" : '', $when, date('j M Y', $start)), $price, null];
@@ -452,7 +452,7 @@ class Mobility extends BaseController
             'scope' => $p->scope, 'operator_id' => (int) $p->operator_id, 'operator' => $p->operator_name ?? '',
             'route' => "{$p->from_place} → {$p->to_place}", 'depart_time' => $p->depart_time, 'return_time' => $p->return_time,
             'plan' => $plan, 'pickup' => $pickup, 'line' => $pickup, 'start' => date('Y-m-d', $start), 'end' => date('Y-m-d', $end)];
-        $details['markup'] = round(\Modules\Mobility\Libraries\AppSettings::passMarkupPerson(), 2);
+        $details['markup'] = round(\Modules\Mobility\Libraries\AppSettings::passMarkupPerson() + $price * \Modules\Mobility\Libraries\AppSettings::payoutCoverPct() / 100, 2);
         $price = round($price + $details['markup'], 2);
         $summary = sprintf('Commute pass %s → %s · %s · 1 %s from %s · pick-up %s (%s)', $p->from_place, $p->to_place, $p->operator_name ?? '', $plan, date('j M Y', $start), $p->depart_time, $pickup);
         return [$details, $summary, $price, null];

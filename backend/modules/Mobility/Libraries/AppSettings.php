@@ -46,6 +46,16 @@ class AppSettings
         return $out;
     }
 
+    /**
+     * % of the provider's money added to the customer's booking fee when Bus263 pays the provider
+     * and the transfer cost: covers the dearest EcoCash route (send 1.3% + 2% IMTT, then the
+     * recipient cashes out 1.7% = 5%), so Bus263 still nets the flat $1 per person / $2 per car day.
+     */
+    public static function payoutCoverPct(): float
+    {
+        return max(0.0, min(15.0, (float) self::get('payout_cover_pct', '5')));
+    }
+
     /** [fee, net] for paying $amount out by $method (cash and unknown methods: no fee). */
     public static function payoutSplit(float $amount, ?string $method): array
     {

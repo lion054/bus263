@@ -74,7 +74,8 @@ class Mobility
         if ($pickupId !== $dropoffId && (float) $car->one_way_fee > 0) {
             $lines[] = ['label' => 'One-way drop-off fee', 'amount' => (float) $car->one_way_fee];
         }
-        $fee = round($days * AppSettings::carMarkupDay(), 2);
+        // $2 a day for Bus263 + the cost of paying the company (Bus263 pays the transfer)
+        $fee = round($days * AppSettings::carMarkupDay() + array_sum(array_column($lines, 'amount')) * AppSettings::payoutCoverPct() / 100, 2);
         if ($fee > 0) $lines[] = ['label' => sprintf('Booking fee · %d day%s', $days, $days > 1 ? 's' : ''), 'amount' => $fee, 'fee' => true];
         return [
             'markup'    => $fee,

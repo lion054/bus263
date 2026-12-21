@@ -84,7 +84,9 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
     return childrenSelectSeat * tripData.child_fair + adultSelectSeat * tripData.adult_fair + specialSelectSeat * tripData.special_fair;
   };
 
-  const bookingFee = () => Math.round(Number(tripData?.booking_fee || 0) * (childrenSelectSeat + adultSelectSeat + specialSelectSeat) * 100) / 100;
+  // $1 per seat + the cost of paying the operator (booking_fee_pct of the fare); the server charges the same (Coach::bookingFee)
+  const bookingFee = () =>
+    Math.round((Number(tripData?.booking_fee || 0) * (childrenSelectSeat + adultSelectSeat + specialSelectSeat) + (ticketPrice() * Number(tripData?.booking_fee_pct || 0)) / 100) * 100) / 100;
 
   const saveSeatBookingInfo = async (bookingInfo) => {
     // Connection (two buses, one booking): bus 1 → bus 2 → one checkout.

@@ -406,8 +406,8 @@ class Admin extends BaseController
         $owed = (new \Modules\Mobility\Libraries\Bookings())->partnerMoney((int) $op->id)['owed'];
         if ($amount > $owed + 0.01) return $back->with('fail', 'That is more than the $' . number_format($owed, 2) . ' owed');
         $method = $method ?: ($op->payout_method ?: 'other');
-        // The partner pays the cost of sending their money: it comes out of the payout.
-        [$fee, $net] = \Modules\Mobility\Libraries\AppSettings::payoutSplit($amount, $method);
+        // Bus263 pays the transfer: the customer's booking fee already covers it, so the partner gets it all.
+        [$fee, $net] = [0.0, $amount];
         $this->db->table('partner_payouts')->insert([
             'operator_id' => $op->id, 'amount' => $amount, 'fee' => $fee, 'method' => $method, 'reference' => $ref,
             'note' => mb_substr(trim((string) $this->request->getPost('note')), 0, 255), 'created_at' => date('Y-m-d H:i:s'),

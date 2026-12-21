@@ -338,7 +338,11 @@ class Trip extends BaseController
         }
         $coach = new \Modules\Business\Libraries\Coach();
         foreach (['trips', 'you_may_like'] as $bucket) {
-            foreach ($data[$bucket] ?? [] as $t) $t->booking_fee = $coach->feeFor((int) ($t->trip_id ?? $t->tripid ?? 0));
+            foreach ($data[$bucket] ?? [] as $t) {
+                $tid = (int) ($t->trip_id ?? $t->tripid ?? 0);
+                $t->booking_fee = $coach->feeFor($tid);
+                $t->booking_fee_pct = $coach->coverPctFor($tid); // + this % of the fare (see Coach::bookingFee)
+            }
         }
 
         if (!count($data['trips']) && !count($data['you_may_like'])) {

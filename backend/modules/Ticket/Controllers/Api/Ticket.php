@@ -300,7 +300,7 @@ class Ticket extends BaseController
 
                 $grand_total = ($sub_total + $tax_total) - $coupon_discount;
                 // Bus booking fee per seat (set by the operator's plan)
-                $booking_fee = round((new \Modules\Business\Libraries\Coach())->feeFor((int) $this->request->getVar('trip_id')) * $total_seats, 2);
+                $booking_fee = round((new \Modules\Business\Libraries\Coach())->bookingFee((int) $this->request->getVar('trip_id'), (int) $total_seats, (float) $total_price), 2);
                 $grand_total = round($grand_total + $booking_fee, 2);
 
                 $ticketbooking = array(
@@ -438,7 +438,7 @@ class Ticket extends BaseController
                         }
     
                         $grand_total_round = ($sub_total_round + $tax_total_round) - $coupon_discount_round;
-                        $booking_fee_round = round((new \Modules\Business\Libraries\Coach())->feeFor((int) $this->request->getVar('trip_id_round')) * $total_seats_round, 2);
+                        $booking_fee_round = round((new \Modules\Business\Libraries\Coach())->bookingFee((int) $this->request->getVar('trip_id_round'), (int) $total_seats_round, (float) $total_price_round), 2);
                         $grand_total_round = round($grand_total_round + $booking_fee_round, 2);
                         
                         $ticketbooking_round = array(
@@ -1653,7 +1653,7 @@ class Ticket extends BaseController
 
                 $grand_total = ($sub_total + $tax_total) - $coupon_discount;
                 // Bus booking fee per seat (set by the operator's plan)
-                $booking_fee = round((new \Modules\Business\Libraries\Coach())->feeFor((int) $this->request->getVar('trip_id')) * $total_seats, 2);
+                $booking_fee = round((new \Modules\Business\Libraries\Coach())->bookingFee((int) $this->request->getVar('trip_id'), (int) $total_seats, (float) $total_price), 2);
                 $grand_total = round($grand_total + $booking_fee, 2);
 
                 $ticketbooking = array(
@@ -1791,7 +1791,7 @@ class Ticket extends BaseController
                         }
     
                         $grand_total_round = ($sub_total_round + $tax_total_round) - $coupon_discount_round;
-                        $booking_fee_round = round((new \Modules\Business\Libraries\Coach())->feeFor((int) $this->request->getVar('trip_id_round')) * $total_seats_round, 2);
+                        $booking_fee_round = round((new \Modules\Business\Libraries\Coach())->bookingFee((int) $this->request->getVar('trip_id_round'), (int) $total_seats_round, (float) $total_price_round), 2);
                         $grand_total_round = round($grand_total_round + $booking_fee_round, 2);
                         
                         $ticketbooking_round = array(

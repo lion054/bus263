@@ -27,7 +27,7 @@ $fees = \Modules\Mobility\Libraries\AppSettings::payoutFees();
 <div class="card mb-4">
     <div class="card-body">
         <h5 class="mb-1">Partners</h5>
-        <p class="text-muted small mb-3">A partner earns their share once a trip, rental or pass period is over (marked completed by them, you, or automatically the day after it ends). Upcoming = paid but not done yet. <b>The partner pays the sending fee</b>: it is taken from the payout, so send them the “Send” amount shown under the form.</p>
+        <p class="text-muted small mb-3">A partner earns their share once a trip, rental or pass period is over (marked completed by them, you, or automatically the day after it ends). Upcoming = paid but not done yet. <b>Partners get the full amount</b>: the customer's booking fee already covers the EcoCash cost of sending it.</p>
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead><tr><th>Partner</th><th>Pay to</th><th class="text-end">Sales</th><th class="text-end">Upcoming</th><th class="text-end">Earned</th><th class="text-end">Paid out</th><th class="text-end">Owed</th><th style="width:330px">Record a payout</th></tr></thead>
@@ -44,7 +44,7 @@ $fees = \Modules\Mobility\Libraries\AppSettings::payoutFees();
                         <td class="text-end fw-bold <?= $x['owed'] > 0 ? 'text-danger' : '' ?>"><?= $m($x['owed']) ?></td>
                         <td>
                             <?php if ($x['owed'] > 0) : ?>
-                            <form method="post" action="<?= base_url('modules/backend/mobility/payouts') ?>" class="d-flex gap-1" data-fees='<?= esc(json_encode($fees), 'attr') ?>'>
+                            <form method="post" action="<?= base_url('modules/backend/mobility/payouts') ?>" class="d-flex gap-1" data-fees='{}'>
                                 <?= csrf_field() ?><input type="hidden" name="operator_id" value="<?= (int) $o->id ?>">
                                 <input class="form-control form-control-sm" style="width:90px" type="number" step="0.01" min="0.01" max="<?= $x['owed'] ?>" name="amount" value="<?= $x['owed'] ?>" required>
                                 <select class="form-select form-select-sm" name="method" style="width:110px"><?php foreach ($methods as $k => $v) : ?><option value="<?= $k ?>" <?= $o->payout_method === $k ? 'selected' : '' ?>><?= $v ?></option><?php endforeach ?></select>

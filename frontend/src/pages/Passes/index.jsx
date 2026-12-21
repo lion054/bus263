@@ -295,9 +295,13 @@ const Passes = () => {
   const TABS = [["", "All"], ["commute", "Commute passes"], ["city", "City passes"], ["transfer", "Transfers"], ...(busPasses.length ? [["bus", "Bus passes"]] : [])];
 
   const [passFeeRate, setPassFeeRate] = useState(() => cachedMobilityConfig()?.pass_fee ?? 1);
+  const [coverPct, setCoverPct] = useState(() => cachedMobilityConfig()?.payout_cover_pct ?? 5);
   useEffect(() => {
     mobilityConfig()
-      .then((c) => c && c.pass_fee !== undefined && setPassFeeRate(Number(c.pass_fee)))
+      .then((c) => {
+        if (c && c.pass_fee !== undefined) setPassFeeRate(Number(c.pass_fee));
+        if (c && c.payout_cover_pct !== undefined) setCoverPct(Number(c.payout_cover_pct));
+      })
       .catch(() => {});
   }, []);
   const open = (p) => {
@@ -354,8 +358,7 @@ const Passes = () => {
             ]
           : [["Starts", prettyDate(start)], ["Price", money(pick.price)], ...(line ? [["Line", line]] : [])];
   // Bus booking fee: per person for transfers, per pass otherwise (the server adds the same)
-  const passFee = !pick ? 0 : Math.round(Number(passFeeRate) * (pick.period === "Transfer" ? pax : 1) * 100) / 100;
-  const sheetLines = baseLines && passFee > 0 ? [...baseLines, ["Booking fee", money(passFee)]] : baseLines;
+
   const baseEstimate = !pick
     ? 0
     : pick.period === "Commute"
@@ -367,7 +370,10 @@ const Passes = () => {
         : pick.period === "Daily"
           ? dayCount * pick.price
           : pick.price;
+  // $1 per pass per person + the cost of paying the partner (Bus263 pays it); the server charges the same
+  const passFee = !pick ? 0 : Math.round((Number(passFeeRate) * (pick.period === "Transfer" ? pax : 1) + (Number(baseEstimate) * Number(coverPct)) / 100) * 100) / 100;
   const estimate = pick ? Math.round((Number(baseEstimate) + passFee) * 100) / 100 : 0;
+  const sheetLines = baseLines && passFee > 0 ? [...baseLines, ["Booking fee", money(passFee)]] : baseLines;
   const setDays = (n) => setEndDay(ymd(addDays(new Date(`${start}T12:00`), n - 1)));
 
   return (

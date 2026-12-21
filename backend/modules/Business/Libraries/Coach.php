@@ -532,6 +532,23 @@ class Coach
         return $m[$tripId] ?? $m['_default'];
     }
 
+    /** % of the fare added to the booking fee for a trip: operators without a contract are paid in full by us, so the fee covers the transfer. */
+    public function coverPctFor(int $tripId): float
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach ($this->db->query('SELECT t.id, c.contracted FROM trips t JOIN coach_companies c ON c.id = t.company_id WHERE t.deleted_at IS NULL')->getResult() as $r) $map[(int) $r->id] = (int) $r->contracted;
+        }
+        return empty($map[$tripId] ?? 0) ? \Modules\Mobility\Libraries\AppSettings::payoutCoverPct() : 0.0;
+    }
+
+    /** Booking fee for a booking: $1 (plan fee) per seat + the transfer cover on the fare. The frontend computes the same. */
+    public function bookingFee(int $tripId, int $seats, float $fare): float
+    {
+        return round($this->feeFor($tripId) * $seats + $fare * $this->coverPctFor($tripId) / 100, 2);
+    }
+
     /**
      * The month's subscription fee, once per month, from the ledger. The first month (approval,
      * end of free trial, or an upgrade) is charged only for the days left in it.
