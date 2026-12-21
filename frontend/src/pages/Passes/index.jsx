@@ -8,6 +8,8 @@ import RequestSheet from "../../components/Ui/RequestSheet";
 import DateRange from "../../components/Ui/DateRange";
 import PassMap from "./PassMap";
 import RoutePass from "./RoutePass";
+import PlaceInput from "./PlaceInput";
+import { CITY_COORDS, cityKey } from "../../lib/places";
 import { haptic } from "../../lib/haptics";
 import {
   addDays,
@@ -347,6 +349,7 @@ const Passes = () => {
   const searching = !!(from.trim() || to.trim());
   const matches = (x) => placeMatch(x.from, from) && placeMatch(x.to, to);
   const byKind = (k) => data.filter((p) => kindOf(p) === k);
+  const cityAt = useMemo(() => (sel ? CITY_COORDS[cityKey(sel.name)] || null : null), [sel]);
   // places in the chosen city for the From / To suggestions: kombi stops, commute stops, requested routes; Town first
   const cityPlaces = useMemo(() => {
     const inCity = (x) => !sel || String(x.location_id ?? sel.id) === String(sel.id);
@@ -489,36 +492,14 @@ const Passes = () => {
                     results.current?.scrollIntoView({ behavior: "smooth" });
                   }}
                 >
-                  <label className="m-rs__f">
-                    <Icon name="home" />
-                    <span className="sr-only">Pick-up area</span>
-                    <input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="From: your suburb" list="m-rs-from" autoComplete="off" />
-                  </label>
+                  <PlaceInput value={from} onChange={setFrom} placeholder="From: your suburb" icon="home" label="Pick-up area" places={cityPlaces} near={cityAt} exclude={to} />
                   <button type="button" className="m-rs__swap" onClick={swap} aria-label="Swap from and to">
                     <Icon name="swap" />
                   </button>
-                  <label className="m-rs__f">
-                    <Icon name="flag" />
-                    <span className="sr-only">Going to</span>
-                    <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="To: work, school, town" list="m-rs-to" autoComplete="off" />
-                  </label>
+                  <PlaceInput value={to} onChange={setTo} placeholder="To: work, school, town" icon="flag" label="Going to" places={cityPlaces} near={cityAt} exclude={from} />
                   <button className="m-rs__go" data-haptic="light">
                     <Icon name="search" /> Find a route
                   </button>
-                  <datalist id="m-rs-from">
-                    {cityPlaces
-                      .filter((v) => v !== to)
-                      .map((v) => (
-                        <option key={v} value={v} />
-                      ))}
-                  </datalist>
-                  <datalist id="m-rs-to">
-                    {cityPlaces
-                      .filter((v) => v !== from)
-                      .map((v) => (
-                        <option key={v} value={v} />
-                      ))}
-                  </datalist>
                 </form>
                 <ul className="m-pt__perks">
                   <li>

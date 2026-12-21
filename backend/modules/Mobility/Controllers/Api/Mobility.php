@@ -132,6 +132,72 @@ class Mobility extends BaseController
         return $this->ok($this->lib->cityRoutes($this->intVar('city')));
     }
 
+    /**
+     * Place search near a city for the passes From / To fields (OpenStreetMap: Photon, falling back to
+     * Nominatim). Proxied so customers' networks only talk to us, and cached for a week.
+     */
+    public function places()
+    {
+        $q = trim(preg_replace('/\s+/', ' ', (string) $this->request->getGet('q')));
+        $lat = (float) $this->request->getGet('lat');
+        $lon = (float) $this->request->getGet('lon');
+        if (mb_strlen($q) < 3 || mb_strlen($q) > 60 || $lat < -35 || $lat > 5 || $lon < 10 || $lon > 41) return $this->ok([]);
+        $lat = round($lat, 2);
+        $lon = round($lon, 2);
+        $key = 'osm_places_' . md5(mb_strtolower($q) . "|$lat|$lon");
+        $cache = cache();
+        if (($hit = $cache->get($key)) !== null) return $this->ok($hit);
+
+        $r = 0.35;
+        $http = \Config\Services::curlrequest(['timeout' => 5, 'connect_timeout' => 3, 'http_errors' => false]);
+        $ua = ['User-Agent' => 'Bus263/1.0 (+https://bus.co.zw)', 'Accept-Language' => 'en'];
+        $skip = ['country', 'state', 'region', 'province', 'county'];
+        $out = [];
+        $add = function (string $name, string $where, string $kind) use (&$out) {
+            $k = mb_strtolower("$name|$where");
+            if ($name === '' || isset($out[$k])) return;
+            $out[$k] = ['name' => $name, 'where' => $where, 'kind' => str_replace('_', ' ', $kind)];
+        };
+        $ok = false;
+        try {
+            $res = $http->get('https://photon.komoot.io/api/', ['headers' => $ua, 'query' => [
+                'q' => $q, 'limit' => 10, 'lang' => 'en', 'lat' => $lat, 'lon' => $lon,
+                'bbox' => implode(',', [$lon - $r, $lat - $r, $lon + $r, $lat + $r]),
+            ]]);
+            if ($res->getStatusCode() === 200) {
+                $ok = true;
+                foreach (json_decode($res->getBody(), true)['features'] ?? [] as $f) {
+                    $p = $f['properties'] ?? [];
+                    if (empty($p['name']) || in_array($p['type'] ?? '', $skip, true) || in_array($p['osm_value'] ?? '', $skip, true)) continue;
+                    $where = implode(', ', array_filter([$p['district'] ?? $p['locality'] ?? null, ($p['city'] ?? '') !== $p['name'] ? ($p['city'] ?? null) : null]));
+                    $add($p['name'], $where, $p['osm_value'] ?? '');
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+        if (!$ok) {
+            try {
+                $res = $http->get('https://nominatim.openstreetmap.org/search', ['headers' => $ua, 'query' => [
+                    'q' => $q, 'format' => 'jsonv2', 'addressdetails' => 1, 'limit' => 8, 'bounded' => 1,
+                    'viewbox' => implode(',', [$lon - $r, $lat + $r, $lon + $r, $lat - $r]),
+                ]]);
+                if ($res->getStatusCode() === 200) {
+                    $ok = true;
+                    foreach (json_decode($res->getBody(), true) ?: [] as $f) {
+                        if (in_array($f['addresstype'] ?? '', $skip, true)) continue;
+                        $a = $f['address'] ?? [];
+                        $where = implode(', ', array_filter([$a['suburb'] ?? $a['neighbourhood'] ?? null, $a['city'] ?? $a['town'] ?? null]));
+                        $add((string) ($f['name'] ?: strtok((string) $f['display_name'], ',')), $where, $f['type'] ?? '');
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        $out = array_slice(array_values($out), 0, 6);
+        if ($ok) $cache->save($key, $out, 7 * DAY);
+        return $this->ok($out);
+    }
+
     public function passes()
     {
         return $this->ok($this->lib->passesOut($this->intVar('city')));
