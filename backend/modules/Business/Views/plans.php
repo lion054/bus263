@@ -13,7 +13,7 @@
         <label class="small text-muted">Tagline</label><input class="form-control mb-2" name="<?= $n ?>[tagline]" value="<?= esc($p->tagline) ?>">
         <div class="row g-2">
             <div class="col"><label class="small text-muted">$ / month</label><input class="form-control" type="number" step="0.01" name="<?= $n ?>[monthly_fee]" value="<?= (float) $p->monthly_fee ?>"></div>
-            <div class="col"><label class="small text-muted">Passenger fee $/seat</label><input class="form-control" type="number" step="0.01" min="0" name="<?= $n ?>[booking_fee]" value="<?= (float) $p->booking_fee ?>"></div>
+            <div class="col"><label class="small text-muted">Passenger fee $/seat</label><input class="form-control" type="number" step="0.01" min="1" name="<?= $n ?>[booking_fee]" value="<?= (float) $p->booking_fee ?>"></div>
             <div class="col"><label class="small text-muted">Commission % of online fares</label><input class="form-control" type="number" step="0.1" min="0" max="30" name="<?= $n ?>[commission_pct]" value="<?= (float) $p->commission_pct ?>"></div>
             <div class="col"><label class="small text-muted">Logins</label><input class="form-control" type="number" name="<?= $n ?>[staff_limit]" value="<?= (int) $p->staff_limit ?>"></div>
         </div>

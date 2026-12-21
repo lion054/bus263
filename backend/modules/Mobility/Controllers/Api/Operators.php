@@ -417,7 +417,7 @@ class Operators extends BaseController
         return $this->fail(422, 'Unknown action');
     }
 
-    /** {payout_method: ecocash|innbucks|bank, payout_account, email} */
+    /** {payout_method: smilecash|ecocash|onemoney|innbucks|bank, payout_account, email} */
     public function saveProfile()
     {
         $o = $this->operator();
@@ -427,7 +427,7 @@ class Operators extends BaseController
         $acct = mb_substr(trim((string) ($in['payout_account'] ?? '')), 0, 120);
         $email = trim((string) ($in['email'] ?? $o->email));
         $e = [];
-        if (!in_array($method, ['ecocash', 'onemoney', 'innbucks', 'bank'], true)) $e['payout_method'] = 'Choose how we pay you';
+        if (!isset(\Modules\Mobility\Libraries\AppSettings::PAYOUT_METHODS[$method])) $e['payout_method'] = 'Choose how we pay you';
         if (mb_strlen($acct) < 5) $e['payout_account'] = $method === 'bank' ? 'Bank, branch and account number' : 'The number we send money to';
         if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $e['email'] = 'Enter a valid email';
         if ($e) return $this->fail(422, 'Please check the highlighted fields', $e);

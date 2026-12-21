@@ -226,6 +226,6 @@ class Bookings
         $upcoming = $q("SELECT COALESCE(SUM(provider_share),0) s $base AND status = 'confirmed'");
         $earned = $q("SELECT COALESCE(SUM(provider_share),0) s $base AND status = 'completed'");
         $paid = $q('SELECT COALESCE(SUM(amount),0) s FROM partner_payouts WHERE operator_id = ?');
-        return ['sales' => round($sales, 2), 'upcoming' => round($upcoming, 2), 'earned' => round($earned, 2), 'paid_out' => round($paid, 2), 'owed' => round($earned - $paid, 2)];
+        return ['sales' => round($sales, 2), 'upcoming' => round($upcoming, 2), 'earned' => round($earned, 2), 'paid_out' => round($paid, 2), 'owed' => round($earned - $paid, 2), 'payout_fees' => AppSettings::payoutFees()];
     }
 }

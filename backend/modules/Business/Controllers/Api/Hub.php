@@ -524,7 +524,7 @@ class Hub extends BaseController
         $method = (string) ($in['payout_method'] ?? '');
         $acct = mb_substr(trim((string) ($in['payout_account'] ?? '')), 0, 160);
         $e = [];
-        if (!in_array($method, ['ecocash', 'onemoney', 'innbucks', 'bank'], true)) $e['payout_method'] = 'Choose how we pay you';
+        if (!isset(\Modules\Mobility\Libraries\AppSettings::PAYOUT_METHODS[$method])) $e['payout_method'] = 'Choose how we pay you';
         if (mb_strlen($acct) < 5) $e['payout_account'] = $method === 'bank' ? 'Bank, branch, account name and number' : 'The number we send money to';
         if ($e) return $this->fail(422, 'Please check the highlighted fields', $e);
         $this->db->table('coach_companies')->where('id', $this->company->id)->update(['payout_method' => $method, 'payout_account' => $acct, 'updated_at' => date('Y-m-d H:i:s')]);

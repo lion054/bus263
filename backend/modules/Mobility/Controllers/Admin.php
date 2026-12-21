@@ -405,15 +405,19 @@ class Admin extends BaseController
         if (!$op || $amount <= 0) return $back->with('fail', 'Choose the partner and the amount paid');
         $owed = (new \Modules\Mobility\Libraries\Bookings())->partnerMoney((int) $op->id)['owed'];
         if ($amount > $owed + 0.01) return $back->with('fail', 'That is more than the $' . number_format($owed, 2) . ' owed');
+        $method = $method ?: ($op->payout_method ?: 'other');
+        // The partner pays the cost of sending their money: it comes out of the payout.
+        [$fee, $net] = \Modules\Mobility\Libraries\AppSettings::payoutSplit($amount, $method);
         $this->db->table('partner_payouts')->insert([
-            'operator_id' => $op->id, 'amount' => $amount, 'method' => $method ?: ($op->payout_method ?: 'other'), 'reference' => $ref,
+            'operator_id' => $op->id, 'amount' => $amount, 'fee' => $fee, 'method' => $method, 'reference' => $ref,
             'note' => mb_substr(trim((string) $this->request->getPost('note')), 0, 255), 'created_at' => date('Y-m-d H:i:s'),
         ]);
         $first = explode(' ', trim((string) $op->contact_name))[0] ?: $op->name;
-        $amt = '$' . number_format($amount, 2);
-        \Modules\Mobility\Libraries\Notify::whatsapp($op->phone, 'payout_sent', [$first, $amt, ucfirst($method ?: 'transfer'), $ref ?: '-'], 'PAYOUT-' . $op->id);
-        \Modules\Mobility\Libraries\Notify::email((string) $op->email, "We have paid you $amt", 'Payout sent', "Hi $first, we have paid you $amt.", [['Method', ucfirst($method)], ['Reference', $ref ?: '-']], null, 'payout_sent');
-        return $back->with('success', "Payout of $amt to " . esc($op->name) . ' recorded and they were told');
+        $amt = '$' . number_format($net, 2);
+        $label = \Modules\Mobility\Libraries\AppSettings::PAYOUT_METHODS[$method] ?? ucfirst($method);
+        \Modules\Mobility\Libraries\Notify::whatsapp($op->phone, 'payout_sent', [$first, $amt, $label, $ref ?: '-'], 'PAYOUT-' . $op->id);
+        \Modules\Mobility\Libraries\Notify::email((string) $op->email, "We have paid you $amt", 'Payout sent', "Hi $first, we have paid you $amt.", [['From your balance', '$' . number_format($amount, 2)], ['Sending fee', '$' . number_format($fee, 2)], ['You receive', $amt], ['Method', $label], ['Reference', $ref ?: '-']], null, 'payout_sent');
+        return $back->with('success', 'Payout recorded and ' . esc($op->name) . " told. Send them $amt" . ($fee > 0 ? ' ($' . number_format($fee, 2) . ' sending fee kept)' : ''));
     }
 
     // ------------------------------------------------------------ payments & messages

@@ -130,13 +130,16 @@ class Admin extends BaseController
         if (!$co || $amount <= 0) return $back->with('fail', 'Choose the company and the amount paid');
         $avail = $this->c->money($co)['available'];
         if ($amount > $avail + 0.01) return $back->with('fail', 'That is more than the $' . number_format($avail, 2) . ' available');
-        $this->db->table('coach_ledger')->insert(['company_id' => $co->id, 'type' => 'payout', 'amount' => -$amount, 'ref' => 'PO-' . ($ref ?: strtoupper(bin2hex(random_bytes(4)))),
-            'note' => 'Paid to ' . ($co->payout_method ?: 'operator') . ($co->payout_account ? ' ' . $co->payout_account : ''), 'available_on' => date('Y-m-d'), 'created_at' => date('Y-m-d H:i:s')]);
+        // The operator pays the cost of sending their money: it comes out of the payout.
+        [$fee, $net] = \Modules\Mobility\Libraries\AppSettings::payoutSplit($amount, $co->payout_method);
+        $label = \Modules\Mobility\Libraries\AppSettings::PAYOUT_METHODS[$co->payout_method] ?? ($co->payout_method ?: 'operator');
+        $this->db->table('coach_ledger')->insert(['company_id' => $co->id, 'type' => 'payout', 'amount' => -$amount, 'gross' => $amount, 'commission' => $fee, 'ref' => 'PO-' . ($ref ?: strtoupper(bin2hex(random_bytes(4)))),
+            'note' => 'Sent $' . number_format($net, 2) . ' to ' . $label . ($co->payout_account ? ' ' . $co->payout_account : '') . ($fee > 0 ? ' · sending fee $' . number_format($fee, 2) : ''), 'available_on' => date('Y-m-d'), 'created_at' => date('Y-m-d H:i:s')]);
         $owner = $this->db->table('coach_users')->where('company_id', $co->id)->where('role', 'owner')->get()->getRow();
-        $txt = 'We sent $' . number_format($amount, 2) . " to {$co->name}" . ($co->payout_account ? " ({$co->payout_method} {$co->payout_account})" : '') . ($ref ? ". Reference $ref" : '') . '.';
+        $txt = 'We sent $' . number_format($net, 2) . " to {$co->name}" . ($co->payout_account ? " ($label {$co->payout_account})" : '') . ($fee > 0 ? ': $' . number_format($amount, 2) . ' from your balance less the $' . number_format($fee, 2) . ' sending fee' : '') . ($ref ? ". Reference $ref" : '') . '.';
         if ($owner) Notify::whatsapp($owner->phone, 'admin_alert', [$txt]);
-        if ($co->email) Notify::email($co->email, 'Payout sent: $' . number_format($amount, 2), 'Payout sent', $txt, [], ['See your money', AppSettings::siteUrl() . '/business/app?tab=money'], 'biz_payout');
-        return $back->with('message', 'Payout recorded and the operator told');
+        if ($co->email) Notify::email($co->email, 'Payout sent: $' . number_format($net, 2), 'Payout sent', $txt, [], ['See your money', AppSettings::siteUrl() . '/business/app?tab=money'], 'biz_payout');
+        return $back->with('message', 'Payout recorded and the operator told. Send them $' . number_format($net, 2) . ($fee > 0 ? ' ($' . number_format($fee, 2) . ' sending fee kept)' : ''));
     }
 
     public function plans()
@@ -152,7 +155,7 @@ class Admin extends BaseController
         foreach ((array) $this->request->getPost('plans') as $id => $p) {
             $this->db->table('saas_plans')->where('id', (int) $id)->update([
                 'name' => mb_substr(trim((string) ($p['name'] ?? '')), 0, 40), 'tagline' => mb_substr(trim((string) ($p['tagline'] ?? '')), 0, 160),
-                'monthly_fee' => max(0, round((float) ($p['monthly_fee'] ?? 0), 2)), 'booking_fee' => min(20, max(0, round((float) ($p['booking_fee'] ?? 0), 2))),
+                'monthly_fee' => max(0, round((float) ($p['monthly_fee'] ?? 0), 2)), 'booking_fee' => min(20, max(\Modules\Business\Libraries\Coach::MIN_FEE_SEAT, round((float) ($p['booking_fee'] ?? 0), 2))),
                 'commission_pct' => min(30, max(0, round((float) ($p['commission_pct'] ?? 0), 2))),
                 'staff_limit' => max(1, (int) ($p['staff_limit'] ?? 1)), 'status' => !empty($p['status']) ? 1 : 0,
             ]);

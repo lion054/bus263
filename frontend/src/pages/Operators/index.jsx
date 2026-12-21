@@ -680,6 +680,7 @@ const Sales = ({ bookings, reload, limit }) => {
 };
 
 const METHODS = {
+  smilecash: "SmileCash",
   ecocash: "EcoCash",
   onemoney: "OneMoney",
   innbucks: "InnBucks",
@@ -690,7 +691,7 @@ const Money = ({ me, reload }) => {
   const m = me.money;
   const op = me.operator;
   const [f, setF] = useState({
-    payout_method: op.payout_method || "ecocash",
+    payout_method: op.payout_method || "smilecash",
     payout_account: op.payout_account || op.phone,
     email: op.email || "",
   });
@@ -756,6 +757,15 @@ const Money = ({ me, reload }) => {
               </button>
             ))}
           </div>
+          {m.payout_fees && (
+            <p style={{ marginTop: 10 }}>
+              The cost of sending your money comes out of each payout:{" "}
+              {Object.entries(METHODS)
+                .map(([k, v]) => `${v} ${m.payout_fees[k]}%`)
+                .join(" · ")}
+              . SmileCash is the cheapest.
+            </p>
+          )}
           <div className="m-pass__opts" style={{ marginTop: 12 }}>
             <Field label={f.payout_method === "bank" ? "Bank, branch and account number" : `${METHODS[f.payout_method]} number`} error={errors.payout_account} wide>
               <input value={f.payout_account} onChange={set("payout_account")} />
@@ -778,8 +788,9 @@ const Money = ({ me, reload }) => {
                   <span>
                     {short(p.created_at)} · {METHODS[p.method] || p.method}
                     {p.reference ? ` · ${p.reference}` : ""}
+                    {Number(p.fee) > 0 ? ` · ${money(p.amount)} less ${money(p.fee)} sending fee` : ""}
                   </span>
-                  <b>{money(p.amount)}</b>
+                  <b>{money(Number(p.amount) - Number(p.fee || 0))}</b>
                 </li>
               ))}
             </ul>

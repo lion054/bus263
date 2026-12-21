@@ -34,6 +34,25 @@ class AppSettings
         self::$cache = null;
     }
 
+    /** How we can pay providers, cheapest first. */
+    public const PAYOUT_METHODS = ['smilecash' => 'SmileCash', 'ecocash' => 'EcoCash', 'onemoney' => 'OneMoney', 'innbucks' => 'InnBucks', 'bank' => 'Bank transfer'];
+    private const PAYOUT_FEE_DEFAULT = ['smilecash' => 2, 'ecocash' => 3.3, 'onemoney' => 3.3, 'innbucks' => 3.3, 'bank' => 5];
+
+    /** Sending cost (% of the payout) for each payout method. The provider pays it: it is taken from what we send. */
+    public static function payoutFees(): array
+    {
+        $out = [];
+        foreach (self::PAYOUT_FEE_DEFAULT as $m => $d) $out[$m] = max(0.0, min(15.0, (float) self::get('payout_fee_' . $m, (string) $d)));
+        return $out;
+    }
+
+    /** [fee, net] for paying $amount out by $method (cash and unknown methods: no fee). */
+    public static function payoutSplit(float $amount, ?string $method): array
+    {
+        $fee = round($amount * (self::payoutFees()[(string) $method] ?? 0) / 100, 2);
+        return [$fee, round($amount - $fee, 2)];
+    }
+
     public static function commissionPct(): float
     {
         return max(0.0, min(50.0, (float) self::get('commission_pct', '10')));
@@ -42,13 +61,13 @@ class AppSettings
     /** Booking fee per rental day added to car hire (Bus keeps it). */
     public static function carMarkupDay(): float
     {
-        return max(0.0, (float) self::get('car_markup_day', '2'));
+        return max(2.0, (float) self::get('car_markup_day', '2')); // at least $2 per car per day
     }
 
     /** Booking fee per person per pass (Bus keeps it). */
     public static function passMarkupPerson(): float
     {
-        return max(0.0, (float) self::get('pass_markup_person', '1'));
+        return max(1.0, (float) self::get('pass_markup_person', '1')); // at least $1 per person
     }
 
     public static function holdMinutes(): int

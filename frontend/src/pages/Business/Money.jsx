@@ -5,6 +5,7 @@ import { biz, usd } from "../../lib/business";
 import { Drawer, Empty, Field, Stat } from "./ui";
 
 const PAYOUT = [
+  ["smilecash", "SmileCash"],
   ["ecocash", "EcoCash"],
   ["innbucks", "InnBucks"],
   ["onemoney", "OneMoney"],
@@ -17,7 +18,7 @@ export const Money = ({ me, reload }) => {
   const [m, setM] = useState(null);
   const [err, setErr] = useState("");
   const [edit, setEdit] = useState(false);
-  const [f, setF] = useState({ payout_method: me.company.payout_method || "ecocash", payout_account: me.company.payout_account || "" });
+  const [f, setF] = useState({ payout_method: me.company.payout_method || "smilecash", payout_account: me.company.payout_account || "" });
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState("");
@@ -62,7 +63,10 @@ export const Money = ({ me, reload }) => {
       <div className="b-pagehead">
         <div>
           <h1>Money</h1>
-          <p>Your share of every online ticket{Number(plan.commission_pct) > 0 ? ` (${100 - Number(plan.commission_pct)}% of the fare)` : " (the full fare)"}, paid {plan.payout_days.join(" & ")}. Counter sales stay with you.</p>
+          <p>
+            Your share of every online ticket{Number(plan.commission_pct) > 0 ? ` (${100 - Number(plan.commission_pct)}% of the fare)` : " (the full fare)"}, paid {plan.payout_days.join(" & ")}.
+            Counter sales stay with you.
+          </p>
         </div>
       </div>
       {err && <div className="b-alert">{err}</div>}
@@ -96,7 +100,7 @@ export const Money = ({ me, reload }) => {
         <button className="b-banner b-banner--action" onClick={() => setEdit(true)}>
           <Icon name="wallet" />
           <div>
-            <b>Tell us where to send your money.</b> EcoCash, InnBucks, OneMoney or a bank account.
+            <b>Tell us where to send your money.</b> SmileCash, EcoCash, InnBucks, OneMoney or a bank account.
           </div>
           <Icon name="arrow" />
         </button>
@@ -175,6 +179,9 @@ export const Money = ({ me, reload }) => {
             <input value={f.payout_account} onChange={(e) => setF({ ...f, payout_account: e.target.value })} inputMode="tel" placeholder="077…" />
           )}
         </Field>
+        {m?.payout_fees && (
+          <p className="b-muted b-mt">The cost of sending your money comes out of each payout: {PAYOUT.map(([k, l]) => `${l} ${m.payout_fees[k]}%`).join(" · ")}. SmileCash is the cheapest.</p>
+        )}
         <p className="b-muted b-mt">For your security we confirm new payout details by phone before the first payment.</p>
       </Drawer>
     </div>

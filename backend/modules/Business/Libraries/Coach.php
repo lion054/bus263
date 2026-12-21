@@ -509,15 +509,18 @@ class Coach
         ]);
     }
 
-    /** Booking fee per seat for each trip, from the operator's plan (no operator: Starter's fee). */
+    /** Bus263 earns at least this much per passenger on every online booking. */
+    public const MIN_FEE_SEAT = 1.00;
+
+    /** Booking fee per seat for each trip, from the operator's plan (no operator: Starter's fee), never under MIN_FEE_SEAT. */
     public function feeMap(): array
     {
         static $map = null;
         if ($map !== null) return $map;
         $default = (float) ($this->db->table('saas_plans')->select('booking_fee')->where('code', 'starter')->get()->getRow()->booking_fee ?? 1);
-        $map = ['_default' => $default];
+        $map = ['_default' => max(self::MIN_FEE_SEAT, $default)];
         foreach ($this->db->query('SELECT t.id, p.booking_fee FROM trips t JOIN coach_companies c ON c.id = t.company_id JOIN saas_plans p ON p.code = c.plan WHERE t.deleted_at IS NULL')->getResult() as $r) {
-            $map[(int) $r->id] = (float) $r->booking_fee;
+            $map[(int) $r->id] = max(self::MIN_FEE_SEAT, (float) $r->booking_fee);
         }
         return $map;
     }
@@ -604,7 +607,7 @@ class Coach
         return [
             'available' => round($available, 2), 'pending' => round($pending, 2), 'due' => $available < 0 ? round(-$available, 2) : 0,
             'month' => ['online' => round($gross30, 2), 'commission' => round($comm30, 2), 'counter' => round($counter30, 2)],
-            'paid_out' => round($paidOut, 2), 'next_payout' => $next,
+            'paid_out' => round($paidOut, 2), 'next_payout' => $next, 'payout_fees' => \Modules\Mobility\Libraries\AppSettings::payoutFees(),
             'ledger' => array_map(fn ($r) => ['id' => (int) $r['id'], 'type' => $r['type'], 'amount' => (float) $r['amount'], 'gross' => $r['gross'] !== null ? (float) $r['gross'] : null,
                 'commission' => $r['commission'] !== null ? (float) $r['commission'] : null, 'ref' => $r['ref'], 'note' => $r['note'], 'available_on' => $r['available_on'], 'created_at' => $r['created_at']], $rows),
         ];
