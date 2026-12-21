@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon, { WhatsAppGlyph } from "../../components/Ui/Icon";
+import TripExtras, { atTime } from "../../components/Ui/TripExtras";
 import { money, payRequest, prettyDate, prettyDateTime, toWhatsApp, trackRequest } from "../../lib/mobility";
 
 const API = process.env.REACT_APP_API_MODULE_DOMAIN;
@@ -28,19 +29,34 @@ async function loadBus(id) {
   const paidAmt = t.reduce((s, x) => s + Number(x.paidamount || 0), 0);
   const paid = t.every((x) => x.payment_status === "paid");
   const lines = [];
+  // two tickets on one booking: a round trip comes back to where it started; a connection carries on (Bus 1, Bus 2)
+  const place = (x, k) => String((k === "from" ? x.travelerPick || x.from : x.travelerDrop || x.to) || "").trim().toLowerCase();
+  const isConnection = t.length > 1 && place(t[t.length - 1], "to") !== place(t[0], "from");
   t.forEach((x, i) => {
-    const leg = t.length > 1 ? (i === 0 ? "Outbound" : "Return") : "Trip";
+    const leg = t.length > 1 ? (isConnection ? `Bus ${i + 1}` : i === 0 ? "Outbound" : "Return") : "Trip";
     lines.push([leg, `${x.travelerPick || x.from} → ${x.travelerDrop || x.to}`]);
     lines.push([t.length > 1 ? `${leg} date` : "Departs", `${prettyDate(x.journeydata)}${x.trip_start_time ? ` · ${String(x.trip_start_time).slice(0, 5)}` : ""}`]);
     lines.push([t.length > 1 ? `${leg} seats` : "Seats", String(x.seatnumber || "").replace(/,/g, ", ")]);
+    if (isConnection && x.company_name) lines.push([`${leg} company`, x.company_name]);
   });
-  if (t[0].company_name) lines.push(["Bus company", t[0].company_name]);
+  if (!isConnection && t[0].company_name) lines.push(["Bus company", t[0].company_name]);
   if (t[0].fullName) lines.push(["Passenger", t[0].fullName]);
   if (fee > 0) {
     lines.push(["Fare", money(total - fee)]);
     lines.push(["Booking fee", money(fee)]);
   }
-  return { kind: "bus", ref: id, paid, payable: !paid, total: paid ? paidAmt || total : total, lines, phone: t[0].mobile };
+  // round trip (there and back, not a connection): the stay in between, for car hire or a city pass
+  const when2 = (x, k) => (x?.[k] ? new Date(x[k]) : null);
+  const stay =
+    t.length === 2 && !isConnection
+      ? {
+          destId: t[0].drop_location_id,
+          destName: t[0].travelerDrop || t[0].to,
+          arriveAt: when2(t[0], "arrives_at") || atTime(t[0].journeydata, "12:00 PM"),
+          leaveAt: when2(t[1], "departs_at") || atTime(t[1].journeydata, t[1].trip_start_time),
+        }
+      : null;
+  return { kind: "bus", ref: id, paid, payable: !paid, total: paid ? paidAmt || total : total, lines, phone: t[0].mobile, stay };
 }
 
 async function loadTrip(ref, phone) {
@@ -246,6 +262,7 @@ const Confirmation = () => {
                       ))}
                     </ul>
                   )}
+                  {b.stay && <TripExtras {...b.stay} title={`Staying in ${String(b.stay.destName || "").split(",")[0]}? Add a car or a city pass`} />}
                   {b.paid && b.paid_at && (
                     <p className="m-sheet__fine" style={{ marginTop: -8, marginBottom: 16 }}>
                       Paid {when(b.paid_at)}
@@ -274,7 +291,7 @@ const Confirmation = () => {
                       </Link>
                     )}
                     {sales && (
-                      <a className="m-btn m-btn--wa" href={`https://wa.me/${sales}?text=${encodeURIComponent(`Hi Bus, about my booking ${b.ref}`)}`} target="_blank" rel="noopener noreferrer">
+                      <a className="m-btn m-btn--wa" href={`https://wa.me/${sales}?text=${encodeURIComponent(`Hi Bus263, about my booking ${b.ref}`)}`} target="_blank" rel="noopener noreferrer">
                         <WhatsAppGlyph /> Questions? WhatsApp us
                       </a>
                     )}

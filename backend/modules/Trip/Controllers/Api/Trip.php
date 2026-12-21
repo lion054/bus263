@@ -152,14 +152,21 @@ class Trip extends BaseController
         }
 
         if(!empty($subtrip_id) && is_numeric($subtrip_id) && $first_journeydate == $journeyDate){
-            $singelTrip = $this->subtripModel->select('schedules.start_time, schedules.end_time')
+            $singelTrip = $this->subtripModel->select('schedules.start_time, schedules.end_time, subtrips.trip_id, subtrips.drop_location_id,
+                                                        trips.pick_location_id AS trip_pick, trips.drop_location_id AS trip_drop, trips.journey_hour')
                 ->join('trips', 'trips.id = subtrips.trip_id')
                 ->join('schedules', 'schedules.id = trips.schedule_id')
                 ->where('subtrips.id', $subtrip_id)
                 ->first();
 
             $fDate = $first_journeydate;
-            $fTime = $singelTrip->end_time;
+            $fTime = $singelTrip->end_time ?? '12:00 AM';
+            // the next bus can leave once the first one reaches *this* stop, not when its whole route ends
+            $off = $singelTrip ? $this->offsetAt($singelTrip, $singelTrip->drop_location_id) : null;
+            if ($off !== null && strtotime($singelTrip->start_time)) {
+                $arrive = strtotime(date('Y-m-d') . ' ' . $singelTrip->start_time) + $off * 60;
+                $fTime = date('Y-m-d', $arrive) === date('Y-m-d') ? date('h:i A', $arrive) : '11:59 PM';
+            }
         }else{
             $timeForTimezone = $websetting->timezone;
             $timezone = new \DateTimeZone($timeForTimezone);
@@ -543,6 +550,65 @@ class Trip extends BaseController
             'max_layover_hours' => $maxLayover / 60,
             'data' => array_slice($best, 0, 6),
         ]);
+    }
+
+    /**
+     * Partial coverage for a trip no bus (or pair of buses) completes: where buses can take you
+     * from the start (up to two buses) and which towns have a bus into the destination. The
+     * frontend has the city coordinates, so it picks the pair with the shortest gap and draws it.
+     * POST pick_location_id, drop_location_id.
+     */
+    public function coverage()
+    {
+        $from = (int) $this->request->getVar('pick_location_id');
+        $to   = (int) $this->request->getVar('drop_location_id');
+        if (!$from || !$to || $from == $to) {
+            return $this->response->setJSON(['status' => 'failed', 'response' => 204, 'message' => 'Pick a start and a destination']);
+        }
+        $names = []; $iata = [];
+        foreach ($this->locationModel->withDeleted()->findAll() as $l) { $names[(int) $l->id] = $l->name; $iata[(int) $l->id] = $l->iata ?: null; }
+        $place = fn ($id) => ['id' => $id, 'name' => $names[$id] ?? '', 'iata' => $iata[$id] ?? null];
+
+        // cheapest bus for each A -> B pair, over every active route
+        $edges = [];
+        foreach ($this->legCandidates([]) as $l) {
+            $a = (int) $l->pick_location_id; $b = (int) $l->drop_location_id;
+            if ($a === $b || !isset($names[$a], $names[$b])) continue;
+            if (!isset($edges[$a][$b]) || (float) $l->adult_fair < $edges[$a][$b]['fare']) {
+                $edges[$a][$b] = ['from' => $a, 'to' => $b, 'from_name' => $names[$a], 'to_name' => $names[$b], 'fare' => (float) $l->adult_fair, 'company' => $l->company_name];
+            }
+        }
+        $leg = fn ($e) => $e + ['companies' => 1];
+
+        // forward: up to two buses from the start
+        $reach = [];
+        foreach ($edges[$from] ?? [] as $b => $e) $reach[$b] = $place($b) + ['fare' => $e['fare'], 'legs' => [$leg($e)]];
+        foreach ($reach as $hub => $r) {
+            foreach ($edges[$hub] ?? [] as $c => $e) {
+                if ($c === $from || (isset($reach[$c]) && count($reach[$c]['legs']) === 1)) continue;
+                $fare = $r['fare'] + $e['fare'];
+                if (!isset($reach[$c]) || $fare < $reach[$c]['fare']) $reach[$c] = $place($c) + ['fare' => $fare, 'legs' => [$r['legs'][0], $leg($e)]];
+            }
+        }
+        // backward: one bus into the destination
+        $into = [];
+        foreach ($edges as $a => $list) {
+            if ($a !== $from && isset($list[$to])) $into[$a] = $place($a) + ['fare' => $list[$to]['fare'], 'legs' => [$leg($list[$to])]];
+        }
+        return $this->response->setJSON([
+            'status' => 'success', 'response' => 200,
+            'from' => $place($from),
+            'to' => $place($to),
+            'reach' => array_values($reach),
+            'into' => array_values($into),
+        ]);
+    }
+
+    /** Cities with no bus of their own (retired locations): searchable as "partly by bus" destinations. */
+    public function beyond()
+    {
+        $rows = $this->locationModel->onlyDeleted()->select('id, name, iata')->orderBy('name')->findAll();
+        return $this->response->setJSON(['status' => 'success', 'response' => 200, 'data' => $rows]);
     }
 
     private function stopsAfter($stoppage, $locationId)

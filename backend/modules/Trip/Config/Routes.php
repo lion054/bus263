@@ -71,6 +71,8 @@ $routes->group('modules/api/v1/triplist',["filter" => "cors","namespace" => "\Mo
     
     $routes->post('', 'Trip::getAllTrip',['as' => 'apigetall-trip']);
     $routes->post('connections', 'Trip::connections',['as' => 'apiconnections-trip']);
+    $routes->post('coverage', 'Trip::coverage',['as' => 'apicoverage-trip']);
+    $routes->get('beyond', 'Trip::beyond',['as' => 'apibeyond-trip']);
     $routes->get('show/v1/all', 'Trip::showsubtrip',['as' => 'apishowsubtrip-trip']);
     $routes->get('boardings/(:segment)', 'Trip::boarding/$1',['as' => 'boarding-trip']);
     $routes->get('droppings/(:segment)', 'Trip::dropping/$1',['as' => 'dropping-trip']);

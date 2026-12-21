@@ -101,7 +101,7 @@ function Footer() {
             <h4>Company</h4>
             <Link to="/about">{t("footer_top_about_button", "About")}</Link>
             <Link to="/blog">Travel guides</Link>
-            <Link to="/business">Bus companies: sell on Bus</Link>
+            <Link to="/business">Bus companies: sell on Bus263</Link>
             <Link to="/operators">Drivers &amp; car hire partners</Link>
             <Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link>
             <Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link>
@@ -128,7 +128,7 @@ function Footer() {
 
         <div className="m-foot__bottom">
           <span>
-            &copy; {year} {webSettingData?.copyright || "Bus"}
+            &copy; {year} {webSettingData?.copyright || "Bus263"}
           </span>
           <span className="m-foot__powered">
             Powered by
@@ -142,7 +142,7 @@ function Footer() {
           {social?.length > 0 && (
             <div className="m-foot__social">
               {social.map((x) => (
-                <a key={x.id} href={withScheme(x.link)} target="_blank" rel="noopener noreferrer" aria-label={`Bus on ${(x.link.match(/(instagram|x\.com|twitter|facebook|youtube|tiktok|linkedin)/i) || ["social media"])[0].replace(".com", "")}`}>
+                <a key={x.id} href={withScheme(x.link)} target="_blank" rel="noopener noreferrer" aria-label={`Bus263 on ${(x.link.match(/(instagram|x\.com|twitter|facebook|youtube|tiktok|linkedin)/i) || ["social media"])[0].replace(".com", "")}`}>
                   {socialIcon(x.link) || <img src={x.image_path} alt="" />}
                 </a>
               ))}

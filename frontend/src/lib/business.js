@@ -1,4 +1,4 @@
-// Bus for Business — client for /modules/api/v1/business (coach operators)
+// Bus263 for Business — client for /modules/api/v1/business (coach operators)
 const API = `${process.env.REACT_APP_API_MODULE_DOMAIN}/business`;
 const KEY = "bus:biz:token";
 

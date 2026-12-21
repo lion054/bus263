@@ -23,7 +23,7 @@
                         <input class="form-control form-control-sm" name="reference" placeholder="Transfer ref">
                         <button class="btn btn-sm btn-success" onclick="return confirm('Record this payout and notify the operator?')">Paid</button>
                     </form>
-                <?php elseif ($x['available'] < 0) : ?><span class="small text-danger">Owes Bus <?= $m(-$x['available']) ?></span><?php endif ?></td>
+                <?php elseif ($x['available'] < 0) : ?><span class="small text-danger">Owes Bus263 <?= $m(-$x['available']) ?></span><?php endif ?></td>
             </tr>
         <?php endforeach ?>
         </tbody>

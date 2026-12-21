@@ -5,8 +5,8 @@ namespace Modules\Business\Database\Migrations;
 use CodeIgniter\Database\Migration;
 
 /**
- * Bus for Business: coach companies run their own routes, departures, fleet, staff,
- * counter sales and boarding on Bus, and pay by plan (monthly fee + commission on
+ * Bus263 for Business: coach companies run their own routes, departures, fleet, staff,
+ * counter sales and boarding on Bus263, and pay by plan (monthly fee + commission on
  * online tickets). Money runs through a per-company ledger.
  */
 class CreateCoachSaas extends Migration
@@ -124,7 +124,7 @@ class CreateCoachSaas extends Migration
             'passenger_phone' => ['type' => 'VARCHAR', 'constraint' => 24, 'null' => true, 'after' => 'passenger_name'],
         ]);
 
-        // Every operator already selling on Bus becomes a company (active, Starter, waiting to be claimed).
+        // Every operator already selling on Bus263 becomes a company (active, Starter, waiting to be claimed).
         $now = date('Y-m-d H:i:s');
         $names = $this->db->query("SELECT DISTINCT company_name n FROM trips WHERE company_name IS NOT NULL AND company_name <> ''
             UNION SELECT DISTINCT company FROM vehicles WHERE company IS NOT NULL AND company <> ''")->getResult();

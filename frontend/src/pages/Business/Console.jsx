@@ -161,7 +161,7 @@ const Today = ({ me, go, openTrip }) => {
         <Stat label="Ticket money today" value={usd(money)} sub={`${me.today.length} departures`} />
         {me.money && (
           <Stat
-            label={me.money.available < 0 ? "Owed to Bus" : "Available to pay out"}
+            label={me.money.available < 0 ? "Owed to Bus263" : "Available to pay out"}
             value={usd(Math.abs(me.money.available))}
             sub={
               me.money.available < 0
@@ -775,7 +775,7 @@ export default function Console() {
     load();
   }, [load, history]);
   useEffect(() => {
-    document.title = me ? `${me.company.name} · Bus for Business` : "Bus for Business";
+    document.title = me ? `${me.company.name} · Bus263 for Business` : "Bus263 for Business";
   }, [me]);
 
   const setTab = (t) => {
@@ -837,7 +837,7 @@ export default function Console() {
           {me.company.logo ? <img src={me.company.logo} alt="" /> : <span className="b-side__mono">{me.company.name.slice(0, 1)}</span>}
           <span>
             <b>{me.company.name}</b>
-            <em>{me.company.status === "active" ? "Live on Bus" : me.company.status === "pending" ? "Waiting for approval" : "Suspended"}</em>
+            <em>{me.company.status === "active" ? "Live on Bus263" : me.company.status === "pending" ? "Waiting for approval" : "Suspended"}</em>
           </span>
         </Link>
         <nav>

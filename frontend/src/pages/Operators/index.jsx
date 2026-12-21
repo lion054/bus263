@@ -83,7 +83,7 @@ const Auth = ({ onIn }) => {
     <div className="m-pop__auth">
       <div className="m-pop__pitch">
         <p className="m-pt__kicker">For drivers, transport operators and car hire companies</p>
-        <h1>Sell on Bus. Customers pay online, you get paid out.</h1>
+        <h1>Sell on Bus263. Customers pay online, you get paid out.</h1>
         <p>
           List commute routes, city passes for visitors or your hire cars. Customers book and pay by EcoCash, OneMoney, InnBucks, Omari or card, and every booking lands in your dashboard already paid.
         </p>
@@ -653,7 +653,7 @@ const Sales = ({ bookings, reload, limit }) => {
               {wa && (
                 <a
                   className="m-od__call is-wa"
-                  href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${b.name.split(" ")[0]}, this is about your Bus booking ${b.ref}.`)}`}
+                  href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${b.name.split(" ")[0]}, this is about your Bus263 booking ${b.ref}.`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="WhatsApp"
@@ -1281,7 +1281,7 @@ const Operators = () => {
   useEffect(reload, [reload]);
 
   return (
-    <Layout title="Partners: sell commute routes, city passes and hire cars on Bus">
+    <Layout title="Partners: sell commute routes, city passes and hire cars on Bus263">
       <div className="m-pop">
         <Container>
           {loading ? (

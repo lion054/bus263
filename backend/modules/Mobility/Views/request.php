@@ -6,7 +6,7 @@
 $wa = preg_replace('/\D/', '', $row->phone);
 if (strlen($wa) === 10 && $wa[0] === '0') $wa = '263' . substr($wa, 1);
 $amount = $row->quote !== null ? (float) $row->quote : (float) $row->estimate;
-$msg = "Hi {$row->customer_name}, this is Bus about your request {$row->ref} ({$row->summary})." . ($amount > 0 ? ' The price is $' . number_format($amount, 2) . '.' : '');
+$msg = "Hi {$row->customer_name}, this is Bus263 about your request {$row->ref} ({$row->summary})." . ($amount > 0 ? ' The price is $' . number_format($amount, 2) . '.' : '');
 $pretty = function ($k) { return ucfirst(str_replace('_', ' ', $k)); };
 ?>
 <div class="row g-4">
@@ -66,7 +66,7 @@ $pretty = function ($k) { return ucfirst(str_replace('_', ' ', $k)); };
                     <?php endif ?>
                     <?php if ($partner) : ?>
                         <tr><th>Partner</th><td><?= esc($partner->name) ?> · <a href="tel:<?= esc($partner->phone) ?>"><?= esc($partner->phone) ?></a></td></tr>
-                        <?php if ($row->provider_share !== null) : ?><tr><th>Split</th><td>Partner $<?= number_format((float) $row->provider_share, 2) ?> · Bus $<?= number_format((float) $row->commission, 2) ?></td></tr><?php endif ?>
+                        <?php if ($row->provider_share !== null) : ?><tr><th>Split</th><td>Partner $<?= number_format((float) $row->provider_share, 2) ?> · Bus263 $<?= number_format((float) $row->commission, 2) ?></td></tr><?php endif ?>
                     <?php endif ?>
                 </table>
 

@@ -1,0 +1,19 @@
+/* Round-trip add-ons: bus + car hire, bus + city pass */
+.tx { margin: 20px 0 0; padding: 22px; border-radius: 20px; background: linear-gradient(135deg, #fff 0%, #fff7f7 100%); border: 1px solid #f1e3e3;
+  box-shadow: 0 14px 34px -24px rgb(15 23 42 / .35); }
+.tx__kicker { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #e60505); }
+.tx__head h3 { margin: 4px 0 4px; font-size: 19px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink, #0f172a); }
+.tx__head p { margin: 0; font-size: 14px; color: var(--muted, #64748b); }
+.tx__opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin-top: 16px; }
+.tx__opt { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; border: 1px solid #e5e7eb; background: #fff;
+  color: var(--ink, #0f172a); text-decoration: none; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.tx__opt:hover { border-color: #111827; transform: translateY(-1px); box-shadow: 0 10px 24px -14px rgb(15 23 42 / .4); color: var(--ink, #0f172a); }
+.tx__ico { flex: none; display: inline-flex; align-items: center; gap: 3px; padding: 8px 10px; border-radius: 12px; background: var(--accent-soft, #fdecec); color: var(--accent, #e60505); }
+.tx__ico svg { width: 18px; height: 18px; }
+.tx__ico i { font-style: normal; font-weight: 700; font-size: 13px; }
+.tx__txt { display: grid; gap: 2px; min-width: 0; }
+.tx__txt b { font-size: 15px; font-weight: 650; }
+.tx__txt small { font-size: 12.5px; color: var(--muted, #64748b); }
+.tx__go { margin-left: auto; width: 18px; height: 18px; color: #94a3b8; flex: none; }
+.tx__opt:hover .tx__go { color: var(--ink, #0f172a); }
+.tx__note { margin: 10px 0 0; font-size: 12px; color: #94a3b8; }

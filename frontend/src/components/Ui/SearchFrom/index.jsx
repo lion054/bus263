@@ -31,6 +31,7 @@ import {
 } from "./SearchFrom.styles.js";
 
 const cap = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
+const toOpt = (item) => ({ value: item?.name, label: item?.name, id: item?.id, beyond: !!item?.beyond });
 
 const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
   const { webSettingData, languageData, journeyDepartureDate } = useSelector(
@@ -116,26 +117,19 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     },
   };
 
+  // Served cities, plus cities beyond the bus network (no bus of their own yet): those open the trip plan map.
   const locationData = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/locations`
-    );
-    const result = await response.json();
-    setLocation(result.data);
-
-    let locations = [];
-
-    result?.data?.map((item) =>
-      locations.push({
-        value: item?.name,
-        label: item?.name,
-        id: item?.id,
-      })
-    );
-
-    // console.log("locations :---> ", locations);
-    setPickLocation(locations);
-    setDropLocation(locations);
+    const api = process.env.REACT_APP_API_MODULE_DOMAIN;
+    const [result, beyond] = await Promise.all([
+      fetch(`${api}/locations`).then((r) => r.json()),
+      fetch(`${api}/triplist/beyond`)
+        .then((r) => r.json())
+        .catch(() => null),
+    ]);
+    const all = [...(result?.data || []), ...(beyond?.data || []).map((b) => ({ ...b, beyond: true }))];
+    setLocation(all);
+    setPickLocation(all.map(toOpt));
+    setDropLocation(all.map(toOpt));
   };
   let locations = [];
 
@@ -194,11 +188,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     for (var i = 0; i < location.length; i++) {
       if (selectOption.id == location[i]?.id) {
       } else {
-        updateLoc.push({
-          value: location[i]?.name,
-          label: location[i]?.name,
-          id: location[i]?.id,
-        });
+        updateLoc.push(toOpt(location[i]));
       }
     }
     setDropLocation(updateLoc);
@@ -220,11 +210,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     for (var i = 0; i < location.length; i++) {
       if (selectOption.id == location[i]?.id) {
       } else {
-        updateLoc.push({
-          value: location[i]?.name,
-          label: location[i]?.name,
-          id: location[i]?.id,
-        });
+        updateLoc.push(toOpt(location[i]));
       }
     }
     setPickLocation(updateLoc);
@@ -399,6 +385,15 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
             JSON.stringify({ ...conn, from: pickLocation?.name || pickLocation?.label, to: dropLocation?.name || dropLocation?.label, journeydate: dateForm(journeyStartDate) })
           );
           history.push("/connections");
+          return;
+        }
+      } catch (e) {}
+      // Still nothing end to end: show how far buses get, and the part left to plan, on a map
+      try {
+        const cov = await (await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/coverage`, { method: "POST", body: formData })).json();
+        if (cov?.status === "success" && (cov.reach?.length || cov.into?.length)) {
+          localStorage.setItem("tripPlan", JSON.stringify({ ...cov, journeydate: dateForm(journeyStartDate) }));
+          history.push("/trip-plan");
           return;
         }
       } catch (e) {}

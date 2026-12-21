@@ -78,7 +78,7 @@ class Marketplace extends Migration
             ['k' => 'commission_pct', 'v' => '10'],
             ['k' => 'hold_minutes', 'v' => '30'],
             ['k' => 'mail_from_email', 'v' => 'bookings@bus.co.zw'],
-            ['k' => 'mail_from_name', 'v' => 'Bus'],
+            ['k' => 'mail_from_name', 'v' => 'Bus263'],
             ['k' => 'wa_lang', 'v' => 'en'],
         ]);
     }

@@ -9,7 +9,7 @@ $methods = ['ecocash' => 'EcoCash', 'onemoney' => 'OneMoney', 'innbucks' => 'Inn
 ?>
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-3"><div class="text-muted small">Partner sales paid online</div><div class="fs-4 fw-bold"><?= $m($platform->sales) ?></div></div></div></div>
-    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-3"><div class="text-muted small">Bus commission</div><div class="fs-4 fw-bold text-success"><?= $m($platform->commission) ?></div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-3"><div class="text-muted small">Bus263 commission</div><div class="fs-4 fw-bold text-success"><?= $m($platform->commission) ?></div></div></div></div>
     <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-3"><div class="text-muted small">Owed to partners now</div><div class="fs-4 fw-bold text-danger"><?= $m($owedTotal) ?></div></div></div></div>
     <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-3"><div class="text-muted small">Refunds to make</div><div class="fs-4 fw-bold <?= $refunds ? 'text-danger' : '' ?>"><?= count($refunds) ?></div></div></div></div>
 </div>

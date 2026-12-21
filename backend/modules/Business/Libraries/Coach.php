@@ -6,7 +6,7 @@ use Modules\Mobility\Libraries\AppSettings;
 use Modules\Mobility\Libraries\Notify;
 
 /**
- * Bus for Business: everything a coach company does on Bus.
+ * Bus263 for Business: everything a coach company does on Bus263.
  *
  * A "route" is the set of trips that share the same ordered stops. Each departure time is
  * one trip row with its schedule, every leg (subtrips), pick-up/drop-off points (pickdrops)

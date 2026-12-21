@@ -84,7 +84,7 @@ class Bookings
             'total_amount' => self::due($r),
             'tran_id'      => $r->ref,
             'callback_url' => $callback,
-            'name'         => 'Bus booking ' . $r->ref,
+            'name'         => 'Bus263 booking ' . $r->ref,
             'description'  => mb_substr($r->summary, 0, 250),
             'cus_name'     => $r->customer_name,
             'cus_email'    => $r->email,

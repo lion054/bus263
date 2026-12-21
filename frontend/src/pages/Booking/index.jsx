@@ -288,9 +288,10 @@ const Booking = () => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              first_journeydate: filterBus?.[0]?.journey_date || searchInfo?.journeydate || null,
-              trip_id: bookingInfo?.trip_id || null,
-              subtripId: bookingInfo?.subtripId || null,
+              // a connection's bus 2 is its own search: bus 1's details would trigger the same-day return rule
+              first_journeydate: connLeg ? null : filterBus?.[0]?.journey_date || searchInfo?.journeydate || null,
+              trip_id: connLeg ? null : bookingInfo?.trip_id || null,
+              subtripId: connLeg ? null : bookingInfo?.subtripId || null,
               fleet_id: selectedFleet?.id,
               ariv_time: arrivalDuration,
               dep_time: departureDuration,

@@ -21,11 +21,11 @@ class Notify
         'payment_request'   => ['Hi {{1}}, your booking {{2}} is ready: {{3}}. Pay {{4}} securely to confirm it: {{5}}', 'Customer, when admin sends a price'],
         'booking_cancelled' => ['Hi {{1}}, booking {{2}} has been cancelled. Reason: {{3}}. {{4}}', 'Customer, when a booking is cancelled'],
         'partner_new_sale'  => ['New paid booking {{1}}: {{2}}. Customer: {{3}}, {{4}}. Your share: {{5}}. Open your dashboard: {{6}}', 'Partner, for each paid booking'],
-        'partner_verified'  => ['Hi {{1}}, your Bus partner account is verified. You can now list and sell: {{2}}', 'Partner, when admin verifies them'],
-        'payout_sent'       => ['Hi {{1}}, we have paid you {{2}} by {{3}}, reference {{4}}. Thank you for driving with Bus.', 'Partner, when a payout is recorded'],
+        'partner_verified'  => ['Hi {{1}}, your Bus263 partner account is verified. You can now list and sell: {{2}}', 'Partner, when admin verifies them'],
+        'payout_sent'       => ['Hi {{1}}, we have paid you {{2}} by {{3}}, reference {{4}}. Thank you for driving with Bus263.', 'Partner, when a payout is recorded'],
         'bus_ticket_paid'   => ['Hi {{1}}, your bus ticket {{2}} is paid: {{3}}. Show your e-ticket or this message when boarding. Ticket: {{4}}', 'Customer, after a bus ticket payment'],
         'route_running'     => ['Good news {{1}}: a verified driver now runs {{2}} at {{3}}. Book your seat before it fills: {{4}}', 'Riders who asked for a route, when a driver takes seats'],
-        'admin_alert'       => ['Bus alert: {{1}}', 'Admin, new paid bookings and partner sign-ups'],
+        'admin_alert'       => ['Bus263 alert: {{1}}', 'Admin, new paid bookings and partner sign-ups'],
     ];
 
     /* ------------------------------------------------------------------ email */
@@ -51,7 +51,7 @@ class Notify
         $inbox = AppSettings::get('mailtrap_inbox_id');
         $url = $inbox !== '' ? 'https://sandbox.api.mailtrap.io/api/send/' . rawurlencode($inbox) : 'https://send.api.mailtrap.io/api/send';
         $body = [
-            'from'     => ['email' => AppSettings::get('mail_from_email', 'bookings@bus.co.zw'), 'name' => AppSettings::get('mail_from_name', 'Bus')],
+            'from'     => ['email' => AppSettings::get('mail_from_email', 'bookings@bus.co.zw'), 'name' => AppSettings::get('mail_from_name', 'Bus263')],
             'to'       => [['email' => $to]],
             'subject'  => $subject,
             'html'     => $html,
@@ -191,7 +191,7 @@ class Notify
             . '<p style="margin:0 0 18px;color:#374151;font-size:15px;line-height:1.55">' . nl2br($e($intro)) . '</p>'
             . ($rows ? '<table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb">' . $rows . '</table>' : '')
             . $btn . '</div>'
-            . '<p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:18px">Bus · <a href="' . $e($site) . '" style="color:#9ca3af">' . $e(parse_url($site, PHP_URL_HOST) ?: $site) . '</a> · Reply to this email for help</p>'
+            . '<p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:18px">Bus263 · <a href="' . $e($site) . '" style="color:#9ca3af">' . $e(parse_url($site, PHP_URL_HOST) ?: $site) . '</a> · Reply to this email for help</p>'
             . '</div></body></html>';
     }
 }

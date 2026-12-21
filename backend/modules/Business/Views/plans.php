@@ -2,7 +2,7 @@
 <?php echo $this->section('content') ?>
 <?php echo $this->include('common/message') ?>
 <?= view('Modules\Business\Views\_nav', ['current' => 'plans', 'pending' => $pending]) ?>
-<div class="alert alert-info small">Bus earns the <b>passenger fee</b> (added per seat at online checkout, shown to passengers as “Booking fee”) plus the plan's <b>commission</b> on online fares (Starter 2%, Growth 1%). Operators receive the rest of the fare. Counter and agent sales are never charged. Car hire and pass fees are under Mobility → Payments &amp; messages.</div>
+<div class="alert alert-info small">Bus263 earns the <b>passenger fee</b> (added per seat at online checkout, shown to passengers as “Booking fee”) plus the plan's <b>commission</b> on online fares (Starter 2%, Growth 1%). Operators receive the rest of the fare. Counter and agent sales are never charged. Car hire and pass fees are under Mobility → Payments &amp; messages.</div>
 <form method="post" action="<?= base_url('modules/backend/business/plans') ?>"><?= csrf_field() ?>
 <div class="row g-3">
 <?php foreach ($plans as $p) : $n = "plans[{$p->id}]" ?>

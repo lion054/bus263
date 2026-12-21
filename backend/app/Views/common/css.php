@@ -1,7 +1,7 @@
 <?php 
 
 $fontfamily = "Roboto";
-$appTitle = "Bus";
+$appTitle = "Bus263";
 $favicon = base_url('public/image/icone/favicon.png');
 $local_session = \Config\Services::session(); 
 

@@ -28,7 +28,7 @@ export default function OperatorPage() {
   const style = c && c.plan.branding && c.color ? { "--accent": c.color, "--accent-hover": c.color } : undefined;
   const wa = c?.phone ? c.phone.replace(/\D/g, "").replace(/^0/, "263") : "";
   return (
-    <Layout title={c ? `${c.name} · Bus tickets & timetable` : "Bus operator"} description={c ? `${c.name} routes, departure times and fares. Book seats online on Bus.` : ""}>
+    <Layout title={c ? `${c.name} · Bus tickets & timetable` : "Bus operator"} description={c ? `${c.name} routes, departure times and fares. Book seats online on Bus263.` : ""}>
       <div className="b-land b-op" style={style}>
         {err && (
           <Container>
@@ -53,7 +53,7 @@ export default function OperatorPage() {
                 <div className="b-op__head">
                   {c.logo ? <img className="b-op__logo" src={c.logo} alt={`${c.name} logo`} /> : <span className="b-op__logo b-side__mono">{c.name.slice(0, 1)}</span>}
                   <div>
-                    <span className="b-kicker">Verified operator on Bus</span>
+                    <span className="b-kicker">Verified operator on Bus263</span>
                     <h1>{c.name}</h1>
                     <p>
                       {d.routes.length} route{d.routes.length === 1 ? "" : "s"} · {d.routes.reduce((n, r) => n + r.times.length, 0)} departures a week or more

@@ -971,7 +971,7 @@ class Paymentgateway extends BaseController
         if (!$payment) return [false, 'Unknown booking'];
         if ($payment->status === 'paid') return [true, 'Already paid'];
 
-        // Coach operator paying an amount due on their Bus for Business account.
+        // Coach operator paying an amount due on their Bus263 for Business account.
         if (str_starts_with($bookingId, 'SUB-')) {
             if ($amountPaid + 0.01 < (float) $payment->amount) return [false, 'Amount paid does not match'];
             (new \Modules\Business\Libraries\Coach())->recordTopup((int) explode('-', $bookingId)[1], $bookingId, $amountPaid);
@@ -1016,7 +1016,7 @@ class Paymentgateway extends BaseController
                 'payment_detail' => trim($detail),
             ])->update();
             accoutTranjection('income', 'Ticket Booking (' . $ticket->booking_id . ') ', $ticket->paidamount, $ticket->passanger_id);
-            // the coach company's share goes to its Bus for Business ledger
+            // the coach company's share goes to its Bus263 for Business ledger
             (new \Modules\Business\Libraries\Coach())->recordSale($ticket);
         }
         $this->db->table('linkwa_payments')->where('id', $payment->id)->update([
@@ -1053,7 +1053,7 @@ class Paymentgateway extends BaseController
         $u = $this->db->query('SELECT u.login_mobile, u.login_email, d.first_name, d.last_name FROM users u LEFT JOIN user_details d ON d.user_id = u.id WHERE u.id = ?', [$first->passanger_id])->getRow();
         $trip = $this->db->query('SELECT t.company_name FROM trips t WHERE t.id = ?', [$first->trip_id ?? 0])->getRow();
         $site = \Modules\Mobility\Libraries\AppSettings::siteUrl();
-        $what = trim(($trip->company_name ?? 'Bus') . ' · ' . ($first->journeydata ?? $first->booking_date ?? ''), ' ·');
+        $what = trim(($trip->company_name ?? 'Bus263') . ' · ' . ($first->journeydata ?? $first->booking_date ?? ''), ' ·');
         $paid = '$' . number_format($amount, 2);
         if ($u && $u->login_mobile) {
             \Modules\Mobility\Libraries\Notify::whatsapp($u->login_mobile, 'bus_ticket_paid', [$u->first_name ?: 'there', $bookingId, $what . ' · ' . $paid, $site . '/ticket-tracking?booking_id=' . rawurlencode($bookingId)], $bookingId);

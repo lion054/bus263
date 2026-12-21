@@ -193,7 +193,7 @@ const TrackRequest = () => {
                         {partnerWa && (
                           <a
                             className="m-btn m-btn--wa"
-                            href={`https://wa.me/${partnerWa}?text=${encodeURIComponent(`Hi, this is about my Bus booking ${res.ref}`)}`}
+                            href={`https://wa.me/${partnerWa}?text=${encodeURIComponent(`Hi, this is about my Bus263 booking ${res.ref}`)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                           >

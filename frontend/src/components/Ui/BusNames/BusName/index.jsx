@@ -166,7 +166,7 @@ const BusName = ({ tripData, fleet, setRoundCheck,setFirstJourneyDateCheck }) =>
 
         <div className="m-bc__foot">
           <span className="m-bc__rating">
-            {Number(tripData?.rating) > 0 ? <>★ {tripData.rating}</> : "New on Bus"}
+            {Number(tripData?.rating) > 0 ? <>★ {tripData.rating}</> : "New on Bus263"}
           </span>
           <nav className="m-bc__tabs" aria-label="Trip details">
             <button type="button" className={showBusPhoto ? "is-on" : ""} onClick={showPhoto}>Bus photos</button>

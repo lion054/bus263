@@ -64,7 +64,7 @@ $claim = $co->claim_token ? $site . '/business/join/' . $co->claim_token : null;
                 <p class="small text-muted mb-2">Nobody has claimed this company yet. Send the owner this link; they set their name, phone and password and can manage everything.</p>
                 <?php if ($claim) : ?>
                     <input class="form-control form-control-sm font-monospace mb-2" readonly value="<?= esc($claim) ?>" onclick="this.select()">
-                    <a class="btn btn-sm btn-success" target="_blank" href="https://wa.me/<?= preg_replace('/\D/', '', (string) $co->phone) ?>?text=<?= rawurlencode("Hi {$co->name}, your buses are already on Bus. Take control of your routes, fares, ticket sales and payouts here: $claim") ?>"><i class="fab fa-whatsapp me-1"></i>Send on WhatsApp</a>
+                    <a class="btn btn-sm btn-success" target="_blank" href="https://wa.me/<?= preg_replace('/\D/', '', (string) $co->phone) ?>?text=<?= rawurlencode("Hi {$co->name}, your buses are already on Bus263. Take control of your routes, fares, ticket sales and payouts here: $claim") ?>"><i class="fab fa-whatsapp me-1"></i>Send on WhatsApp</a>
                 <?php endif ?>
                 <form method="post" action="<?= $post ?>" class="d-inline"><?= csrf_field() ?><input type="hidden" name="action" value="claim"><button class="btn btn-sm btn-outline-secondary">New link</button></form>
             <?php endif ?>

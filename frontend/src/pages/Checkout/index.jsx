@@ -10,20 +10,31 @@ import SideBar from "../../components/Ui/SideBar";
 import TravellerInformation from "../../components/Ui/TravellerInformation";
 import EmptyState from "../../components/Ui/EmptyState";
 import CheckoutTrip from "../../components/Ui/CheckoutTrip";
+import TripExtras, { atTime } from "../../components/Ui/TripExtras";
 import checkoutLogo from "../../photo/bus-pav.jpg";
-import {
-  CheckoutBody,
-  LeftSide,
-  LeftSideHeader,
-  LeftSideWrapper,
-  RightSide,
-  SpinnerWrapper,
-} from "./Checkout.styles.js";
+import { CheckoutBody, LeftSide, LeftSideHeader, LeftSideWrapper, RightSide, SpinnerWrapper } from "./Checkout.styles.js";
+
+// Round trip (not a connection): where the traveller stays, and from when to when.
+const roundTripStay = () => {
+  try {
+    const out = JSON.parse(localStorage.getItem("journeyInfo") || "null");
+    const back = JSON.parse(localStorage.getItem("bookingInfo") || "null");
+    const first = JSON.parse(localStorage.getItem("returnFirstJourneyInfo") || "null");
+    if (!out?.isRoundTrip || out?.connection || !back || !first?.dropLocation) return null;
+    const so = out.summary || {};
+    const sb = back.summary || {};
+    const dep = atTime(so.date || out.journeydate, so.start || so.boarding?.time);
+    let arriveAt = atTime(so.date || out.journeydate, so.dropping?.time || so.end);
+    if (arriveAt && dep && arriveAt < dep) arriveAt = new Date(arriveAt.getTime() + 864e5); // overnight bus
+    const leaveAt = atTime(sb.date || out.returnDate, sb.boarding?.time || sb.start);
+    return { destId: first.dropLocation, arriveAt, leaveAt };
+  } catch (e) {
+    return null;
+  }
+};
 
 const Checkout = () => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
   const [width, setWidth] = useState();
   const [discountValue, setDiscountValue] = useState(null);
   const [subTripid, setSubtripid] = useState(null);
@@ -82,10 +93,7 @@ const Checkout = () => {
           .then((result) => {
             if (result?.status === "success") {
               setPassengerInformation(result?.data);
-              localStorage.setItem(
-                "userProfileInfo",
-                JSON.stringify(result?.data)
-              );
+              localStorage.setItem("userProfileInfo", JSON.stringify(result?.data));
             }
           });
       }, 1000);
@@ -108,10 +116,7 @@ const Checkout = () => {
   };
 
   useEffect(() => {
-    localStorage.setItem(
-      "passengerInformation",
-      JSON.stringify(passengerInformation)
-    );
+    localStorage.setItem("passengerInformation", JSON.stringify(passengerInformation));
   }, [passengerInformation]);
 
   const hasBooking = (() => {
@@ -120,8 +125,9 @@ const Checkout = () => {
         const j = JSON.parse(localStorage.getItem(k));
         return !!j && Number(j.grandtotal) > 0;
       });
+    } catch (e) {
+      return false;
     }
-    catch (e) { return false; }
   })();
 
   if (!hasBooking) {
@@ -141,11 +147,7 @@ const Checkout = () => {
   }
 
   return (
-    <Layout
-      title="Checkout"
-      description="This is checkout page"
-      userProfileInfo={passengerInformation}
-    >
+    <Layout title="Checkout" description="This is checkout page" userProfileInfo={passengerInformation}>
       {loading ? (
         <SpinnerWrapper>
           <Spinner />
@@ -189,15 +191,13 @@ const Checkout = () => {
                   paymentStutas={paymentStutas}
                   setPaymentStutas={setPaymentStutas}
                 />
+                {(() => {
+                  const stay = roundTripStay();
+                  return stay ? <TripExtras {...stay} newTab /> : null;
+                })()}
               </div>
               <aside className="m-co__side">
-                <SideBar
-                  setRangeValue={setRangeValue}
-                  discountValue={discountValue}
-                  setDiscountValue={setDiscountValue}
-                  subTripid={subTripid}
-                  setSubtripid={setSubtripid}
-                />
+                <SideBar setRangeValue={setRangeValue} discountValue={discountValue} setDiscountValue={setDiscountValue} subTripid={subTripid} setSubtripid={setSubtripid} />
                 <ul className="m-co__trust">
                   <li>Secure, encrypted payment</li>
                   <li>E-ticket sent instantly by email</li>

@@ -81,7 +81,7 @@ class Admin extends BaseController
                         'Commute' => 'Commute pass', 'City pass' => 'City pass · taxi rides around town',
                         'Town, Falls & lodges' => 'Day pass · town, sights & lodges', 'All city routes' => 'Pass · all city routes', 'One line' => 'Pass · one line',
                     ]]],
-                    'operator_id' => ['Operator (commute and city passes)', 'select', ['options' => ['' => '— none (sold by Bus) —'] + $this->operatorOptions()]],
+                    'operator_id' => ['Operator (commute and city passes)', 'select', ['options' => ['' => '— none (sold by Bus263) —'] + $this->operatorOptions()]],
                     'from_place' => ['Commute: pick-up area', 'text', ['placeholder' => 'Chitungwiza']],
                     'to_place' => ['Commute: drop-off', 'text', ['placeholder' => 'Town CBD']],
                     'depart_time' => ['Commute: morning pick-up', 'time', []],
@@ -351,7 +351,7 @@ class Admin extends BaseController
             case 'cancel':
                 $reason = trim((string) $this->request->getPost('reason'));
                 if (mb_strlen($reason) < 4) return $back->with('fail', 'Give the customer a reason');
-                $bk->cancel($row, $reason, 'Bus');
+                $bk->cancel($row, $reason, 'Bus263');
                 return $back->with('success', $row->payment_status === 'paid' ? 'Cancelled. Refund the customer, then press "Mark refunded".' : 'Cancelled and the customer was told.');
             case 'refunded':
                 if ($row->payment_status !== 'refund_due') return $back->with('fail', 'Nothing to refund');
@@ -433,12 +433,12 @@ class Admin extends BaseController
         $test = (string) $this->request->getPost('test');
         if ($test === 'email') {
             $to = trim((string) $this->request->getPost('test_to'));
-            $ok = $S::email($to, 'Test email from Bus', 'It works', 'This is a test email from your Bus admin. Booking emails will look like this.', [['Sent', date('j M Y H:i')]], null, 'test');
+            $ok = $S::email($to, 'Test email from Bus263', 'It works', 'This is a test email from your Bus263 admin. Booking emails will look like this.', [['Sent', date('j M Y H:i')]], null, 'test');
             return $back->with($ok ? 'success' : 'fail', $ok ? "Test email sent to $to" : 'The test email failed. See the log below.');
         }
         if ($test === 'whatsapp') {
             $to = trim((string) $this->request->getPost('test_to'));
-            $ok = $S::whatsapp($to, 'admin_alert', ['test message from your Bus admin, ' . date('j M H:i')]);
+            $ok = $S::whatsapp($to, 'admin_alert', ['test message from your Bus263 admin, ' . date('j M H:i')]);
             return $back->with($ok ? 'success' : 'fail', $ok ? "Test WhatsApp sent to $to" : 'The WhatsApp test failed. See the log below.');
         }
         $keys = ['car_markup_day', 'pass_markup_person', 'hold_minutes', 'mailtrap_token', 'mailtrap_inbox_id', 'mail_from_email', 'mail_from_name', 'mail_reply_to',
@@ -494,7 +494,7 @@ class Admin extends BaseController
             $first = explode(' ', trim((string) $op->contact_name))[0] ?: $op->name;
             $dash = \Modules\Mobility\Libraries\AppSettings::siteUrl() . '/operators';
             \Modules\Mobility\Libraries\Notify::whatsapp($op->phone, 'partner_verified', [$first, $dash], 'PARTNER-' . $op->id);
-            \Modules\Mobility\Libraries\Notify::email((string) $op->email, 'You are verified on Bus', 'Your account is verified', "Hi $first, you can now list and sell on Bus. Customers pay online and you see every booking in your dashboard.", [], ['Open your dashboard', $dash], 'partner_verified');
+            \Modules\Mobility\Libraries\Notify::email((string) $op->email, 'You are verified on Bus263', 'Your account is verified', "Hi $first, you can now list and sell on Bus263. Customers pay online and you see every booking in your dashboard.", [], ['Open your dashboard', $dash], 'partner_verified');
         }
         $word = ['verified' => 'verified: their listings are live and they were told', 'suspended' => 'suspended: their passes are hidden', 'pending' => 'set back to pending'][$status];
         return redirect()->to(base_url('modules/backend/mobility/pass-operators'))->with('success', esc($op->name) . " $word");

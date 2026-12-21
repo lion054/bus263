@@ -21,11 +21,11 @@ const carTerms = (c) => {
     self ? "The car comes with a full tank and goes back with a full tank, or the missing fuel is charged at pump price plus a refuelling fee." : null,
     "Each started 24 hours counts as a day. Bring the car back late and the extra time may be charged as an extra day.",
     self
-      ? "Insurance covers the car within Zimbabwe. Damage caused by negligence, driving under the influence, off-road driving or unlisted drivers is not covered and is charged to the hirer. Taking the car across a border needs written approval."
+      ? "Insurance covers the car in the country of hire. Damage caused by negligence, driving under the influence, off-road driving or unlisted drivers is not covered and is charged to the hirer. Taking the car across a border needs written approval."
       : null,
     c.one_way_fee > 0 ? `Dropping the car at a different location costs ${money(c.one_way_fee)}, included above.` : null,
     "Free cancellation up to 24 hours before pick-up, with a full refund of the rental. Within 24 hours, or if you don't show up, the first day is not refunded. The booking fee is not refundable.",
-    `${co} hands over the car and is responsible for it during the hire. Bus takes your booking and payment and helps if anything goes wrong.`,
+    `${co} hands over the car and is responsible for it during the hire. Bus263 takes your booking and payment and helps if anything goes wrong.`,
   ].filter(Boolean);
 };
 

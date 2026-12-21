@@ -68,7 +68,7 @@ export const Money = ({ me, reload }) => {
       {err && <div className="b-alert">{err}</div>}
       <div className="b-balance">
         <div className="b-balance__main">
-          <span>{m.available < 0 ? "You owe Bus" : "Available to pay out"}</span>
+          <span>{m.available < 0 ? "You owe Bus263" : "Available to pay out"}</span>
           <b className={m.available < 0 ? "is-bad" : ""}>{usd(Math.abs(m.available))}</b>
           {m.available >= 0 ? (
             <em>
@@ -365,7 +365,7 @@ export const Staff = ({ me, go }) => {
               className="m-btn b-btn-block b-mt"
               target="_blank"
               rel="noreferrer"
-              href={`https://wa.me/${link.phone.replace(/\D/g, "").replace(/^0/, "263")}?text=${encodeURIComponent(`Hi ${link.name.split(" ")[0]}, here's your login for ${me.company.name} on Bus: ${link.url}`)}`}
+              href={`https://wa.me/${link.phone.replace(/\D/g, "").replace(/^0/, "263")}?text=${encodeURIComponent(`Hi ${link.name.split(" ")[0]}, here's your login for ${me.company.name} on Bus263: ${link.url}`)}`}
             >
               <WhatsAppGlyph width="16" height="16" /> Send on WhatsApp
             </a>
@@ -492,7 +492,7 @@ export const Settings = ({ me, reload }) => {
       <div className="b-pagehead">
         <div>
           <h1>Company page</h1>
-          <p>What passengers see about you on Bus.</p>
+          <p>What passengers see about you on Bus263.</p>
         </div>
         <a className="m-btn m-btn--ghost" href={`/operator/${c.slug}`} target="_blank" rel="noreferrer">
           View my page <Icon name="arrow" />

@@ -17,19 +17,20 @@ const Field = ({ label, error, hint, children, wide }) => (
   </label>
 );
 
-const FEATURES = [
-  ["ticket", "Sell online, everywhere", "Your departures appear in every Bus search, with live seats. Passengers pay by EcoCash, card or InnBucks and get a WhatsApp ticket."],
-  ["seat", "Counter tickets in seconds", "Booking clerks sell from a phone or laptop on the same seat map. A seat sold at the rank can't be sold online."],
-  ["check", "Manifests & boarding", "Every departure has a live passenger list. Conductors tick people on by name or reference: no more paper."],
-  ["bus", "Routes in minutes", "Type your stops and times once. Every stop-to-stop fare is filled in for you, and you can change any of them."],
-  ["wallet", "Paid on time", "Online money lands in your balance the day after travel and is paid to your EcoCash or bank on your payout days."],
-  ["user", "Your whole team", "Owners, managers, booking clerks and conductors each get their own login and see only what they need."],
+const CREDITS = [
+  ["Bob Adams", "CC BY-SA 2.0", "https://commons.wikimedia.org/wiki/File:Big_Sky_Coaches_Yutong_coach_(16814572010).jpg"],
+  ["Silver Cord", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:African_Bus_Driver_at_Work.jpg"],
+  ["Mary Milanzi", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Luxury_Coach.jpg"],
+  ["ThusoMotlasuping", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Bus_leaving_the_Bus_bay.jpg"],
+  ["ThusoMotlasuping", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Commuter.jpg"],
+  ["Sarvesh Lutchmun", "CC BY-SA 4.0", "https://commons.wikimedia.org/wiki/File:Sarvesh_Lutchmun_-_Bus_Terminal_in_Gaborone,_Botswana.jpg"],
 ];
 
 const WHO = [
   {
     key: "bus",
     icon: "bus",
+    img: "/img/business/coach-road-sm.webp",
     title: "Bus & coach companies",
     lead: "Sell seats online, at your offices and on the bus, all from one system.",
     points: ["Passengers pick seats and pay online", "Counter tickets, agents and a daily cash-up", "Manifests and boarding on a phone", "Payouts to EcoCash or bank"],
@@ -39,6 +40,7 @@ const WHO = [
   {
     key: "cars",
     icon: "car",
+    img: "/img/cars/cd-fortuner.webp",
     title: "Car hire companies",
     lead: "List your cars and take paid bookings. A car booked for some dates is shown as unavailable for them, so you are never double-booked.",
     points: [
@@ -55,6 +57,7 @@ const WHO = [
   {
     key: "passes",
     icon: "pass",
+    img: "/img/business/shuttle-sm.webp",
     title: "Shuttles, transfers & commute",
     lead: "Sell airport transfers, city passes and weekly or monthly commute seats.",
     points: [
@@ -75,7 +78,7 @@ const CAR_CATALOGUE = [
     icon: "ticket",
     title: "Bookings",
     items: [
-      "Online bookings across Bus, paid upfront",
+      "Online bookings across Bus263, paid upfront",
       "Availability calendar for every car: no double bookings",
       "Desk, phone and WhatsApp bookings",
       "Self-drive, chauffeur and one-way hire",
@@ -116,7 +119,7 @@ const CAR_CATALOGUE = [
       "EcoCash, InnBucks, OneMoney & card payments",
       "Deposits held and refunded, all on record",
       "Payouts to your EcoCash or bank account",
-      "Invoices and receipts, ZIMRA fiscal receipts",
+      "Invoices, receipts and fiscal receipts",
       "Monthly invoicing for corporate clients",
       "Revenue per car, branch and month",
       "Expenses: service, repairs, insurance and licences",
@@ -132,8 +135,8 @@ const CAR_CATALOGUE = [
       "Booking confirmations and reminders by WhatsApp",
       "Logins for owners, managers, desk staff and drivers",
       "Reviews and ratings",
-      "Your own company page on Bus",
-      "Customer support from the Bus team, 7 days",
+      "Your own company page on Bus263",
+      "Customer support from the Bus263 team, 7 days",
     ],
   },
 ];
@@ -170,7 +173,7 @@ const PASS_CATALOGUE = [
       "EcoCash, InnBucks, OneMoney & card payments",
       "Payouts to your EcoCash or bank account",
       "Monthly invoices for companies and schools",
-      "Invoices and receipts, ZIMRA fiscal receipts",
+      "Invoices, receipts and fiscal receipts",
       "Revenue per route, vehicle and month",
       "Expenses: fuel, tolls and repairs",
       "Statements of every sale, fee and payout",
@@ -185,8 +188,8 @@ const PASS_CATALOGUE = [
       "Rider records and repeat customers",
       "Logins for owners, dispatchers and drivers",
       "Reviews and ratings",
-      "Your own company page on Bus",
-      "Customer support from the Bus team, 7 days",
+      "Your own company page on Bus263",
+      "Customer support from the Bus263 team, 7 days",
     ],
   },
 ];
@@ -197,18 +200,12 @@ const CATALOGUES = {
   passes: { label: "Shuttles & passes", title: "Everything a shuttle or transfer operator needs", list: PASS_CATALOGUE },
 };
 
-const PLACES = [
-  ["home", "At the booking office", "Clerks sell on any laptop or phone, pick seats on the live seat map, print or WhatsApp the ticket and cash up at the end of the day."],
-  ["bus", "On the bus", "Conductors open the passenger list, tick people on by name or reference, and sell empty seats to passengers picked up on the road."],
-  ["phone", "In your pocket", "See seats sold, money taken and every departure live from anywhere. Payouts and statements are one tap away."],
-];
-
 const CATALOGUE = [
   {
     icon: "ticket",
     title: "Sales & bookings",
     items: [
-      "Online sales to passengers across Bus",
+      "Online sales to passengers across Bus263",
       "Booking office ticketing (point of sale)",
       "On-the-road ticket sales by conductors",
       "Agents & resellers with their own commission",
@@ -245,7 +242,7 @@ const CATALOGUE = [
       "Clear statement of every fee and payout",
       "Expenses: fuel, tolls and repairs",
       "Profit per trip, route and bus",
-      "Invoices and receipts, ZIMRA fiscal receipts",
+      "Invoices, receipts and fiscal receipts",
       "Exports for your accountant (Excel, QuickBooks)",
       "Refunds and cancellations handled",
     ],
@@ -259,7 +256,7 @@ const CATALOGUE = [
       "Next of kin on every ticket",
       "Passenger database & repeat travellers",
       "Reviews and ratings",
-      "Customer support from the Bus team, 7 days",
+      "Customer support from the Bus263 team, 7 days",
     ],
   },
   {
@@ -276,12 +273,12 @@ const CATALOGUE = [
   {
     icon: "flag",
     title: "Your brand",
-    items: ["Your own company page on Bus", "Your logo and brand colours", "A booking website on your own domain", "Booking button for your Facebook & website", "Your own branded passenger app"],
+    items: ["Your own company page on Bus263", "Your logo and brand colours", "A booking website on your own domain", "Booking button for your Facebook & website", "Your own branded passenger app"],
   },
 ];
 
 const FAQ = [
-  ["Do I have to stop selling at my offices?", "No. Keep selling at the rank: your clerks use Bus to do it, so every seat is counted once and online buyers never double-book a seat."],
+  ["Do I have to stop selling at my offices?", "No. Keep selling at the rank: your clerks use Bus263 to do it, so every seat is counted once and online buyers never double-book a seat."],
   [
     "When do I get my money?",
     "Your share of every online ticket is available the day after the bus travels. We pay it out on your plan's payout days, by EcoCash, OneMoney, InnBucks or bank transfer. You see every dollar in your ledger.",
@@ -294,9 +291,9 @@ const FAQ = [
   ["Can I change plans?", "Any time. Upgrades start straight away and you only pay for the days left in the month. Paid plans start with a 30-day free trial."],
   [
     "Can we use it without selling online?",
-    "Yes. Many operators start by using Bus at their booking offices and on the bus, then switch on online sales when they're ready. Counter sales are always yours in full.",
+    "Yes. Many operators start by using Bus263 at their booking offices and on the bus, then switch on online sales when they're ready. Counter sales are always yours in full.",
   ],
-  ["We are already listed on Bus. What now?", "Ask us for your claim link on WhatsApp. You'll take over your existing routes and buses with nothing to re-type."],
+  ["We are already listed on Bus263. What now?", "Ask us for your claim link on WhatsApp. You'll take over your existing routes and buses with nothing to re-type."],
 ];
 
 const Auth = ({ plans, mode, setMode, plan, setPlan }) => {
@@ -382,7 +379,7 @@ const Auth = ({ plans, mode, setMode, plan, setPlan }) => {
         {busy ? "Please wait…" : mode === "signup" ? "Create my account" : "Sign in"}
         {!busy && <Icon name="arrow" className="m-arrow" />}
       </button>
-      {mode === "signup" && <p className="b-fine">By creating an account you agree to the Bus operator terms.</p>}
+      {mode === "signup" && <p className="b-fine">By creating an account you agree to the Bus263 operator terms.</p>}
     </form>
   );
 };
@@ -410,80 +407,85 @@ export default function Business() {
 
   return (
     <Layout
-      title="Bus for Business · Sell bus seats, hire cars and passes"
-      description="Sell online on Bus: bus companies, car hire firms and shuttle, transfer and commute operators. Customers pay upfront and you get paid to EcoCash or bank. Free to start."
+      title="Bus263 for Business · Sell bus seats, hire cars and passes"
+      description="Sell online on Bus263: bus companies, car hire firms and shuttle, transfer and commute operators. Customers pay upfront and you get paid to EcoCash or bank. Free to start."
     >
       <div className="b-land">
-        <section className="b-hero">
+        {/* ---------- hero ---------- */}
+        <section className="bx-hero">
+          <picture className="bx-hero__bg">
+            <source media="(max-width: 700px)" srcSet="/img/business/coach-road-sm.webp" />
+            <img src="/img/business/coach-road.webp" alt="" fetchpriority="high" />
+          </picture>
           <Container>
-            <div className="b-hero__grid">
-              <div className="b-hero__copy">
-                <span className="b-kicker">Bus for Business</span>
+            <div className="bx-hero__grid">
+              <div className="bx-hero__copy">
+                <span className="bx-pill">
+                  <i /> Bus263 for Business · for transport companies
+                </span>
                 <h1>
-                  Sell every seat.
-                  <br />
-                  Get paid on time.
+                  Sell every seat, car and pass. <em>Paid before you leave.</em>
                 </h1>
                 <p>
-                  For bus companies, car hire firms and shuttle operators. Customers find you on Bus and pay upfront, so every booking is confirmed and paid. Bus companies also get a complete system
-                  for the office and the bus. Get paid to your EcoCash or bank.
+                  Bus companies, car hire firms and shuttle operators sell on Bus263. Customers book and pay upfront with EcoCash, InnBucks or card, and you run your office, your vehicles and your
+                  money from one system.
                 </p>
-                <div className="b-hero__cta">
+                <div className="bx-hero__cta">
                   {signedIn ? (
-                    <Link className="m-btn" to="/business/app">
+                    <Link className="m-btn m-btn--lg" to="/business/app">
                       Open my dashboard <Icon name="arrow" className="m-arrow" />
                     </Link>
                   ) : (
-                    <button className="m-btn" onClick={() => start(null)}>
+                    <button className="m-btn m-btn--lg" onClick={() => start(null)}>
                       Start free <Icon name="arrow" className="m-arrow" />
                     </button>
                   )}
-                  <button className="m-btn m-btn--ghost" onClick={() => start(null, "login")}>
-                    Sign in
-                  </button>
+                  <a className="bx-ghost" href="#who">
+                    See what you get
+                  </a>
                 </div>
-                <ul className="b-hero__proof">
+                <ul className="bx-hero__proof">
                   <li>
-                    <Icon name="check" /> Keep up to 100% of every fare
+                    <Icon name="check" /> Free to start
                   </li>
                   <li>
-                    <Icon name="check" /> Payouts from next day
+                    <Icon name="check" /> Customers pay upfront
                   </li>
                   <li>
-                    <Icon name="check" /> Set up in 15 minutes
+                    <Icon name="check" /> Payouts to EcoCash or bank
                   </li>
                 </ul>
               </div>
-              <div className="b-hero__mock" aria-hidden="true">
-                <div className="b-mock">
-                  <div className="b-mock__bar">
-                    <i />
-                    <i />
-                    <i />
+
+              <div className="bx-hero__stage" aria-hidden="true">
+                <div className="bx-card bx-dash">
+                  <div className="bx-dash__top">
+                    <b>Today</b>
+                    <span>Mon 21 Dec</span>
                   </div>
-                  <div className="b-mock__kpis">
+                  <div className="bx-dash__kpis">
                     <div>
-                      <span>Sold today</span>
-                      <b>312 seats</b>
+                      <span>Seats sold</span>
+                      <b>312</b>
                     </div>
                     <div>
-                      <span>Money today</span>
+                      <span>Sales today</span>
                       <b>$4,860</b>
                     </div>
                     <div>
-                      <span>Available</span>
+                      <span>Your balance</span>
                       <b className="is-good">$9,214</b>
                     </div>
                   </div>
                   {[
-                    ["06:00", "Harare → Bulawayo", 61, 58],
-                    ["07:30", "Harare → Mutare", 65, 41],
-                    ["09:00", "Bulawayo → Vic Falls", 57, 23],
-                  ].map(([t, r, s, sold]) => (
-                    <div className="b-mock__dep" key={t}>
+                    ["06:00", "Harare → Bulawayo", 58, 61],
+                    ["07:30", "Harare → Mutare", 41, 65],
+                    ["09:00", "Bulawayo → Vic Falls", 23, 57],
+                  ].map(([t, r, sold, s]) => (
+                    <div className="bx-dash__dep" key={t}>
                       <b>{t}</b>
                       <span>{r}</span>
-                      <div className="b-load">
+                      <div className="bx-bar">
                         <i style={{ width: `${(sold / s) * 100}%` }} />
                       </div>
                       <em>
@@ -492,111 +494,346 @@ export default function Business() {
                     </div>
                   ))}
                 </div>
-                <div className="b-mock__toast">
-                  <Icon name="wallet" /> Payout sent · $2,140 to EcoCash
+                <div className="bx-card bx-toast bx-toast--pay">
+                  <span className="bx-toast__ico">
+                    <Icon name="check" />
+                  </span>
+                  <div>
+                    <b>Paid · $26.00</b>
+                    <small>EcoCash · 2 seats · Harare → Mutare</small>
+                  </div>
+                </div>
+                <div className="bx-card bx-toast bx-toast--out">
+                  <span className="bx-toast__ico">
+                    <Icon name="wallet" />
+                  </span>
+                  <div>
+                    <b>Payout sent · $2,140</b>
+                    <small>To your EcoCash · Thu 24 Dec</small>
+                  </div>
                 </div>
               </div>
             </div>
           </Container>
         </section>
 
-        <section className="b-who" id="who">
+        <section className="bx-logos" aria-label="Operators on Bus263">
           <Container>
-            <h2>Who sells on Bus</h2>
-            <p className="b-sub">Customers book and pay on Bus. You get the booking, the customer and the money.</p>
-            <div className="b-who__grid">
+            <p>Routes from these operators are already on Bus263</p>
+            <div className="bx-logos__row">
+              {["cag", "eagle-liner", "interafrica", "road-wolf", "executive-coaches", "swiss-express", "citylink", "extra-city"].map((l) => (
+                <img key={l} src={`/operators/${l}.png`} alt={l.replace(/-/g, " ")} loading="lazy" />
+              ))}
+            </div>
+          </Container>
+        </section>
+
+        {/* ---------- who ---------- */}
+        <section className="bx-who" id="who">
+          <Container>
+            <div className="bx-head">
+              <span className="b-kicker">Who sells on Bus263</span>
+              <h2>One platform for every kind of transport business</h2>
+              <p className="b-sub">Customers find you on Bus263, book and pay upfront. You get the booking, the customer and the money, and a full system to run the rest.</p>
+            </div>
+            <div className="bx-who__grid">
               {WHO.map((w) => (
-                <article key={w.key} className="b-who__card">
-                  <span className="b-ico">
-                    <Icon name={w.icon} />
-                  </span>
-                  <h3>{w.title}</h3>
-                  <p>{w.lead}</p>
-                  <ul>
-                    {w.points.map((x) => (
-                      <li key={x}>
-                        <Icon name="check" /> {x}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="b-who__price">{w.price}</p>
-                  {w.to ? (
-                    <Link className="m-btn m-btn--ghost" to={w.to}>
-                      {w.cta} <Icon name="arrow" className="m-arrow" />
-                    </Link>
-                  ) : (
-                    <button className="m-btn" onClick={() => start(null)}>
-                      {w.cta} <Icon name="arrow" className="m-arrow" />
-                    </button>
-                  )}
+                <article key={w.key} className="bx-who__card">
+                  <div className="bx-who__img">
+                    <img src={w.img} alt="" loading="lazy" />
+                    <span>
+                      <Icon name={w.icon} /> {w.title}
+                    </span>
+                  </div>
+                  <div className="bx-who__body">
+                    <p>{w.lead}</p>
+                    <ul>
+                      {w.points.map((x) => (
+                        <li key={x}>
+                          <Icon name="check" /> {x}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="bx-who__price">{w.price}</p>
+                    {w.to ? (
+                      <Link className="m-btn m-btn--ghost b-btn-block" to={w.to}>
+                        {w.cta} <Icon name="arrow" className="m-arrow" />
+                      </Link>
+                    ) : (
+                      <button className="m-btn b-btn-block" onClick={() => start(null)}>
+                        {w.cta} <Icon name="arrow" className="m-arrow" />
+                      </button>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
           </Container>
         </section>
 
-        <section className="b-steps">
+        {/* ---------- money flow ---------- */}
+        <section className="bx-flow">
           <Container>
-            <ol>
+            <div className="bx-head">
+              <span className="b-kicker">How the money moves</span>
+              <h2>Every booking is paid. Every dollar is on record.</h2>
+            </div>
+            <ol className="bx-flow__steps">
               <li>
-                <b>1</b>
-                <h3>Create your account</h3>
-                <p>Company name, phone and a password. Add your buses by number plate and seat layout.</p>
+                <span className="bx-flow__n">1</span>
+                <h3>The customer books and pays</h3>
+                <p>On Bus263, at your office or on the bus. EcoCash, OneMoney, InnBucks, Omari, Visa or Mastercard.</p>
+                <div className="bx-chips">
+                  {["EcoCash", "InnBucks", "OneMoney", "Visa"].map((m) => (
+                    <span key={m}>{m}</span>
+                  ))}
+                </div>
               </li>
               <li>
-                <b>2</b>
-                <h3>Add your routes</h3>
-                <p>Stops, times and a full fare. Departure days and which bus runs each one.</p>
+                <span className="bx-flow__n">2</span>
+                <h3>Bus263 confirms it instantly</h3>
+                <p>The seat, car or pass is held for them and the ticket goes to their WhatsApp. Nobody else can book it.</p>
+                <div className="bx-chips">
+                  <span className="is-ok">
+                    <Icon name="check" /> Confirmed
+                  </span>
+                  <span>WhatsApp ticket</span>
+                </div>
               </li>
               <li>
-                <b>3</b>
-                <h3>Go live & get paid</h3>
-                <p>We check your operator permit, switch you on, and passengers start booking.</p>
+                <span className="bx-flow__n">3</span>
+                <h3>You get paid</h3>
+                <p>Your share lands in your balance the day after travel and is paid to your EcoCash or bank on your payout days.</p>
+                <div className="bx-chips">
+                  <span className="is-ok">$2,140 paid out</span>
+                </div>
               </li>
             </ol>
           </Container>
         </section>
 
-        <section className="b-features">
+        {/* ---------- product rows ---------- */}
+        <section className="bx-rows">
           <Container>
-            <h2>Everything a coach company runs on</h2>
-            <div className="b-features__grid">
-              {FEATURES.map(([icon, h, p]) => (
-                <article key={h}>
-                  <span className="b-ico">
-                    <Icon name={icon} />
-                  </span>
-                  <h3>{h}</h3>
-                  <p>{p}</p>
-                </article>
-              ))}
+            <div className="bx-row">
+              <div className="bx-row__media">
+                <img src="/img/business/on-board.webp" alt="Passengers on board a coach" loading="lazy" />
+                <div className="bx-card bx-float bx-seatmock" aria-hidden="true">
+                  <b>Sell a ticket · 07:30 Harare → Mutare</b>
+                  <div className="bx-seats">
+                    {Array.from({ length: 24 }).map((_, i) => (
+                      <i key={i} className={[2, 3, 7, 8, 9, 13, 18, 19].includes(i) ? "is-sold" : i === 11 || i === 12 ? "is-pick" : ""} />
+                    ))}
+                  </div>
+                  <span className="bx-btn">Sell 2 seats · $24</span>
+                </div>
+              </div>
+              <div className="bx-row__copy">
+                <span className="b-kicker">At the booking office</span>
+                <h2>Counter tickets in seconds, on the same seat map</h2>
+                <p>Clerks sell from any phone or laptop. A seat sold at the rank can't be sold online. Agents in shops sell too, and every clerk closes the day with a cash-up you can check.</p>
+                <ul className="bx-ticks">
+                  <li>
+                    <Icon name="check" /> Live seat maps for every bus layout
+                  </li>
+                  <li>
+                    <Icon name="check" /> Agents with their own logins
+                  </li>
+                  <li>
+                    <Icon name="check" /> Daily cash-up per clerk, short or over shown at once
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="bx-row is-flip">
+              <div className="bx-row__media">
+                <img src="/img/business/driver.webp" alt="A bus driver next to his coach" loading="lazy" />
+                <div className="bx-card bx-float bx-board" aria-hidden="true">
+                  <b>Boarding · 58 of 61</b>
+                  {[
+                    ["1A", "Tendai M.", true],
+                    ["1B", "Rudo K.", true],
+                    ["2A", "Farai N.", true],
+                    ["2B", "Chipo D.", false],
+                  ].map(([seat, n, on]) => (
+                    <div key={seat} className={on ? "is-on" : ""}>
+                      <em>{seat}</em>
+                      <span>{n}</span>
+                      <i>{on ? <Icon name="check" /> : null}</i>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bx-row__copy">
+                <span className="b-kicker">On the bus</span>
+                <h2>The passenger list in your conductor's pocket</h2>
+                <p>Every departure has a live manifest with next of kin. Conductors tick people on by name or booking reference and sell empty seats to passengers picked up on the road.</p>
+                <ul className="bx-ticks">
+                  <li>
+                    <Icon name="check" /> Manifests for every departure
+                  </li>
+                  <li>
+                    <Icon name="check" /> Boarding by name or reference
+                  </li>
+                  <li>
+                    <Icon name="check" /> Road sales counted with the rest
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="bx-row">
+              <div className="bx-row__media">
+                <img src="/img/business/car-handover.webp" alt="A hire car" loading="lazy" />
+                <div className="bx-card bx-float bx-handover" aria-hidden="true">
+                  <b>Check-out · Toyota Fortuner</b>
+                  <div className="bx-handover__grid">
+                    <div>
+                      <span>Mileage</span>
+                      <strong>84,210 km</strong>
+                    </div>
+                    <div>
+                      <span>Fuel</span>
+                      <div className="bx-fuel">
+                        <i style={{ width: "100%" }} />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bx-car">
+                    <svg viewBox="0 0 120 52" aria-hidden="true">
+                      <rect x="6" y="14" width="108" height="26" rx="9" />
+                      <rect x="30" y="4" width="56" height="16" rx="6" />
+                      <circle cx="30" cy="42" r="7" />
+                      <circle cx="90" cy="42" r="7" />
+                    </svg>
+                    <i style={{ left: "22%", top: "38%" }} />
+                    <i style={{ left: "71%", top: "52%" }} />
+                  </div>
+                  <span className="bx-sign">Signed by J. Moyo · 4 photos</span>
+                </div>
+              </div>
+              <div className="bx-row__copy">
+                <span className="b-kicker">Car hire</span>
+                <h2>Paid bookings, and handovers with proof</h2>
+                <p>
+                  Each car is blocked on the dates it is booked, so you are never double-booked. At pick-up you fill in the check-out form with mileage, fuel and photos, and the customer signs on
+                  screen. On return the check-in form shows what changed, and charges for kilometres, fuel or damage come off the deposit with the photos as proof.
+                </p>
+                <ul className="bx-ticks">
+                  <li>
+                    <Icon name="check" /> Check-out and check-in forms with photos
+                  </li>
+                  <li>
+                    <Icon name="check" /> Digital rental agreement, signed on screen
+                  </li>
+                  <li>
+                    <Icon name="check" /> Deposits held and refunded on record
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <div className="bx-row is-flip">
+              <div className="bx-row__media">
+                <img src="/img/business/commuter.webp" alt="A commuter waiting by the road" loading="lazy" />
+                <div className="bx-card bx-float bx-pass" aria-hidden="true">
+                  <span className="bx-pass__k">Monthly commute pass</span>
+                  <b>Chitungwiza → Harare CBD</b>
+                  <small>Pick-up 06:15 · home 17:30 · Mon–Fri</small>
+                  <div className="bx-pass__foot">
+                    <span className="bx-qr">
+                      {Array.from({ length: 25 }).map((_, i) => (
+                        <i key={i} className={(i * 7) % 3 === 0 || i % 5 === 0 ? "is-on" : ""} />
+                      ))}
+                    </span>
+                    <div>
+                      <span className="is-ok">Paid · valid to 20 Jan</span>
+                      <small>Seat 4 · Toyota Quantum</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="bx-row__copy">
+                <span className="b-kicker">Shuttles, transfers & commute</span>
+                <h2>Sell seats on every run, paid by the week or month</h2>
+                <p>Commuters ask for routes and you bid to run them. Visitors buy city passes and airport transfers. Riders pay upfront, get their pass on WhatsApp, and get reminded to renew.</p>
+                <ul className="bx-ticks">
+                  <li>
+                    <Icon name="check" /> Weekly and monthly commute passes
+                  </li>
+                  <li>
+                    <Icon name="check" /> Airport and hotel transfers
+                  </li>
+                  <li>
+                    <Icon name="check" /> Pick-up lists for every run
+                  </li>
+                </ul>
+              </div>
             </div>
           </Container>
         </section>
 
-        <section className="b-places">
+        {/* ---------- money ---------- */}
+        <section className="bx-money">
           <Container>
-            <span className="b-kicker">One system, everywhere you work</span>
-            <h2>Run your whole bus company on Bus</h2>
-            <p className="b-sub">Not just online booking. Your offices, your conductors and you all work from the same live system, so every seat is counted once and every dollar is accounted for.</p>
-            <div className="b-places__grid">
-              {PLACES.map(([icon, h, p]) => (
-                <article key={h}>
-                  <span className="b-ico b-ico--lg">
-                    <Icon name={icon} />
-                  </span>
-                  <h3>{h}</h3>
-                  <p>{p}</p>
-                </article>
-              ))}
+            <div className="bx-money__grid">
+              <div className="bx-money__copy">
+                <span className="b-kicker">Money</span>
+                <h2>Know where every dollar is, every day</h2>
+                <p>Online sales, counter takings, agents, expenses and payouts in one ledger. Statements and exports your accountant can use straight away.</p>
+                <ul className="bx-ticks">
+                  <li>
+                    <Icon name="check" /> Payouts to EcoCash, OneMoney, InnBucks or bank
+                  </li>
+                  <li>
+                    <Icon name="check" /> Invoices, receipts and fiscal receipts
+                  </li>
+                  <li>
+                    <Icon name="check" /> Profit per trip, route, car or vehicle
+                  </li>
+                  <li>
+                    <Icon name="check" /> Excel and QuickBooks exports
+                  </li>
+                </ul>
+              </div>
+              <div className="bx-card bx-ledger" aria-hidden="true">
+                <div className="bx-ledger__top">
+                  <div>
+                    <span>Available to pay out</span>
+                    <b>$9,214.60</b>
+                  </div>
+                  <span className="bx-btn">Pay me now</span>
+                </div>
+                <div className="bx-ledger__bars">
+                  {[38, 52, 44, 61, 70, 58, 82, 76, 64, 88, 92, 79, 95, 100].map((h, i) => (
+                    <i key={i} style={{ height: `${h}%` }} />
+                  ))}
+                </div>
+                {[
+                  ["Online · TBX4Q7 · 2 seats", "+$24.00", ""],
+                  ["Counter · Road Port office", "+$312.00", ""],
+                  ["Car hire · CAR-86MD2Z", "+$120.00", ""],
+                  ["Payout to EcoCash", "−$2,140.00", "is-out"],
+                ].map(([l, v, c]) => (
+                  <div key={l} className={`bx-ledger__row ${c}`}>
+                    <span>{l}</span>
+                    <b>{v}</b>
+                  </div>
+                ))}
+              </div>
             </div>
           </Container>
         </section>
 
-        <section className="b-catalogue">
+        {/* ---------- catalogue ---------- */}
+        <section className="b-catalogue" id="everything">
           <Container>
-            <h2>{CATALOGUES[catTab].title}</h2>
-            <p className="b-sub">One system for your office, your vehicles and your money. We set it up with you and train your staff.</p>
+            <div className="bx-head">
+              <span className="b-kicker">Everything included</span>
+              <h2>{CATALOGUES[catTab].title}</h2>
+              <p className="b-sub">One system for your office, your vehicles and your money. We set it up with you and train your staff.</p>
+            </div>
             <div className="b-cattabs" role="tablist" aria-label="Type of business">
               {Object.entries(CATALOGUES).map(([k, c]) => (
                 <button key={k} type="button" role="tab" aria-selected={catTab === k} className={catTab === k ? "is-on" : ""} onClick={() => setCatTab(k)}>
@@ -623,28 +860,26 @@ export default function Business() {
                 </article>
               ))}
             </div>
-            <div className="b-custom">
-              <div>
-                <h3>Need something your company does differently?</h3>
-                <p>
-                  Tell us. Our own developers build it for you and set it up: special fares, reports for your accountant, connections to systems you already use, or anything else your operation runs
-                  on.
-                </p>
-              </div>
-              {wa ? (
-                <a
-                  className="m-btn"
-                  href={`https://wa.me/${wa}?text=${encodeURIComponent("Hi Bus, I run a bus company and would like to talk about Bus for Business.")}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <WhatsAppGlyph width="16" height="16" /> Talk to our team
-                </a>
-              ) : (
-                <button className="m-btn" onClick={() => start(null)}>
-                  Talk to our team
+          </Container>
+        </section>
+
+        {/* ---------- region ---------- */}
+        <section className="bx-region">
+          <img src="/img/business/terminal.webp" alt="" loading="lazy" />
+          <Container>
+            <div className="bx-region__in">
+              <h2>Need something your company does differently?</h2>
+              <p>Special fares, reports for your accountant, connections to systems you already use: our own developers build it for you and set it up, so Bus263 runs the way your company works.</p>
+              <div className="bx-hero__cta">
+                {wa ? (
+                  <a className="m-btn m-btn--lg" href={`https://wa.me/${wa}?text=${encodeURIComponent("Hi Bus263, I'd like to talk about Bus263 for Business.")}`} target="_blank" rel="noreferrer">
+                    <WhatsAppGlyph width="16" height="16" /> Talk to our team
+                  </a>
+                ) : null}
+                <button className="bx-ghost" onClick={() => start(null)}>
+                  Start free
                 </button>
-              )}
+              </div>
             </div>
           </Container>
         </section>
@@ -668,7 +903,7 @@ export default function Business() {
                   </div>
                   <ul>
                     <li>
-                      <Icon name="check" /> Online sales on Bus
+                      <Icon name="check" /> Online sales on Bus263
                     </li>
                     <li>
                       <Icon name="check" /> Counter tickets, manifests & boarding
@@ -703,7 +938,7 @@ export default function Business() {
           <Container>
             <div className="b-start__grid">
               <div>
-                <h2>{mode === "signup" ? "Start selling on Bus" : "Welcome back"}</h2>
+                <h2>{mode === "signup" ? "Start selling on Bus263" : "Welcome back"}</h2>
                 <p>
                   {mode === "signup"
                     ? "Your account is ready straight away. Add buses and routes now; we'll call to check your permit and then switch you on."
@@ -725,6 +960,19 @@ export default function Business() {
             </div>
           </Container>
         </section>
+
+        <p className="bx-credits">
+          Photos from Wikimedia Commons:{" "}
+          {CREDITS.map(([who, lic, url], i) => (
+            <span key={url}>
+              {i ? " · " : ""}
+              <a href={url} target="_blank" rel="noreferrer">
+                {who}
+              </a>{" "}
+              ({lic})
+            </span>
+          ))}
+        </p>
       </div>
     </Layout>
   );
@@ -761,7 +1009,7 @@ export function BusinessJoin() {
     }
   };
   return (
-    <Layout title="Join · Bus for Business">
+    <Layout title="Join · Bus263 for Business">
       <div className="b-land">
         <Container>
           <div className="b-join">
@@ -770,7 +1018,7 @@ export function BusinessJoin() {
                 <h1>Link not valid</h1>
                 <p>{error}</p>
                 <Link className="m-btn m-btn--ghost" to="/business">
-                  Go to Bus for Business
+                  Go to Bus263 for Business
                 </Link>
               </div>
             )}
@@ -782,7 +1030,7 @@ export function BusinessJoin() {
                 <h1 className="b-join__h">{info.company}</h1>
                 <p className="b-note">
                   {info.type === "claim"
-                    ? "Your buses and routes are already on Bus. Set up the owner login to manage fares, sell tickets, see manifests and get paid."
+                    ? "Your buses and routes are already on Bus263. Set up the owner login to manage fares, sell tickets, see manifests and get paid."
                     : `Hi ${info.name ? info.name.split(" ")[0] : ""}, set a password to start. You'll sign in with ${info.phone}.`}
                 </p>
                 <div className="b-grid2">

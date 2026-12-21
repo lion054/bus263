@@ -14,7 +14,7 @@
 </div>
 <div class="card mb-4">
     <div class="card-body">
-        <p class="text-muted" style="max-width:760px">Drivers, transport companies and car hire companies who sell on Bus: commute passes, city passes and hire cars. They can list nothing until you verify them. Before you verify: call them, check the ID, driver's licence (for drivers), vehicle registration and that vehicles are fit for customers. Suspending hides all their listings at once. Verifying sends them a WhatsApp and email.</p>
+        <p class="text-muted" style="max-width:760px">Drivers, transport companies and car hire companies who sell on Bus263: commute passes, city passes and hire cars. They can list nothing until you verify them. Before you verify: call them, check the ID, driver's licence (for drivers), vehicle registration and that vehicles are fit for customers. Suspending hides all their listings at once. Verifying sends them a WhatsApp and email.</p>
         <div class="table-responsive">
             <table class="table align-middle">
                 <thead><tr><th>Partner</th><th>Contact</th><th>City</th><th>Vehicle</th><th>Documents</th><th>Live listings</th><th>Joined</th><th style="min-width:300px">Status</th></tr></thead>

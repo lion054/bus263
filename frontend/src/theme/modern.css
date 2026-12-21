@@ -2516,3 +2516,58 @@ body.m-noscroll { overflow: hidden; }
 .m-car.is-out { opacity: .62; }
 .m-car.is-out .m-car__img { filter: grayscale(1); }
 .m-car__out { display: inline-block; align-self: flex-end; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 999px; padding: 3px 10px; margin-bottom: 6px; }
+
+/* "For business" in the menu bar */
+.m-nav .m-nav__biz { margin-left: 6px; padding: 7px 14px !important; border-radius: 999px; background: var(--accent-soft); color: var(--accent) !important; font-weight: 650; }
+.m-nav .m-nav__biz::after { display: none !important; }
+.m-nav .m-nav__biz:hover, .m-nav .m-nav__biz.is-active { background: var(--accent); color: #fff !important; }
+.m-header.is-over:not(.is-scrolled) .m-nav .m-nav__biz { background: rgb(255 255 255 / .16); color: #fff !important; }
+.m-menu__biz { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 4px; padding: 16px 18px; border-radius: 16px; color: #fff !important; text-decoration: none;
+  background-color: #0b1220; background-size: cover; background-position: center; }
+.m-menu__biz span { display: flex; flex-direction: column; gap: 2px; }
+.m-menu__biz b { font-size: 16px; }
+.m-menu__biz small { font-size: 12.5px; color: #cbd5e1; }
+.m-menu__biz svg { width: 20px; height: 20px; flex: none; }
+
+/* a blurred header would trap the full-screen menu inside its own box */
+.m-header.is-menu { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ---------- search fields 2026: calm focus, clean caret, richer menu ---------- */
+.m-field .rs__input, .m-bpf__loc .rs__input { outline: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; caret-color: var(--accent); }
+.m-field .rs__input:focus-visible, .m-bpf__loc .rs__input:focus-visible { outline: none !important; }
+.m-field .rs__input-container { color: var(--ink) !important; }
+.m-search .m-field { border-color: #dfe3ea; border-radius: 14px; transition: border-color .18s ease, box-shadow .25s ease, background-color .18s ease; }
+.m-search .m-field:hover { border-color: #b8c0cc; }
+.m-search .m-field:focus-within { border-color: #111827; box-shadow: 0 0 0 4px rgb(17 24 39 / .06), 0 10px 30px -12px rgb(17 24 39 / .25); }
+.m-search .m-field:focus-within .m-field__label { color: var(--ink); }
+.m-search .m-field__label { transition: color .18s ease; }
+.m-search .rs__single-value { font-weight: 600 !important; }
+.m-search .rs__placeholder { transition: opacity .15s ease; }
+.m-search .m-field:focus-within .rs__placeholder { opacity: .55; }
+/* menu */
+.m-search .rs__menu, .m-bpf__loc .rs__menu { margin-top: 10px !important; border-radius: 18px !important; border: 1px solid #e8ebf0; padding: 6px;
+  box-shadow: 0 24px 60px -18px rgb(15 23 42 / .28), 0 2px 6px rgb(15 23 42 / .06) !important; animation: ps-in .22s cubic-bezier(.2, .8, .2, 1); }
+.m-search .rs__menu-list, .m-bpf__loc .rs__menu-list { padding: 0 !important; max-height: 340px !important; scrollbar-width: thin; }
+.m-search .rs__option, .m-bpf__loc .rs__option { border-radius: 12px; padding: 9px 10px !important; transition: background-color .12s ease; }
+.m-search .rs__option--is-selected, .m-bpf__loc .rs__option--is-selected { background: #f3f4f6 !important; color: var(--ink) !important; }
+.m-search .rs__option--is-selected .ps-opt__sub, .m-bpf__loc .rs__option--is-selected .ps-opt__sub { color: var(--muted); }
+.m-search .rs__group-heading, .m-bpf__loc .rs__group-heading { padding: 10px 10px 6px !important; }
+@keyframes ps-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.ps-row { display: flex; align-items: center; gap: 12px; }
+.ps-ico { flex: none; width: 36px; height: 36px; border-radius: 10px; background: #f3f4f6; color: #4b5563; display: grid; place-items: center; transition: background-color .12s, color .12s; }
+.ps-ico svg { width: 17px; height: 17px; }
+.rs__option--is-focused .ps-ico { background: var(--accent-soft, #fdecec); color: var(--accent); }
+.ps-opt__main mark { background: none; color: var(--ink); font-weight: 700; padding: 0; }
+.ps-opt__main { font-weight: 500; color: #374151; }
+.ps-key { margin-left: auto; font-size: 11px; color: #9ca3af; border: 1px solid #e5e7eb; border-radius: 6px; padding: 1px 6px; opacity: 0; transition: opacity .12s; }
+.rs__option--is-focused .ps-key { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .m-search .rs__menu { animation: none; } }
+.ps-far { font-style: normal; color: #b45309; }
+.ps-ico--far { background: #fff7ed; color: #c2410c; }
+/* payment method logos at checkout */
+.m-pay__badges { align-items: center; gap: 8px; margin-top: 8px; }
+.m-pay__badges em { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 8px; background: #fff; border: 1px solid #e5e7eb; color: #334155; font-size: 11.5px; }
+.m-pay__badges .m-pay__logo { padding: 0 9px; }
+.m-pay__logo img { display: block; height: 16px; width: auto; max-width: 74px; object-fit: contain; }
+.m-pay__logo img[alt="Mastercard"] { height: 22px; }
+.m-pay__logo img[alt="Omari"], .m-pay__logo img[alt="InnBucks"] { height: 18px; }

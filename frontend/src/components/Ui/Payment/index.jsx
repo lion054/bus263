@@ -237,8 +237,9 @@ const Payment = ({
 
   const symbol = webSettingData?.currency_symbol || "$";
   const amount = Number(allBookingInformation?.totalprice);
+  const PAY_LOGO = { EcoCash: "/img/pay/ecocash.webp", InnBucks: "/img/pay/innbucks.webp", Omari: "/img/pay/omari.webp", Visa: "/img/pay/visa.svg", Mastercard: "/img/pay/mastercard.svg" };
   const METHOD = {
-    linkwa: { label: "Mobile money or card", hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard", badges: ["EcoCash", "OneMoney", "InnBucks", "Omari", "SmileCash", "Visa", "Mastercard"] },
+    linkwa: { label: "Mobile money or card", hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard", badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney", "SmileCash"] },
     stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },
     sslcommerz: { label: "SSLCommerz", hint: "Cards and mobile wallets" },
     paypal: { label: "PayPal", hint: "Pay with your PayPal account" },
@@ -274,7 +275,17 @@ const Payment = ({
               <span className="m-pay__txt">
                 <b>{m.label}</b>
                 {m.badges ? (
-                  <span className="m-pay__badges">{m.badges.map((b) => <em key={b}>{b}</em>)}</span>
+                  <span className="m-pay__badges">
+                    {m.badges.map((b) =>
+                      PAY_LOGO[b] ? (
+                        <em key={b} className="m-pay__logo" title={b}>
+                          <img src={PAY_LOGO[b]} alt={b} loading="lazy" />
+                        </em>
+                      ) : (
+                        <em key={b}>{b}</em>
+                      )
+                    )}
+                  </span>
                 ) : (m.hint && <small>{m.hint}</small>)}
               </span>
             </label>

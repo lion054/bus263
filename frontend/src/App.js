@@ -30,6 +30,7 @@ const AllReview = lazy(() => import("./pages/AllReview"));
 const AllWork = lazy(() => import("./pages/AllWork"));
 const Booking = lazy(() => import("./pages/Booking"));
 const Connections = lazy(() => import("./pages/Connections"));
+const TripPlan = lazy(() => import("./pages/TripPlan"));
 const Cars = lazy(() => import("./pages/Cars"));
 const Trains = lazy(() => import("./pages/Trains"));
 const Passes = lazy(() => import("./pages/Passes"));
@@ -155,6 +156,7 @@ function App() {
           <Route exact path="/signup" component={Signup} />
           <Route exact path="/booking" component={Booking} />
           <Route exact path="/connections" component={Connections} />
+          <Route exact path="/trip-plan" component={TripPlan} />
           <Route exact path="/cars" component={Cars} />
           <Route exact path="/trains" component={Trains} />
           <Route exact path="/passes" component={Passes} />

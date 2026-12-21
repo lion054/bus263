@@ -44,8 +44,8 @@ $wa = function ($phone) {
                             <thead><tr><th>Name</th><th>Phone</th><th>Pick-up area</th><th>Times</th><th>Joined</th><th></th></tr></thead>
                             <?php foreach ($vs as $v) :
                                 $msg = $r['bids']
-                                    ? "Hi {$v->name}, good news from Bus: a driver now runs {$r['from']} → {$r['to']} ({$r['depart_time']}). Book your seat on the Passes page before it fills."
-                                    : "Hi {$v->name}, thanks for asking for {$r['from']} → {$r['to']} on Bus. " . $r['wanted'] . ' people want it so far; we will tell you as soon as a driver takes it.'; ?>
+                                    ? "Hi {$v->name}, good news from Bus263: a driver now runs {$r['from']} → {$r['to']} ({$r['depart_time']}). Book your seat on the Passes page before it fills."
+                                    : "Hi {$v->name}, thanks for asking for {$r['from']} → {$r['to']} on Bus263. " . $r['wanted'] . ' people want it so far; we will tell you as soon as a driver takes it.'; ?>
                                 <tr><td><?= esc($v->name) ?><?= $v->is_requester ? ' <span class="badge bg-info">asked first</span>' : '' ?></td><td><?= esc($v->phone) ?></td><td><?= esc($v->pickup_area ?: '—') ?></td><td><?= esc($v->depart_time ?: $r['depart_time']) ?><?= ($v->return_time ?: $r['return_time']) ? ' · back ' . esc($v->return_time ?: $r['return_time']) : '' ?></td><td class="text-muted"><?= esc(date('j M H:i', strtotime($v->created_at))) ?></td>
                                     <td><a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="https://wa.me/<?= esc($wa($v->phone)) ?>?text=<?= rawurlencode($msg) ?>"><i class="fab fa-whatsapp me-1"></i>WhatsApp</a></td></tr>
                             <?php endforeach ?>

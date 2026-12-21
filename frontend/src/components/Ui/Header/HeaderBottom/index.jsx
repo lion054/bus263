@@ -26,7 +26,9 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
   // lock page scroll while the menu is open
   useEffect(() => {
     document.documentElement.style.overflow = open ? "hidden" : "";
-    return () => { document.documentElement.style.overflow = ""; };
+    return () => {
+      document.documentElement.style.overflow = "";
+    };
   }, [open]);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && setOpen(false);
@@ -64,7 +66,7 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
   };
 
   return (
-    <header className={`m-header ${overHero ? "is-over" : ""}`}>
+    <header className={`m-header ${overHero ? "is-over" : ""} ${open ? "is-menu" : ""}`}>
       <Container>
         <div className="m-header__bar">
           <Link to="/" className="m-header__logo" aria-label="Home">
@@ -81,6 +83,9 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
             <Popup trigger={trackTrigger} position="bottom center" closeOnDocumentClick>
               <TrackOrder />
             </Popup>
+            <Link to="/business" className={`m-nav__biz${pathname.startsWith("/business") ? " is-active" : ""}`}>
+              For business
+            </Link>
           </nav>
 
           <div className="m-header__actions">
@@ -98,14 +103,7 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
             <button type="button" className="m-btn" style={{ padding: "10px 16px" }} onClick={bookNow} data-haptic="medium">
               Book a seat
             </button>
-            <button
-              type="button"
-              className={`m-burger ${open ? "is-open" : ""}`}
-              aria-label="Toggle menu"
-              aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
-              data-haptic="selection"
-            >
+            <button type="button" className={`m-burger ${open ? "is-open" : ""}`} aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-haptic="selection">
               <span />
               <span />
               <span />
@@ -119,7 +117,9 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
         <nav className="m-menu__panel" aria-label="Menu">
           <div className="m-menu__head">
             <img src="/brand/bus263-logo-web.png" alt="BUS263" height="34" />
-            <button type="button" className="m-menu__close" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>✕</button>
+            <button type="button" className="m-menu__close" onClick={() => setOpen(false)} aria-label="Close menu" tabIndex={open ? 0 : -1}>
+              ✕
+            </button>
           </div>
 
           <p className="m-menu__kicker">Book</p>
@@ -133,33 +133,66 @@ const HeaderBottom = ({ userProfileInfo, isLoading }) => {
               { to: "/ticket-tracking", label: "Track ticket", icon: "ticket" },
             ].map((l) => (
               <Link key={l.to} to={l.to} className="m-menu__tile" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)}>
-                <span className="m-menu__icon"><Icon name={l.icon} /></span>
+                <span className="m-menu__icon">
+                  <Icon name={l.icon} />
+                </span>
                 <b>{l.label}</b>
               </Link>
             ))}
           </div>
 
+          <Link to="/business" className="m-menu__biz" tabIndex={open ? 0 : -1} onClick={() => setOpen(false)} style={{ backgroundImage: "linear-gradient(120deg, rgb(2 6 23 / .86), rgb(2 6 23 / .55)), url(/img/business/coach-road-sm.webp)" }}>
+            <span>
+              <b>Bus263 for Business</b>
+              <small>Sell your bus seats, hire cars and passes on Bus263</small>
+            </span>
+            <Icon name="arrow" />
+          </Link>
+
           <p className="m-menu__kicker">More</p>
           <div className="m-menu__list">
-            <Link to="/blog" tabIndex={open ? 0 : -1}>Travel guides <Icon name="arrow" /></Link>
-            <Link to="/faq" tabIndex={open ? 0 : -1}>Help &amp; FAQ <Icon name="arrow" /></Link>
-            <Link to="/about" tabIndex={open ? 0 : -1}>About us <Icon name="arrow" /></Link>
+            <Link to="/blog" tabIndex={open ? 0 : -1}>
+              Travel guides <Icon name="arrow" />
+            </Link>
+            <Link to="/faq" tabIndex={open ? 0 : -1}>
+              Help &amp; FAQ <Icon name="arrow" />
+            </Link>
+            <Link to="/about" tabIndex={open ? 0 : -1}>
+              About us <Icon name="arrow" />
+            </Link>
             {signedIn ? (
               <Link to="/tickets" tabIndex={open ? 0 : -1}>
-                <span className="m-menu__me"><span className="m-avatar">{initial}</span> My tickets</span> <Icon name="arrow" />
+                <span className="m-menu__me">
+                  <span className="m-avatar">{initial}</span> My tickets
+                </span>{" "}
+                <Icon name="arrow" />
               </Link>
             ) : (
-              <Link to="/login" tabIndex={open ? 0 : -1}>{t("navigation_login_button", "Log in")} <Icon name="arrow" /></Link>
+              <Link to="/login" tabIndex={open ? 0 : -1}>
+                {t("navigation_login_button", "Log in")} <Icon name="arrow" />
+              </Link>
             )}
           </div>
 
           <div className="m-menu__foot">
-            <button type="button" className="m-menu__book" onClick={() => { setOpen(false); bookNow(); }} tabIndex={open ? 0 : -1}>
+            <button
+              type="button"
+              className="m-menu__book"
+              onClick={() => {
+                setOpen(false);
+                bookNow();
+              }}
+              tabIndex={open ? 0 : -1}
+            >
               Book a seat
             </button>
             <div className="m-menu__help">
-              <a href="tel:+263777749798" tabIndex={open ? 0 : -1}><Icon name="phone" /> Call</a>
-              <a href="https://wa.me/263777749798" target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}><Icon name="headset" /> WhatsApp</a>
+              <a href="tel:+263777749798" tabIndex={open ? 0 : -1}>
+                <Icon name="phone" /> Call
+              </a>
+              <a href="https://wa.me/263777749798" target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
+                <Icon name="headset" /> WhatsApp
+              </a>
             </div>
           </div>
         </nav>

@@ -7,7 +7,7 @@ use Modules\Business\Libraries\Coach;
 use Modules\Mobility\Libraries\AppSettings;
 use Modules\Mobility\Libraries\Notify;
 
-/** Admin → Bus for Business: coach companies, their payouts and the plans. Behind authGuard. */
+/** Admin → Bus263 for Business: coach companies, their payouts and the plans. Behind authGuard. */
 class Admin extends BaseController
 {
     protected string $vp = 'Modules\Business\Views\\';
@@ -45,7 +45,7 @@ class Admin extends BaseController
         foreach ($this->db->query('SELECT status, COUNT(*) n FROM coach_companies WHERE deleted_at IS NULL GROUP BY status')->getResult() as $r) $counts[$r->status] = (int) $r->n;
         $mrr = (float) $this->db->query("SELECT COALESCE(SUM(p.monthly_fee),0) s FROM coach_companies c JOIN saas_plans p ON p.code = c.plan WHERE c.status = 'active' AND c.deleted_at IS NULL AND (c.trial_ends IS NULL OR c.trial_ends < CURDATE())")->getRow()->s;
         $comm = (float) $this->db->query("SELECT COALESCE(SUM(commission),0) s FROM coach_ledger WHERE type = 'sale' AND created_at >= ?", [date('Y-m-01')])->getRow()->s; // booking fees
-        return view($this->vp . 'companies', $this->base(compact('rows', 'counts', 'status', 'mrr', 'comm') + ['title' => 'Coach companies', 'pageheading' => 'Bus for Business · Coach companies']));
+        return view($this->vp . 'companies', $this->base(compact('rows', 'counts', 'status', 'mrr', 'comm') + ['title' => 'Coach companies', 'pageheading' => 'Bus263 for Business · Coach companies']));
     }
 
     public function company($id)
@@ -73,9 +73,9 @@ class Admin extends BaseController
             case 'approve':
                 $this->db->table('coach_companies')->where('id', $co->id)->update(['status' => 'active', 'approved_at' => $co->approved_at ?: $now, 'updated_at' => $now]);
                 $this->c->setLive((int) $co->id, true);
-                $msg = "{$co->name} is approved. Your departures are now on sale to passengers on Bus.";
+                $msg = "{$co->name} is approved. Your departures are now on sale to passengers on Bus263.";
                 if ($owner) Notify::whatsapp($owner->phone, 'admin_alert', [$msg . ' ' . AppSettings::siteUrl() . '/business/app']);
-                if ($co->email) Notify::email($co->email, "You're live on Bus", "You're live, {$co->name}", $msg, [], ['Open your dashboard', AppSettings::siteUrl() . '/business/app'], 'biz_approved');
+                if ($co->email) Notify::email($co->email, "You're live on Bus263", "You're live, {$co->name}", $msg, [], ['Open your dashboard', AppSettings::siteUrl() . '/business/app'], 'biz_approved');
                 return $back->with('message', 'Approved and live');
             case 'suspend':
                 $this->db->table('coach_companies')->where('id', $co->id)->update(['status' => 'suspended', 'updated_at' => $now]);
@@ -117,7 +117,7 @@ class Admin extends BaseController
         }
         usort($rows, fn ($a, $b) => $b['m']['available'] <=> $a['m']['available']);
         $history = $this->db->query("SELECT l.*, c.name FROM coach_ledger l JOIN coach_companies c ON c.id = l.company_id WHERE l.type IN ('payout','topup') ORDER BY l.id DESC LIMIT 100")->getResult();
-        return view($this->vp . 'payouts', $this->base(compact('rows', 'history') + ['today' => date('D'), 'title' => 'Coach payouts', 'pageheading' => 'Bus for Business · Payouts']));
+        return view($this->vp . 'payouts', $this->base(compact('rows', 'history') + ['today' => date('D'), 'title' => 'Coach payouts', 'pageheading' => 'Bus263 for Business · Payouts']));
     }
 
     public function savePayout()
@@ -143,7 +143,7 @@ class Admin extends BaseController
     {
         if ($r = $this->guard()) return $r;
         $plans = $this->db->table('saas_plans')->orderBy('sort')->get()->getResult();
-        return view($this->vp . 'plans', $this->base(compact('plans') + ['title' => 'Plans', 'pageheading' => 'Bus for Business · Plans']));
+        return view($this->vp . 'plans', $this->base(compact('plans') + ['title' => 'Plans', 'pageheading' => 'Bus263 for Business · Plans']));
     }
 
     public function savePlans()

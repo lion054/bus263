@@ -8,7 +8,7 @@ use Modules\Mobility\Libraries\AppSettings;
 use Modules\Mobility\Libraries\Notify;
 
 /**
- * Bus for Business API (modules/api/v1/business). Staff sign in with phone + password and
+ * Bus263 for Business API (modules/api/v1/business). Staff sign in with phone + password and
  * send the token as X-Business-Token. Roles limit what each person can do (Coach::ROLES).
  */
 class Hub extends BaseController
@@ -82,7 +82,7 @@ class Hub extends BaseController
         if (!$this->user) return $this->fail(401, 'Please sign in');
         $this->company = $this->c->company((int) $this->user->company_id);
         if (!$this->company) return $this->fail(401, 'Please sign in');
-        if ($this->company->status === 'suspended') return $this->fail(403, 'This account is suspended. Please contact Bus.');
+        if ($this->company->status === 'suspended') return $this->fail(403, 'This account is suspended. Please contact Bus263.');
         if ($need) {
             $ok = false;
             foreach ((array) $need as $n) $ok = $ok || Coach::can($this->user, $n);
@@ -157,7 +157,7 @@ class Hub extends BaseController
         $plan = $this->db->table('saas_plans')->where('code', (string) ($in['plan'] ?? 'starter'))->where('status', 1)->get()->getRow();
         if (mb_strlen($company) < 2) $e['company'] = 'Your company name as passengers know it';
         elseif ($this->db->table('coach_companies')->where('LOWER(name)', strtolower($company))->where('deleted_at', null)->countAllResults()) {
-            $e['company'] = 'This company is already on Bus. Ask us for its claim link, or sign in.';
+            $e['company'] = 'This company is already on Bus263. Ask us for its claim link, or sign in.';
         }
         if (mb_strlen($name) < 2) $e['name'] = 'Your full name';
         if (!preg_match('/^\+?\d{9,15}$/', $phone)) $e['phone'] = 'A valid phone number';
@@ -182,7 +182,7 @@ class Hub extends BaseController
         $this->db->transComplete();
         Notify::admin("New coach operator: $company", "$company ($name, $phone) signed up on the {$plan->name} plan. Check their operator permit and approve them.", [], null,
             rtrim(base_url(), '/') . '/modules/backend/business/companies');
-        Notify::email($email, 'Welcome to Bus for Business', "Welcome, {$company}", "Hi " . explode(' ', $name)[0] . ", your account is ready. Add your buses and routes now; we'll call you to check your operator permit, then your departures go live for passengers across Bus.", [], ['Open your dashboard', AppSettings::siteUrl() . '/business/app'], 'biz_welcome');
+        Notify::email($email, 'Welcome to Bus263 for Business', "Welcome, {$company}", "Hi " . explode(' ', $name)[0] . ", your account is ready. Add your buses and routes now; we'll call you to check your operator permit, then your departures go live for passengers across Bus263.", [], ['Open your dashboard', AppSettings::siteUrl() . '/business/app'], 'biz_welcome');
         return $this->ok(['token' => $this->issueToken($uid)], 201);
     }
 
@@ -203,7 +203,7 @@ class Hub extends BaseController
         return $this->ok(['signed_out' => true]);
     }
 
-    /** Claim link for an operator already on Bus, or a staff invite. GET shows who, POST sets the password. */
+    /** Claim link for an operator already on Bus263, or a staff invite. GET shows who, POST sets the password. */
     public function invite($token = null)
     {
         $token = preg_replace('/[^a-f0-9]/', '', (string) $token);
@@ -266,7 +266,7 @@ class Hub extends BaseController
             ['key' => 'routes', 'label' => 'Add a route and departure times', 'done' => count($routes) > 0],
             ['key' => 'payout', 'label' => 'Tell us where to pay you', 'done' => (bool) $this->company->payout_method],
             ['key' => 'staff', 'label' => 'Invite your booking clerks', 'done' => $staff > 1],
-            ['key' => 'approved', 'label' => 'Get approved by Bus', 'done' => $this->company->status === 'active'],
+            ['key' => 'approved', 'label' => 'Get approved by Bus263', 'done' => $this->company->status === 'active'],
         ];
         return $this->ok([
             'user' => $this->userOut($this->user), 'company' => $this->companyOut($this->company),
@@ -316,7 +316,7 @@ class Hub extends BaseController
         $fleet = $this->db->table('fleets')->where('id', (int) ($in['fleet_id'] ?? 0))->where('status', 1)->get()->getRow();
         $e = [];
         if (mb_strlen($reg) < 4) $e['reg_no'] = 'Number plate';
-        elseif ($this->db->table('vehicles')->where('reg_no', $reg)->where('deleted_at', null)->where('id <>', $row->id ?? 0)->countAllResults()) $e['reg_no'] = 'This plate is already on Bus';
+        elseif ($this->db->table('vehicles')->where('reg_no', $reg)->where('deleted_at', null)->where('id <>', $row->id ?? 0)->countAllResults()) $e['reg_no'] = 'This plate is already on Bus263';
         if (!$fleet) $e['fleet_id'] = 'Choose the seat layout';
         if ($e) return $this->fail(422, 'Please check the highlighted fields', $e);
         $now = date('Y-m-d H:i:s');
@@ -419,7 +419,7 @@ class Hub extends BaseController
         $e = [];
         if (mb_strlen($name) < 2) $e['name'] = 'Full name';
         if (!preg_match('/^\+?\d{9,15}$/', $phone)) $e['phone'] = 'Their phone number';
-        elseif ($this->userByPhone($phone)) $e['phone'] = 'This number already has a login on Bus';
+        elseif ($this->userByPhone($phone)) $e['phone'] = 'This number already has a login on Bus263';
         $pct = $in['commission_pct'] ?? null;
         if ($role === 'agent' && $pct !== null && $pct !== '' && ((float) $pct < 0 || (float) $pct > 50)) $e['commission_pct'] = 'Commission must be between 0 and 50%';
         if ($e) return $this->fail(422, 'Please check the highlighted fields', $e);
@@ -429,7 +429,7 @@ class Hub extends BaseController
             'invite_token' => $token, 'commission_pct' => $role === 'agent' ? round((float) ($pct ?: 0), 2) : null,
             'office' => mb_substr(trim((string) ($in['office'] ?? '')), 0, 80) ?: null, 'created_at' => $now, 'updated_at' => $now]);
         $link = AppSettings::siteUrl() . '/business/join/' . $token;
-        Notify::whatsapp($phone, 'admin_alert', ["{$this->user->name} added you to {$this->company->name} on Bus as " . Coach::ROLES[$role]['label'] . ". Set your password here: $link"]);
+        Notify::whatsapp($phone, 'admin_alert', ["{$this->user->name} added you to {$this->company->name} on Bus263 as " . Coach::ROLES[$role]['label'] . ". Set your password here: $link"]);
         return $this->ok(['invite_link' => $link], 201);
     }
 
@@ -539,7 +539,7 @@ class Hub extends BaseController
         if ($m['due'] <= 0) return $this->fail(422, 'Nothing to pay');
         $ref = 'SUB-' . $this->company->id . '-' . strtoupper(bin2hex(random_bytes(3)));
         $res = (new \Modules\Paymethod\Controllers\Api\Paymentgateway())->linkwaPayment([
-            'total_amount' => $m['due'], 'tran_id' => $ref, 'name' => 'Bus for Business ' . $ref, 'description' => $this->company->name . ' account balance',
+            'total_amount' => $m['due'], 'tran_id' => $ref, 'name' => 'Bus263 for Business ' . $ref, 'description' => $this->company->name . ' account balance',
             'callback_url' => AppSettings::siteUrl() . '/business/app?tab=money', 'cus_name' => $this->user->name, 'cus_email' => $this->company->email, 'cus_phone' => $this->user->phone,
         ]);
         return ($res['status'] ?? '') === 'success' ? $this->ok(['pay_url' => $res['data']['url']]) : $this->fail(503, $res['message'] ?? 'Payments are not available right now');

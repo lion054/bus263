@@ -1270,6 +1270,25 @@ class Ticket extends BaseController
                 $ticket->trip_end_time = $gettripdata->end_time;
                 $ticket->travelerPick = $travelartripdata->pl_name;
                 $ticket->travelerDrop = $travelartripdata->dl_name;
+                // when this passenger boards and gets off (their own stops, not the whole route)
+                $ticket->departs_at = $ticket->arrives_at = null;
+                if ($gettripdata && $travelartripdata && strtotime($ticket->journeydata . ' ' . $gettripdata->start_time)) {
+                    $base = strtotime(date('Y-m-d', strtotime($ticket->journeydata)) . ' ' . $gettripdata->start_time);
+                    $offsets = [];
+                    if ($db->tableExists('trip_stop_times')) {
+                        foreach ($db->table('trip_stop_times')->where('trip_id', $ticket->trip_id)->get()->getResult() as $o) $offsets[(int) $o->location_id] = (int) $o->offset_min;
+                    }
+                    $at = function ($loc) use ($offsets, $gettripdata) {
+                        if (isset($offsets[(int) $loc])) return $offsets[(int) $loc];
+                        if ((int) $loc === (int) $gettripdata->pick_location_id) return 0;
+                        if ((int) $loc === (int) $gettripdata->drop_location_id) return (int) round((float) $gettripdata->journey_hour * 60);
+                        return null;
+                    };
+                    $p = $at($travelartripdata->pick_location_id);
+                    $d = $at($travelartripdata->drop_location_id);
+                    if ($p !== null) $ticket->departs_at = date('Y-m-d\\TH:i', $base + $p * 60);
+                    if ($d !== null) $ticket->arrives_at = date('Y-m-d\\TH:i', $base + $d * 60);
+                }
 
                 // Calculate pricing and total values
                 $ticket->discount = (float)$ticket->discount;

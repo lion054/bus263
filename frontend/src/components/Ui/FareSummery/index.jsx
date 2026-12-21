@@ -351,7 +351,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
           </div>
 
           <div>
-            {journeyInfo?.isRoundTrip ? (
+            {journeyInfo?.isRoundTrip && !journeyInfo?.connection ? (
               <>
                 <div>
                   {bookingInfo?.aseat == "" ? "0" : `${bookingInfo?.aseat}`} {languageData?.adult ? languageData?.adult[webSettingData?.language] : "adult"}
@@ -374,7 +374,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
       <Amount>
         <DepartureAmmount>
           <BaseFare>
-            <div>{languageData?.side_bar_base_fare_title[webSettingData?.language]}</div>
+            <div>{journeyInfo?.connection ? "Bus 1 fare" : languageData?.side_bar_base_fare_title[webSettingData?.language]}</div>
 
             {taxApi?.tax_type === "exclusive" ? (
               <>

@@ -220,23 +220,22 @@ const TravellerInformation = ({
     }
   };
 
-  const showReturnPassengersFields = () => {
-    if (
-      roundTripPassengers.length > 1 &&
-      roundTripPassengers.length < webSettingData?.max_ticket + 1
-    ) {
-      return roundTripPassengers.slice(1).map((passenger, index) => (
-        <div key={index}>
-          <br />
-          <ReturnTravellerInformation
-            passengerIndex={index + 2}
-            values={values}
-            handleChange={handleChange}
-          />
-        </div>
-      ));
-    }
+  // The return block uses the same fields (first2, renid2…) as the passengers above, so only list
+  // travellers not already entered there. A connection carries the same people on both buses: none.
+  const extraReturnPassengers = () => {
+    if (journeyInfo?.connection || !Array.isArray(roundTripPassengers)) return [];
+    const shown = Math.max(1, Array.isArray(extraPassengers) ? extraPassengers.length : 1);
+    if (roundTripPassengers.length >= webSettingData?.max_ticket + 1) return [];
+    return roundTripPassengers.slice(shown).map((_, i) => shown + i + 1);
   };
+
+  const showReturnPassengersFields = () =>
+    extraReturnPassengers().map((n) => (
+      <div key={n}>
+        <br />
+        <ReturnTravellerInformation passengerIndex={n} values={values} handleChange={handleChange} />
+      </div>
+    ));
 
   const allBookingInformation = {
     totalprice: fareSummery?.grandTotal,
@@ -461,9 +460,7 @@ const TravellerInformation = ({
       {/* end Nationality */}
 
       {showExtraPassengersFields()}
-      {roundTripPassengers.length > 1 && (
-        <InformationHeader>Return Information</InformationHeader>
-      )}
+      {extraReturnPassengers().length > 0 && <InformationHeader>Return Information</InformationHeader>}
 
       {showReturnPassengersFields()}
 
