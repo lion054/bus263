@@ -96,7 +96,9 @@ class Hub extends BaseController
         $plan = $this->c->plan($c->plan);
         return [
             'id' => (int) $c->id, 'name' => $c->name, 'slug' => $c->slug, 'logo' => \Modules\Mobility\Libraries\Mobility::mediaUrl($c->logo), 'color' => $c->color,
-            'about' => $c->about, 'phone' => $c->phone, 'email' => $c->email, 'status' => $c->status, 'plan' => Coach::planOut($plan),
+            'about' => $c->about, 'phone' => $c->phone, 'email' => $c->email, 'status' => $c->status, 'contracted' => !empty($c->contracted),
+            // no signed contract: full fare, no plan fee, no sending fee
+            'plan' => empty($c->contracted) ? ['commission_pct' => 0.0, 'monthly_fee' => 0.0] + Coach::planOut($plan) : Coach::planOut($plan),
             'trial_ends' => $c->trial_ends, 'in_trial' => $c->trial_ends && $c->trial_ends >= date('Y-m-d'),
             'payout_method' => $c->payout_method, 'payout_account' => $c->payout_account, 'permit_number' => $c->permit_number,
             'page_url' => AppSettings::siteUrl() . '/operator/' . $c->slug,

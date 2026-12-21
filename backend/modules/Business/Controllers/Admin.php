@@ -88,6 +88,10 @@ class Admin extends BaseController
                 $trial = $this->request->getPost('trial_ends');
                 $this->db->table('coach_companies')->where('id', $co->id)->update(['plan' => $code, 'trial_ends' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $trial) ? $trial : null, 'updated_at' => $now]);
                 return $back->with('message', 'Plan saved');
+            case 'contract':
+                $on = (int) (bool) $this->request->getPost('contracted');
+                $this->db->table('coach_companies')->where('id', $co->id)->update(['contracted' => $on, 'updated_at' => $now]);
+                return $back->with('message', $on ? 'Contract signed: plan commission and sending fees now apply to new sales and payouts' : 'No contract: full fares are paid out, Bus263 keeps only the booking fee');
             case 'claim':
                 $token = bin2hex(random_bytes(32));
                 $this->db->table('coach_companies')->where('id', $co->id)->update(['claim_token' => $token, 'updated_at' => $now]);
@@ -131,7 +135,8 @@ class Admin extends BaseController
         $avail = $this->c->money($co)['available'];
         if ($amount > $avail + 0.01) return $back->with('fail', 'That is more than the $' . number_format($avail, 2) . ' available');
         // The operator pays the cost of sending their money: it comes out of the payout.
-        [$fee, $net] = \Modules\Mobility\Libraries\AppSettings::payoutSplit($amount, $co->payout_method);
+        // No signed contract: we send the full amount and pay the sending cost ourselves.
+        [$fee, $net] = !empty($co->contracted) ? \Modules\Mobility\Libraries\AppSettings::payoutSplit($amount, $co->payout_method) : [0.0, $amount];
         $label = \Modules\Mobility\Libraries\AppSettings::PAYOUT_METHODS[$co->payout_method] ?? ($co->payout_method ?: 'operator');
         $this->db->table('coach_ledger')->insert(['company_id' => $co->id, 'type' => 'payout', 'amount' => -$amount, 'gross' => $amount, 'commission' => $fee, 'ref' => 'PO-' . ($ref ?: strtoupper(bin2hex(random_bytes(4)))),
             'note' => 'Sent $' . number_format($net, 2) . ' to ' . $label . ($co->payout_account ? ' ' . $co->payout_account : '') . ($fee > 0 ? ' · sending fee $' . number_format($fee, 2) : ''), 'available_on' => date('Y-m-d'), 'created_at' => date('Y-m-d H:i:s')]);

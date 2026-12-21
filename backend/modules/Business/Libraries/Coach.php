@@ -502,7 +502,8 @@ class Coach
         // on the fare (Starter 2%); the operator gets the rest of the fare.
         $fee = round((float) ($ticket->booking_fee ?? 0), 2);
         $fare = round((float) $ticket->paidamount - $fee, 2);
-        $cut = round($fare * (float) $this->plan($company->plan)->commission_pct / 100, 2);
+        // No signed contract: the operator gets the full fare; Bus263 keeps only the passenger's booking fee.
+        $cut = !empty($company->contracted) ? round($fare * (float) $this->plan($company->plan)->commission_pct / 100, 2) : 0.0;
         $this->db->query('INSERT IGNORE INTO coach_ledger (company_id, type, amount, gross, commission, ref, note, available_on, created_at) VALUES (?,?,?,?,?,?,?,?,?)', [
             $company->id, 'sale', round($fare - $cut, 2), $fare, round($fee + $cut, 2), $ticket->booking_id, 'Online ticket',
             date('Y-m-d', strtotime(substr((string) $ticket->journeydata, 0, 10) . ' +1 day')), date('Y-m-d H:i:s'),
@@ -537,7 +538,7 @@ class Coach
      */
     public function chargeFees(object $company, ?string $planCode = null): void
     {
-        if ($company->status !== 'active') return;
+        if ($company->status !== 'active' || empty($company->contracted)) return; // no contract: no plan fees
         $plan = $this->plan($planCode ?? $company->plan);
         $fee = (float) $plan->monthly_fee;
         if ($fee <= 0) return;
@@ -607,7 +608,7 @@ class Coach
         return [
             'available' => round($available, 2), 'pending' => round($pending, 2), 'due' => $available < 0 ? round(-$available, 2) : 0,
             'month' => ['online' => round($gross30, 2), 'commission' => round($comm30, 2), 'counter' => round($counter30, 2)],
-            'paid_out' => round($paidOut, 2), 'next_payout' => $next, 'payout_fees' => \Modules\Mobility\Libraries\AppSettings::payoutFees(),
+            'paid_out' => round($paidOut, 2), 'next_payout' => $next, 'payout_fees' => !empty($company->contracted) ? \Modules\Mobility\Libraries\AppSettings::payoutFees() : null,
             'ledger' => array_map(fn ($r) => ['id' => (int) $r['id'], 'type' => $r['type'], 'amount' => (float) $r['amount'], 'gross' => $r['gross'] !== null ? (float) $r['gross'] : null,
                 'commission' => $r['commission'] !== null ? (float) $r['commission'] : null, 'ref' => $r['ref'], 'note' => $r['note'], 'available_on' => $r['available_on'], 'created_at' => $r['created_at']], $rows),
         ];

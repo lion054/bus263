@@ -11,13 +11,13 @@
         <?php if (!$rows) : ?><tr><td colspan="6" class="text-center text-muted py-4">No balances yet.</td></tr><?php endif ?>
         <?php foreach ($rows as ['co' => $c, 'm' => $x, 'plan' => $p]) : $dueToday = str_contains((string) $p->payout_days, $today) && $x['available'] > 0 ?>
             <tr class="<?= $dueToday ? 'table-warning' : '' ?>">
-                <td><a href="<?= base_url('modules/backend/business/companies/' . $c->id) ?>"><b><?= esc($c->name) ?></b></a><div class="small text-muted"><?= esc($p->name) ?></div></td>
+                <td><a href="<?= base_url('modules/backend/business/companies/' . $c->id) ?>"><b><?= esc($c->name) ?></b></a><div class="small text-muted"><?= esc($p->name) ?><?= empty($c->contracted) ? ' · <span class="text-warning">no contract: full fare</span>' : '' ?></div></td>
                 <td class="small"><?= $c->payout_method ? esc($labels[$c->payout_method] ?? $c->payout_method) . '<br><span class="font-monospace">' . esc($c->payout_account) . '</span>' : '<span class="text-danger">Not set</span>' ?></td>
                 <td class="small"><?= esc(str_replace(',', ', ', $p->payout_days)) ?><?= $dueToday ? ' <span class="badge bg-warning text-dark">Today</span>' : '' ?></td>
                 <td class="text-end text-muted"><?= $m($x['pending']) ?></td>
                 <td class="text-end fw-bold <?= $x['available'] < 0 ? 'text-danger' : '' ?>"><?= $m($x['available']) ?></td>
                 <td><?php if ($x['available'] > 0) : ?>
-                    <form method="post" action="<?= base_url('modules/backend/business/payouts') ?>" class="d-flex gap-1" data-fees='<?= esc(json_encode($fees), 'attr') ?>' data-method="<?= esc((string) $c->payout_method, 'attr') ?>"><?= csrf_field() ?>
+                    <form method="post" action="<?= base_url('modules/backend/business/payouts') ?>" class="d-flex gap-1" data-fees='<?= esc(json_encode(!empty($c->contracted) ? $fees : new \stdClass()), 'attr') ?>' data-method="<?= esc((string) $c->payout_method, 'attr') ?>"><?= csrf_field() ?>
                         <input type="hidden" name="company_id" value="<?= $c->id ?>">
                         <input class="form-control form-control-sm" style="width:90px" name="amount" type="number" step="0.01" max="<?= $x['available'] ?>" value="<?= $x['available'] ?>">
                         <input class="form-control form-control-sm" name="reference" placeholder="Transfer ref">

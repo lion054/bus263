@@ -70,6 +70,13 @@ $claim = $co->claim_token ? $site . '/business/join/' . $co->claim_token : null;
             <?php endif ?>
         </div></div>
         <div class="card mb-3"><div class="card-body">
+            <h6>Contract</h6>
+            <form method="post" action="<?= $post ?>"><?= csrf_field() ?><input type="hidden" name="action" value="contract">
+                <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" name="contracted" value="1" id="ctr" <?= !empty($co->contracted) ? 'checked' : '' ?> onchange="this.form.submit()"><label class="form-check-label" for="ctr">Signed contract with Bus263</label></div>
+                <p class="small text-muted mb-0"><?= !empty($co->contracted) ? 'Plan commission, plan fees and payout sending fees apply.' : 'No contract: they get the full fare and we pay the sending cost. Bus263 keeps only the $1 passenger booking fee.' ?></p>
+            </form>
+        </div></div>
+        <div class="card mb-3"><div class="card-body">
             <h6>Plan</h6>
             <form method="post" action="<?= $post ?>"><?= csrf_field() ?><input type="hidden" name="action" value="plan">
                 <select name="plan" class="form-select form-select-sm mb-2"><?php foreach ($plans as $p) : ?><option value="<?= $p->code ?>" <?= $p->code === $co->plan ? 'selected' : '' ?>><?= esc($p->name) ?> · $<?= (float) $p->monthly_fee ?>/mo · $<?= number_format((float) $p->booking_fee, 2) ?> passenger fee</option><?php endforeach ?></select>
