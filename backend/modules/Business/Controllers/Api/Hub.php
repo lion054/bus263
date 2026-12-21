@@ -538,7 +538,7 @@ class Hub extends BaseController
         $m = $this->c->money($this->company);
         if ($m['due'] <= 0) return $this->fail(422, 'Nothing to pay');
         $ref = 'SUB-' . $this->company->id . '-' . strtoupper(bin2hex(random_bytes(3)));
-        $res = (new \Modules\Paymethod\Controllers\Api\Paymentgateway())->linkwaPayment([
+        $res = (new \Modules\Paymethod\Controllers\Api\Paymentgateway())->onlinePayment([
             'total_amount' => $m['due'], 'tran_id' => $ref, 'name' => 'Bus263 for Business ' . $ref, 'description' => $this->company->name . ' account balance',
             'callback_url' => AppSettings::siteUrl() . '/business/app?tab=money', 'cus_name' => $this->user->name, 'cus_email' => $this->company->email, 'cus_phone' => $this->user->phone,
         ]);

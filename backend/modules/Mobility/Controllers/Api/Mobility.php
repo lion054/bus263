@@ -14,7 +14,7 @@ use Modules\Mobility\Libraries\Bookings;
  *   GET  mobility/cars?pickup&dropoff&from&to&chauffeur   cars with a priced quote
  *   GET  mobility/trains?from&to&date
  *   GET  mobility/passes?city
- *   POST mobility/requests                   book (priced server-side); firm prices return a LinkWa pay_url
+ *   POST mobility/requests                   book (priced server-side); firm prices return a Finivex pay_url
  *   GET  mobility/requests/{ref}?phone=      track a booking
  *   POST mobility/requests/{ref}/pay         new pay link for an unpaid booking (phone checked)
  */
@@ -78,8 +78,8 @@ class Mobility extends BaseController
             'car_locations' => array_keys($carCities),
             'train_locations' => array_keys($trainCities),
             'pass_locations' => array_values($passCities),
-            // cars, trains and passes are paid at booking when online payment (Finivex, else LinkWa) is set up
-            'pay_online' => ($pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway())->linkwaAvailable(),
+            // cars, trains and passes are paid at booking when online payment (Finivex) is set up
+            'pay_online' => ($pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway())->onlineAvailable(),
             'pay_fee_pct' => $pg->paymentFeePct(),
             'pass_fee' => AppSettings::passMarkupPerson(), 'car_fee_day' => AppSettings::carMarkupDay(),
             'hold_minutes' => AppSettings::holdMinutes(),
@@ -303,7 +303,7 @@ class Mobility extends BaseController
 
         // Firm price and online payments on: hold the car/seat and pay now. Otherwise we price it and send a pay link.
         $pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway();
-        $instant = $kind !== 'flight' && $estimate > 0 && empty($details['on_request']) && $pg->linkwaAvailable();
+        $instant = $kind !== 'flight' && $estimate > 0 && empty($details['on_request']) && $pg->onlineAvailable();
         $ref = $this->lib->newRef($kind);
         $db = \Config\Database::connect();
         $db->table('mobility_requests')->insert([
@@ -332,7 +332,7 @@ class Mobility extends BaseController
         ]]);
     }
 
-    /** Where LinkWa sends the customer back: our tracking page for this booking. */
+    /** Where Finivex sends the customer back: our tracking page for this booking. */
     private function callbackUrl(?string $wanted, string $ref): string
     {
         $host = strtolower((string) parse_url((string) $wanted, PHP_URL_HOST));
@@ -341,7 +341,7 @@ class Mobility extends BaseController
         return $base . '/confirmation?ref=' . rawurlencode($ref);
     }
 
-    /** POST requests/{ref}/pay {phone, callback_url}: a fresh LinkWa link for an unpaid booking. */
+    /** POST requests/{ref}/pay {phone, callback_url}: a fresh Finivex link for an unpaid booking. */
     public function payRequest($ref = null)
     {
         $in = $this->request->getJSON(true) ?: $this->request->getPost();

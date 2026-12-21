@@ -805,66 +805,36 @@ class Paymentgateway extends BaseController
 
 
     /* ======================================================================
-     * LinkWa (https://linkwa.co.zw/developer-apps/docs)
-     * Hosted checkout: create a payment link, send the buyer to checkout_url,
-     * confirm on return (status API) and by the signed payment.completed webhook.
-     * Keys live in .env: LINKWA_ENVIRONMENT, LINKWA_API_KEY, LINKWA_WEBHOOK_SECRET.
+     * Online payments: Finivex (https://finivex.online/docs) is the only gateway.
+     * Hosted checkout: POST /v1/payments/hosted-checkout, send the buyer to redirectUrl,
+     * confirm with GET /v1/payments/status on return and on the webhook. Nothing is
+     * marked paid without that server-side status check.
+     * The customer pays Finivex's fee: amount = total / (1 - fee%), so Bus263 receives the total.
+     * Keys live in .env: FINIVEX_API_KEY, FINIVEX_API_SECRET, FINIVEX_WEBHOOK_SECRET, FINIVEX_FEE_PCT.
+     * Payments are stored in online_payments. Gateway row 7 in paymentgateways is "finivex".
      * ==================================================================== */
 
-    const LINKWA_GATEWAY_ID = 7;
+    const ONLINE_GATEWAY_ID = 7;
 
-    /** Settings from admin (Payment gateways → LinkWa), falling back to .env. */
-    private function linkwaConfig(): array
+    /** Online payment is switched on and Finivex has keys. */
+    public function onlineAvailable(): bool
     {
-        static $cfg = null;
-        if ($cfg !== null) return $cfg;
-        $row = $this->db->tableExists('linkwas') ? $this->db->table('linkwas')->get()->getRow() : null;
-        $live = $row ? ((int) $row->environment === 1) : (env('LINKWA_ENVIRONMENT', 'sandbox') === 'live');
-        $key = $row ? ($live ? $row->live_key : $row->sandbox_key) : null;
-        return $cfg = [
-            'live'   => $live,
-            'key'    => $key ?: (string) env('LINKWA_API_KEY', ''),
-            'secret' => ($row->webhook_secret ?? null) ?: (string) env('LINKWA_WEBHOOK_SECRET', ''),
-        ];
+        return $this->finivexReady() && (bool) $this->paymentGatewayModel->where('status', 1)->find(self::ONLINE_GATEWAY_ID);
     }
 
-    private function linkwaBase(): string
+    /** % added to the customer's total to cover Finivex's fee. */
+    public function paymentFeePct(): float
     {
-        // LINKWA_BASE_URL is only for local testing against a mock; production never sets it
-        if (($base = (string) env('LINKWA_BASE_URL', '')) !== '' && ENVIRONMENT !== 'production') return rtrim($base, '/');
-        return $this->linkwaConfig()['live']
-            ? 'https://linkwa.co.zw/api/v1/third-party'
-            : 'https://sandbox.linkwa.co.zw/api/v1/third-party';
+        return $this->finivexReady() ? $this->finivexFeePct() : 0.0;
     }
 
-    /** @return array{0:int,1:?array} HTTP status and decoded JSON body */
-    private function linkwaRequest(string $method, string $path, ?array $body = null): array
+    /** Start an online payment for a booking (bus, car, pass, operator top-up). */
+    public function onlinePayment(array $postedData): array
     {
-        $ch = curl_init($this->linkwaBase() . $path);
-        $headers = [
-            'Authorization: Bearer ' . $this->linkwaConfig()['key'],
-            'Accept: application/json',
-            'Content-Type: application/json',
-        ];
-        curl_setopt_array($ch, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CUSTOMREQUEST  => $method,
-            CURLOPT_HTTPHEADER     => $headers,
-            CURLOPT_TIMEOUT        => 20,
-            CURLOPT_CONNECTTIMEOUT => 8,
-        ]);
-        if ($body !== null) {
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
+        if (!$this->onlineAvailable()) {
+            return ['message' => 'Online payments are not available right now. Please try again shortly.', 'status' => 'failed', 'response' => 503];
         }
-        $raw = curl_exec($ch);
-        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $err = curl_error($ch);
-        curl_close($ch);
-        if ($raw === false) {
-            log_message('error', 'LinkWa request failed: ' . $err);
-            return [0, null];
-        }
-        return [$code, json_decode($raw, true)];
+        return $this->finivexPayment($postedData);
     }
 
     /** Only send buyers back to our own sites (no open redirect). */
@@ -876,10 +846,6 @@ class Paymentgateway extends BaseController
         return ($url && in_array($host, $allowed, true)) ? $url : $fallback;
     }
 
-    private static function linkwaIsPaid(?string $status): bool
-    {
-        return in_array(strtoupper((string) $status), ['PAID', 'COMPLETED', 'SUCCESS', 'SUCCESSFUL'], true);
-    }
 
     /** Tickets covered by one booking (both legs of a return trip) that are still unpaid. */
     private function unpaidTicketsFor(string $bookingId): array
@@ -892,106 +858,13 @@ class Paymentgateway extends BaseController
         return $ticket->payment_status === 'unpaid' ? [$ticket] : [];
     }
 
-    /** LinkWa is switched on and has a key for the current mode. */
-    private function linkwaReady(): bool
-    {
-        return (bool) $this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID) && $this->linkwaConfig()['key'] !== '';
-    }
-
-    /** Online payment is possible (Finivex, else LinkWa). Name kept for existing callers. */
-    public function linkwaAvailable(): bool
-    {
-        return $this->finivexReady() || $this->linkwaReady();
-    }
-
-    /** % added to the customer's total for the gateway's fee (Finivex; LinkWa adds its own 3% on its page). */
-    public function paymentFeePct(): float
-    {
-        return $this->finivexReady() ? $this->finivexFeePct() : 0.0;
-    }
-
-    /**
-     * Start an online payment for a booking (bus, car, pass, operator top-up).
-     * Finivex is the main gateway; LinkWa is the fallback. Name kept for existing callers.
-     */
-    public function linkwaPayment(array $postedData): array
-    {
-        if ($this->finivexReady() && $this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID)) {
-            return $this->finivexPayment($postedData);
-        }
-        return $this->linkwaCreate($postedData);
-    }
-
-    /** Create the LinkWa payment link for a booking. */
-    private function linkwaCreate(array $postedData): array
-    {
-        if (!$this->paymentGatewayModel->where('status', 1)->find(self::LINKWA_GATEWAY_ID)) {
-            return ['message' => 'LinkWa is disabled in the system', 'status' => 'failed', 'response' => 204];
-        }
-        if ($this->linkwaConfig()['key'] === '') {
-            return ['message' => 'Online payments are not set up yet. Please try again later.', 'status' => 'failed', 'response' => 503];
-        }
-
-        $amount = round((float) $postedData['total_amount'], 2);
-        $returnUrl = base_url(route_to('linkwa-payment-callback'))
-            . '?tran_id=' . rawurlencode($postedData['tran_id'])
-            . '&callback_url=' . rawurlencode($this->safeCallbackUrl($postedData['callback_url'] ?? null));
-
-        $contact = array_filter([
-            'full_name'    => trim((string) ($postedData['cus_name'] ?? '')),
-            'email'        => trim((string) ($postedData['cus_email'] ?? '')),
-            'phone_number' => trim((string) ($postedData['cus_phone'] ?? '')),
-        ]);
-
-        [$code, $res] = $this->linkwaRequest('POST', '/payment-links', [
-            'amount'                   => $amount,
-            'currency_code'            => 'USD',
-            'payment_link_name'        => $postedData['name'] ?? ('Bus ticket ' . $postedData['tran_id']),
-            'item_type'                => 'service',
-            'description'              => $postedData['description'] ?? 'Bus ticket',
-            'return_url'               => $returnUrl,
-            'autofill_contact_details' => $contact ?: null,
-            'skip_contact_step'        => count($contact) === 3,
-        ]);
-
-        $product = $res['product'] ?? null;
-        if ($code !== 200 || empty($product['checkout_url'])) {
-            log_message('error', 'LinkWa create link failed (' . $code . '): ' . json_encode($res));
-            return [
-                'message' => $res['message'] ?? 'Could not start the payment. Please try again.',
-                'status'  => 'failed',
-                'response'=> $code ?: 502,
-            ];
-        }
-
-        $shortUrl = $product['short_url'] ?? basename((string) parse_url($product['checkout_url'], PHP_URL_PATH));
-        $this->db->table('linkwa_payments')->insert([
-            'booking_id'               => $postedData['tran_id'],
-            'short_url'                => $shortUrl,
-            'external_payment_link_id' => $product['external_payment_link_id'] ?? null,
-            'checkout_url'             => $product['checkout_url'],
-            'amount'                   => $amount,
-            'currency'                 => 'USD',
-            'status'                   => 'pending',
-            'created_at'               => date('Y-m-d H:i:s'),
-            'updated_at'               => date('Y-m-d H:i:s'),
-        ]);
-
-        return [
-            'message'  => 'Redirecting to LinkWa',
-            'status'   => 'success',
-            'response' => 200,
-            'data'     => ['url' => $product['checkout_url']],
-        ];
-    }
-
     /**
      * Mark every unpaid ticket of a booking as paid, once. Safe to call from both
      * the buyer's return and the webhook. Returns [ok, message].
      */
-    private function linkwaSettle(string $bookingId, float $amountPaid, array $meta): array
+    private function settlePayment(string $bookingId, float $amountPaid, array $meta): array
     {
-        $payment = $this->db->table('linkwa_payments')->where('booking_id', $bookingId)->orderBy('id', 'DESC')->get()->getRow();
+        $payment = $this->db->table('online_payments')->where('booking_id', $bookingId)->orderBy('id', 'DESC')->get()->getRow();
         if (!$payment) return [false, 'Unknown booking'];
         if ($payment->status === 'paid') return [true, 'Already paid'];
 
@@ -999,7 +872,7 @@ class Paymentgateway extends BaseController
         if (str_starts_with($bookingId, 'SUB-')) {
             if ($amountPaid + 0.01 < (float) $payment->amount) return [false, 'Amount paid does not match'];
             (new \Modules\Business\Libraries\Coach())->recordTopup((int) explode('-', $bookingId)[1], $bookingId, $amountPaid);
-            $this->db->table('linkwa_payments')->where('id', $payment->id)->update(['status' => 'paid', 'payment_reference' => $meta['reference'] ?? null, 'paid_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+            $this->db->table('online_payments')->where('id', $payment->id)->update(['status' => 'paid', 'payment_reference' => $meta['reference'] ?? null, 'paid_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
             return [true, 'Payment successful'];
         }
 
@@ -1007,7 +880,7 @@ class Paymentgateway extends BaseController
         if ($this->db->table('mobility_requests')->where('ref', $bookingId)->countAllResults() > 0) {
             [$ok, $msg] = (new \Modules\Mobility\Libraries\Bookings())->markPaid($bookingId, $amountPaid, $meta);
             if ($ok) {
-                $this->db->table('linkwa_payments')->where('id', $payment->id)->update([
+                $this->db->table('online_payments')->where('id', $payment->id)->update([
                     'status' => 'paid', 'payment_reference' => $meta['reference'] ?? null, 'receipt_id' => $meta['receipt_id'] ?? null,
                     'paid_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s'),
                 ]);
@@ -1020,30 +893,30 @@ class Paymentgateway extends BaseController
 
         $due = array_sum(array_map(fn($t) => (float) $t->paidamount, $tickets));
         if ($amountPaid + 0.01 < min($due, (float) $payment->amount)) {
-            log_message('error', "LinkWa underpayment for $bookingId: paid $amountPaid, due $due");
+            log_message('error', "Underpayment for $bookingId: paid $amountPaid, due $due");
             return [false, 'Amount paid does not match the booking'];
         }
 
-        $detail = ($meta['gateway'] ?? 'LinkWa') . ' ' . ($meta['reference'] ?? '');
+        $detail = ($meta['gateway'] ?? 'Finivex') . ' ' . ($meta['reference'] ?? '');
         $this->db->transStart();
         foreach ($tickets as $ticket) {
             $this->ticketModel->where('booking_id', $ticket->booking_id)->set([
-                'pay_type_id'    => self::LINKWA_GATEWAY_ID,
-                'pay_method_id'  => self::LINKWA_GATEWAY_ID,
+                'pay_type_id'    => self::ONLINE_GATEWAY_ID,
+                'pay_method_id'  => self::ONLINE_GATEWAY_ID,
                 'payment_status' => 'paid',
                 'payment_detail' => trim($detail),
             ])->update();
             $this->partialpaidModel->where('booking_id', $ticket->booking_id)->set([
                 'paidamount'     => $ticket->paidamount,
-                'pay_type_id'    => self::LINKWA_GATEWAY_ID,
-                'pay_method_id'  => self::LINKWA_GATEWAY_ID,
+                'pay_type_id'    => self::ONLINE_GATEWAY_ID,
+                'pay_method_id'  => self::ONLINE_GATEWAY_ID,
                 'payment_detail' => trim($detail),
             ])->update();
             accoutTranjection('income', 'Ticket Booking (' . $ticket->booking_id . ') ', $ticket->paidamount, $ticket->passanger_id);
             // the coach company's share goes to its Bus263 for Business ledger
             (new \Modules\Business\Libraries\Coach())->recordSale($ticket);
         }
-        $this->db->table('linkwa_payments')->where('id', $payment->id)->update([
+        $this->db->table('online_payments')->where('id', $payment->id)->update([
             'status'            => 'paid',
             'payment_reference' => $meta['reference'] ?? null,
             'receipt_id'        => $meta['receipt_id'] ?? null,
@@ -1059,7 +932,7 @@ class Paymentgateway extends BaseController
             $email = $this->userModel->select('login_email')->where('id', $first->passanger_id)->first();
             if ($email) sendTicket($email->login_email, $ticketmailLibrary->getticketEmailData($first->booking_id));
         } catch (\Throwable $e) {
-            log_message('error', 'LinkWa ticket email failed: ' . $e->getMessage());
+            log_message('error', 'Ticket email failed: ' . $e->getMessage());
         }
         try {
             $this->notifyBusTicket($bookingId, $tickets, (float) $amountPaid);
@@ -1084,81 +957,6 @@ class Paymentgateway extends BaseController
         }
         \Modules\Mobility\Libraries\Notify::admin('Bus ticket paid: ' . $bookingId, "Bus ticket $bookingId paid $paid ($what)", [], $bookingId);
     }
-
-    /** Buyer returns from LinkWa: ?tran_id&callback_url (ours) + short_url&payment_reference (LinkWa's). */
-    public function linkwaCallback()
-    {
-        $tranId    = (string) $this->request->getGet('tran_id');
-        $back      = $this->safeCallbackUrl($this->request->getGet('callback_url'));
-        $back     .= str_contains($back, '?') ? '&' : '?';
-        $shortUrl  = (string) $this->request->getGet('short_url');
-        $reference = (string) $this->request->getGet('payment_reference');
-        $fail = fn($m) => redirect()->to($back . 'status=failed&message=' . rawurlencode($m));
-
-        $payment = $this->db->table('linkwa_payments')->where('booking_id', $tranId)->orderBy('id', 'DESC')->get()->getRow();
-        if (!$payment) return $fail('Invalid transaction id');
-        if ($payment->status === 'paid') {
-            return redirect()->to($back . 'booking_id=' . rawurlencode($tranId) . '&status=success&message=Payment successful');
-        }
-        if ($shortUrl === '' || $reference === '' || ($payment->short_url && !hash_equals($payment->short_url, $shortUrl))) {
-            return $fail('Payment was not completed');
-        }
-
-        [$code, $res] = $this->linkwaRequest('GET', '/payment-links/' . rawurlencode($shortUrl) . '/payments/' . rawurlencode($reference) . '/status');
-        if ($code !== 200 || !self::linkwaIsPaid($res['status'] ?? null)) {
-            $s = strtoupper((string) ($res['status'] ?? ''));
-            return $fail($s === 'CANCELLED' ? 'Payment cancelled' : ($s === 'EXPIRED' ? 'Payment timed out' : 'Payment failed'));
-        }
-
-        [$ok, $msg] = $this->linkwaSettle($tranId, (float) ($res['amount'] ?? 0), ['reference' => $reference]);
-        return $ok
-            ? redirect()->to($back . 'booking_id=' . rawurlencode($tranId) . '&status=success&message=' . rawurlencode('Payment successful'))
-            : $fail($msg);
-    }
-
-    /** LinkWa webhook: payment.completed, signed with HMAC-SHA256 in X-Linkwa-Signature. */
-    public function linkwaWebhook()
-    {
-        $secret = $this->linkwaConfig()['secret'];
-        $raw = (string) $this->request->getBody();
-        $sig = (string) $this->request->getHeaderLine('X-Linkwa-Signature');
-        if ($secret === '' || $sig === '' || !hash_equals(hash_hmac('sha256', $raw, $secret), strtolower(trim($sig)))) {
-            return $this->response->setStatusCode(401)->setJSON(['message' => 'Invalid signature']);
-        }
-
-        $event = json_decode($raw, true) ?: [];
-        if (($event['event'] ?? '') !== 'payment.completed' || !self::linkwaIsPaid($event['status'] ?? null)) {
-            return $this->response->setStatusCode(200)->setJSON(['message' => 'Ignored']);
-        }
-
-        $q = $this->db->table('linkwa_payments');
-        if (!empty($event['external_payment_link_id'])) {
-            $q->where('external_payment_link_id', $event['external_payment_link_id']);
-        } else {
-            $q->where('checkout_url', $event['checkout_url'] ?? '-');
-        }
-        $payment = $q->orderBy('id', 'DESC')->get()->getRow();
-        if (!$payment) {
-            return $this->response->setStatusCode(200)->setJSON(['message' => 'Unknown payment link']);
-        }
-
-        [$ok, $msg] = $this->linkwaSettle($payment->booking_id, (float) ($event['amount'] ?? 0), [
-            'reference'  => $event['reference'] ?? null,
-            'receipt_id' => $event['receipt_id'] ?? null,
-        ]);
-        // 5xx makes LinkWa retry; a mismatch is logged and acknowledged so it is not retried forever.
-        return $this->response->setStatusCode($ok || $msg !== 'Could not save the payment' ? 200 : 500)->setJSON(['message' => $msg]);
-    }
-
-    /* ======================================================================
-     * Finivex (https://finivex.online/docs)
-     * Hosted checkout: POST /v1/payments/hosted-checkout, send the buyer to redirectUrl,
-     * confirm with GET /v1/payments/status on return and on the webhook. Nothing is
-     * marked paid without that server-side status check.
-     * The customer pays Finivex's fee: amount = total / (1 - fee%), so Bus263 receives the total.
-     * Keys live in .env: FINIVEX_API_KEY, FINIVEX_API_SECRET, FINIVEX_WEBHOOK_SECRET, FINIVEX_FEE_PCT.
-     * Payments are stored in linkwa_payments with gateway = 'finivex'.
-     * ==================================================================== */
 
     private const FINIVEX_BASE = 'https://gateway.finivex.online/api/pg';
 
@@ -1220,8 +1018,7 @@ class Paymentgateway extends BaseController
             return ['message' => $res['errorMessage'] ?? $res['message'] ?? 'Could not start the payment. Please try again.', 'status' => 'failed', 'response' => $code ?: 502];
         }
 
-        $this->db->table('linkwa_payments')->insert([
-            'gateway'                  => 'finivex',
+        $this->db->table('online_payments')->insert([
             'booking_id'               => $postedData['tran_id'],
             'short_url'                => $txn,
             'external_payment_link_id' => mb_substr((string) ($data['reference'] ?? $data['transactionRef'] ?? ''), 0, 64) ?: null,
@@ -1243,7 +1040,7 @@ class Paymentgateway extends BaseController
         $d = $res['data'] ?? [];
         $status = strtoupper((string) ($d['status'] ?? ''));
         if ($code !== 200 || empty($res['success']) || $status !== 'COMPLETED') return [false, 'Not paid', $status];
-        [$ok, $msg] = $this->linkwaSettle($payment->booking_id, (float) ($d['amount'] ?? 0), ['gateway' => 'Finivex', 'reference' => $payment->short_url . ' ' . ($d['paymentMethod'] ?? '')]);
+        [$ok, $msg] = $this->settlePayment($payment->booking_id, (float) ($d['amount'] ?? 0), ['gateway' => 'Finivex', 'reference' => $payment->short_url . ' ' . ($d['paymentMethod'] ?? '')]);
         return [$ok, $msg, $status];
     }
 
@@ -1254,7 +1051,7 @@ class Paymentgateway extends BaseController
         $back = $this->safeCallbackUrl($this->request->getGet('callback_url'));
         $back .= str_contains($back, '?') ? '&' : '?';
         $fail = fn($m) => redirect()->to($back . 'status=failed&message=' . rawurlencode($m));
-        $payment = $this->db->table('linkwa_payments')->where('booking_id', $tranId)->where('gateway', 'finivex')->orderBy('id', 'DESC')->get()->getRow();
+        $payment = $this->db->table('online_payments')->where('booking_id', $tranId)->orderBy('id', 'DESC')->get()->getRow();
         if (!$payment) return $fail('Invalid transaction id');
         // mobile money can take a few seconds to confirm
         for ($i = 0; $i < 4; $i++) {
@@ -1281,7 +1078,7 @@ class Paymentgateway extends BaseController
         }
         $event = json_decode($raw, true) ?: [];
         $txn = (string) ($event['transactionId'] ?? $event['merchantReference'] ?? '');
-        $payment = $txn !== '' ? $this->db->table('linkwa_payments')->where('gateway', 'finivex')->where('short_url', $txn)->get()->getRow() : null;
+        $payment = $txn !== '' ? $this->db->table('online_payments')->where('short_url', $txn)->get()->getRow() : null;
         if (!$payment) return $this->response->setStatusCode(200)->setJSON(['message' => 'Unknown payment']);
         [$ok, $msg] = $this->finivexConfirm($payment);
         return $this->response->setStatusCode($ok || $msg !== 'Could not save the payment' ? 200 : 500)->setJSON(['message' => $msg]);

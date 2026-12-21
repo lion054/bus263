@@ -13,7 +13,7 @@ const KIND = { car: "car", pass: "pass", train: "train ticket", flight: "flight"
 /**
  * Checkout for a car, train or pass, shown as its own page (#checkout) in place of the results,
  * so the browser's back button returns to the list as it was.
- * Firm prices are paid straight away online (Finivex, else LinkWa); the payment confirms the booking and
+ * Firm prices are paid straight away online (Finivex); the payment confirms the booking and
  * the customer lands on /confirmation. Anything we must price first is sent as a request.
  * The server re-prices everything.
  */

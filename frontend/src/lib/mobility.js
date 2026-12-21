@@ -128,7 +128,7 @@ export const operatorSaveCar = async (data, id) => {
 export const operatorBooking = (ref, body) => send(`${API}/operators/bookings/${encodeURIComponent(ref)}`, body, opHeaders());
 export const operatorSaveProfile = (body) => send(`${API}/operators/profile`, body, opHeaders());
 
-/** A fresh LinkWa checkout link for an unpaid booking (the phone proves it is theirs). */
+/** A fresh Finivex checkout link for an unpaid booking (the phone proves it is theirs). */
 export const payRequest = (ref, phone) => send(`${API}/requests/${encodeURIComponent(ref.trim().toUpperCase())}/pay`, { phone, callback_url: window.location.origin });
 
 // "Town CBD", "CBD" and "town" are the same place; "Chitungwiza." is "chitungwiza"

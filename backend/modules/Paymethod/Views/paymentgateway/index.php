@@ -48,8 +48,6 @@
                                         <?php elseif (($value->name == "stripe") && ($value->id == 3)) : ?>
                                             <a href="<?= base_url(route_to('new-stripe')) ?>" class="btn btn-sm btn-primary text-white" title="<?php echo lang("Localize.details") ?>"><i class="fas fa-bars"></i></a>
                                         
-                                        <?php elseif (($value->name == "linkwa") && ($value->id == 7)) : ?>
-                                            <a href="<?= base_url(route_to('new-linkwa')) ?>" class="btn btn-sm btn-primary text-white" title="LinkWa settings"><i class="fas fa-bars"></i></a>
 
                                         <?php elseif (($value->name == "sslcommerz") && ($value->id == 5)) : ?>
                                             <a href="<?= base_url(route_to('new-sslcommerz')) ?>" class="btn btn-sm btn-primary text-white" title="<?php echo lang("Localize.details") ?>"><i class="fas fa-bars"></i></a>

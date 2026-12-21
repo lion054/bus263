@@ -112,13 +112,6 @@ class Ticket extends BaseController
         return $ticket;
     }
 
-    /** LinkWa has an API key for the selected mode (admin settings, else .env). */
-    private function linkwaReady(): bool
-    {
-        $row = $this->db->tableExists('linkwas') ? $this->db->table('linkwas')->get()->getRow() : null;
-        $key = $row ? ((int) $row->environment === 1 ? $row->live_key : $row->sandbox_key) : null;
-        return !empty($key) || env('LINKWA_API_KEY', '') !== '';
-    }
 
     private function bookingClosedMessage()
     {
@@ -166,8 +159,8 @@ class Ticket extends BaseController
 
         $login_email = $this->request->getVar('login_email');
         $login_mobile = $this->request->getVar('login_mobile');
-        if ((int) $this->request->getVar('pay_method') === 7 && !$this->linkwaReady()) {
-            return $this->response->setJSON(['message' => 'Online payments are not set up yet. Please try again later.', 'status' => "fail", 'response' => 503, 'data' => "payments not configured"]);
+        if ((int) $this->request->getVar('pay_method') === 7 && !(new Paymentgateway())->onlineAvailable()) {
+            return $this->response->setJSON(['message' => 'Online payments are not available right now. Please try again shortly.', 'status' => "fail", 'response' => 503, 'data' => "payments not configured"]);
         }
         if ($closed = $this->bookingClosedMessage()) {
             return $this->response->setJSON(['message' => $closed, 'status' => "fail", 'response' => 422, 'data' => "booking closed"]);
@@ -617,8 +610,8 @@ class Ticket extends BaseController
                             ->where('users.id', $userid)
                             ->first();
 
-                        if ($paymentMethod == 7) { // LinkWa: EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard
-                            $result = $paymentGateway->linkwaPayment([
+                        if ($paymentMethod == 7) { // Finivex: EcoCash, OneMoney, InnBucks, Omari, Visa, Mastercard
+                            $result = $paymentGateway->onlinePayment([
                                 'total_amount' => $total_amount,
                                 'tran_id'      => $rand,
                                 'callback_url' => $this->request->getVar('callback_url'),

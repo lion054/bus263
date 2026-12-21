@@ -11,9 +11,8 @@ $prefix = $cfg['wa_tpl_prefix'] ?? '';
 ?>
 <div class="row g-3 mb-3">
     <div class="col-md-4"><div class="card h-100"><div class="card-body">
-        <div class="d-flex justify-content-between"><b>Online payments (LinkWa)</b><?= $ok($linkwa, 'On', 'Off') ?></div>
-        <p class="small text-muted mb-0 mt-2"><?= $linkwa ? 'Cars, trains and passes are paid at booking; the payment confirms them.' : 'Without LinkWa keys, bookings come in as requests and you send a price. Add the keys in Payment gateways → LinkWa.' ?></p>
-        <a class="small" href="<?= base_url('modules/backend/linkwa') ?>">LinkWa settings →</a>
+        <div class="d-flex justify-content-between"><b>Online payments (Finivex)</b><?= $ok($online, 'On', 'Off') ?></div>
+        <p class="small text-muted mb-0 mt-2"><?= $online ? 'Buses, cars, trains and passes are paid at booking; the customer pays the ' . (new \Modules\Paymethod\Controllers\Api\Paymentgateway())->paymentFeePct() . '% Finivex fee.' : 'Finivex keys are missing on the server (.env FINIVEX_API_KEY / FINIVEX_API_SECRET), so bookings come in as requests.' ?></p>
     </div></div></div>
     <div class="col-md-4"><div class="card h-100"><div class="card-body">
         <div class="d-flex justify-content-between"><b>Email (Mailtrap)</b><?= $ok($has('mailtrap_token'), $has('mailtrap_inbox_id') ? 'Test inbox' : 'On', 'Off') ?></div>

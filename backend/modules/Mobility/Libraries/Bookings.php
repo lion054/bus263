@@ -10,7 +10,7 @@ use Modules\Paymethod\Controllers\Api\Paymentgateway;
  *   pending   created with a firm price; stock (car, seat) is held for hold_minutes while the customer pays
  *   new       needs a price from us first (flights, a driver with no published rate)
  *   quoted    admin set the price and sent a pay link (email + WhatsApp)
- *   confirmed paid through LinkWa: the payment confirms it, no phone call needed
+ *   confirmed paid online (Finivex): the payment confirms it, no phone call needed
  *   completed the trip or pass is done
  *   cancelled not paid in time, or cancelled by admin/partner (paid ones become refund_due)
  *
@@ -70,7 +70,7 @@ class Bookings
     }
 
     /**
-     * LinkWa checkout link for a booking. Returns [url|null, error|null].
+     * Finivex checkout link for a booking. Returns [url|null, error|null].
      */
     public function checkout(object $r, ?string $callback): array
     {
@@ -80,7 +80,7 @@ class Bookings
             return [null, 'This booking can no longer be paid. Please book again.'];
         }
         $pg = new Paymentgateway();
-        $res = $pg->linkwaPayment([
+        $res = $pg->onlinePayment([
             'total_amount' => self::due($r),
             'tran_id'      => $r->ref,
             'callback_url' => $callback,
@@ -109,7 +109,7 @@ class Bookings
     }
 
     /**
-     * Payment received (LinkWa return or webhook). Safe to call twice. Returns [ok, message].
+     * Payment received (Finivex return or webhook). Safe to call twice. Returns [ok, message].
      */
     public function markPaid(string $ref, float $amount, array $meta = []): array
     {
@@ -118,7 +118,7 @@ class Bookings
         if (in_array($r->payment_status, ['paid', 'refund_due', 'refunded'], true)) return [true, 'Already paid'];
         $due = self::due($r);
         if ($amount + 0.01 < $due) {
-            log_message('error', "LinkWa underpayment for $ref: paid $amount, due $due");
+            log_message('error', "Underpayment for $ref: paid $amount, due $due");
             return [false, 'Amount paid does not match the booking'];
         }
 

@@ -361,7 +361,7 @@ class Admin extends BaseController
                 if ($row->status !== 'confirmed') return $back->with('fail', 'Only confirmed bookings can be completed');
                 $this->db->table('mobility_requests')->where('id', $row->id)->update(['status' => 'completed', 'updated_at' => $now]);
                 return $back->with('success', 'Marked as completed');
-            case 'mark_paid': // paid outside LinkWa (e.g. cash at our office)
+            case 'mark_paid': // paid outside Finivex (e.g. cash at our office)
                 $amount = round((float) $this->request->getPost('amount'), 2);
                 if ($amount <= 0) return $back->with('fail', 'Enter the amount received');
                 [$ok, $msg] = $bk->markPaid($row->ref, $amount, ['reference' => 'Manual: ' . mb_substr(trim((string) $this->request->getPost('reference')), 0, 60)]);
@@ -426,7 +426,7 @@ class Admin extends BaseController
     {
         $log = $this->db->table('notification_log')->orderBy('id', 'DESC')->limit(60)->get()->getResult();
         $pg = new \Modules\Paymethod\Controllers\Api\Paymentgateway();
-        return view($this->Viewpath . '\\messages', $this->base(['cfg' => \Modules\Mobility\Libraries\AppSettings::all(), 'log' => $log, 'linkwa' => $pg->linkwaAvailable(),
+        return view($this->Viewpath . '\\messages', $this->base(['cfg' => \Modules\Mobility\Libraries\AppSettings::all(), 'log' => $log, 'online' => $pg->onlineAvailable(),
             'title' => 'Payments & messages', 'pageheading' => 'Payments & messages', 'current' => 'messages']));
     }
 

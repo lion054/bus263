@@ -18,8 +18,7 @@
             </div>
             <div class="col-12">
                 <div class="alert alert-light border mb-0">
-                    <b>Payments:</b> every booking is confirmed by payment (no pay later). Payment keys are under
-                    <a href="<?= base_url('modules/backend/linkwa') ?>">Payment gateways → LinkWa</a>.
+                    <b>Payments:</b> every booking is confirmed by payment (no pay later). Payments go through Finivex; its keys live in the server's .env.
                 </div>
             </div>
             <div class="col-12"><button class="btn btn-success"><i class="fas fa-save me-1"></i>Save</button></div>

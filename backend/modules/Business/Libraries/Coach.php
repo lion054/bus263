@@ -613,7 +613,7 @@ class Coach
         ];
     }
 
-    /** Operator paid an amount due (LinkWa top-up, ref SUB-…). */
+    /** Operator paid an amount due (online top-up, ref SUB-…). */
     public function recordTopup(int $companyId, string $ref, float $amount): void
     {
         $this->db->query('INSERT IGNORE INTO coach_ledger (company_id, type, amount, ref, note, available_on, created_at) VALUES (?,?,?,?,?,?,?)', [

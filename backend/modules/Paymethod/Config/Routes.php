@@ -32,11 +32,6 @@ $routes->group('modules/backend/paypals', ["filter" => "cors", "namespace" => "\
     $routes->put('(:segment)', 'Paypal::update/$1', ['as' => 'update-paypal']);
 });
 
-$routes->group('modules/backend/linkwa', ["filter" => "cors", "namespace" => "\Modules\Paymethod\Controllers"], function ($routes) {
-    $routes->get('', 'Linkwa::new', ['as' => 'new-linkwa']);
-    $routes->post('', 'Linkwa::save', ['as' => 'save-linkwa']);
-});
-
 $routes->group('modules/backend/stripes', ["filter" => "cors", "namespace" => "\Modules\Paymethod\Controllers"], function ($routes) {
     $routes->get('new', 'Stripe::new', ['as' => 'new-stripe']);
     $routes->post('', 'Stripe::create', ['as' => 'create-stripe']);
@@ -79,10 +74,6 @@ $routes->group('modules/api/v1/paymethods', ["filter" => "cors", "namespace" => 
         $routes->post('payment-callback', 'Paymentgateway::sslCommerzCallback', ['as' => 'ssl-payment-callback']);
     });
 
-    $routes->group('linkwa', function ($routes) {
-        $routes->get('callback', 'Paymentgateway::linkwaCallback', ['as' => 'linkwa-payment-callback']);
-        $routes->post('webhook', 'Paymentgateway::linkwaWebhook', ['as' => 'linkwa-webhook']);
-    });
     $routes->group('finivex', function ($routes) {
         $routes->get('callback', 'Paymentgateway::finivexCallback', ['as' => 'finivex-payment-callback']);
         $routes->post('webhook', 'Paymentgateway::finivexWebhook', ['as' => 'finivex-webhook']);

@@ -218,7 +218,7 @@ const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, payment
 
   const symbol = webSettingData?.currency_symbol || "$";
   const amount = Number(allBookingInformation?.totalprice);
-  const online = paymentGateway === "linkwa";
+  const online = paymentGateway === "finivex";
   const payTotal = online ? withPayFee(amount, feePct) : amount;
   const payFee = Math.round((payTotal - amount) * 100) / 100;
   const PAY_LOGO = {
@@ -231,10 +231,10 @@ const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, payment
     Mastercard: "/img/pay/mastercard.svg",
   };
   const METHOD = {
-    linkwa: {
+    finivex: {
       label: "Mobile money or card",
-      hint: "EcoCash, OneMoney, InnBucks, Omari, SmileCash, Visa, Mastercard",
-      badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney", "SmileCash"],
+      hint: "EcoCash, OneMoney, InnBucks, Omari, Visa, Mastercard",
+      badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney"],
     },
     stripe: { label: "Card", hint: "Visa, Mastercard, Apple Pay, Google Pay" },
     sslcommerz: { label: "SSLCommerz", hint: "Cards and mobile wallets" },
