@@ -79,3 +79,82 @@ export const toWhatsApp = (raw) => {
   if (d.length === 10 && d.startsWith("0")) d = `263${d.slice(1)}`;
   return d.length >= 11 && d.length <= 15 ? d : null;
 };
+
+// ---- commute passes: route requests ("I want this too") and operators
+const send = async (url, body, headers = {}) => {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body || {}) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.status !== "success") throw Object.assign(new Error(json.message || "Something went wrong"), { errors: json.errors || {}, status: res.status });
+  return json.data;
+};
+
+export const fetchRoutes = (p) => getJson(`${API}/routes?${qs(p)}`);
+export const requestRoute = (body) => send(`${API}/routes`, body);
+export const wantRoute = (id, body) => send(`${API}/routes/${id}/want`, body);
+
+const OP_TOKEN = "bus:operator";
+export const operatorToken = () => {
+  try {
+    return localStorage.getItem(OP_TOKEN) || "";
+  } catch (e) {
+    return "";
+  }
+};
+const opHeaders = () => ({ "X-Operator-Token": operatorToken() });
+const keepToken = (d) => {
+  try {
+    localStorage.setItem(OP_TOKEN, d.token);
+  } catch (e) {}
+  return d;
+};
+export const operatorSignup = (body) => send(`${API}/operators/signup`, body).then(keepToken);
+export const operatorLogin = (body) => send(`${API}/operators/login`, body).then(keepToken);
+export const operatorLogout = () =>
+  send(`${API}/operators/logout`, {}, opHeaders())
+    .catch(() => {})
+    .finally(() => localStorage.removeItem(OP_TOKEN));
+export const operatorMe = async () => {
+  const res = await fetch(`${API}/operators/me`, { headers: opHeaders() });
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 401) localStorage.removeItem(OP_TOKEN);
+  if (!res.ok || json.status !== "success") throw Object.assign(new Error(json.message || "Please sign in"), { status: res.status });
+  return json.data;
+};
+export const operatorSavePass = (body, id) => send(`${API}/operators/passes${id ? `/${id}` : ""}`, body, opHeaders());
+export const operatorSaveCar = async (data, id) => {
+  // FormData (with a photo) goes as multipart; a plain object as JSON
+  if (!(data instanceof FormData)) return send(`${API}/operators/cars${id ? `/${id}` : ""}`, data, opHeaders());
+  const res = await fetch(`${API}/operators/cars${id ? `/${id}` : ""}`, { method: "POST", headers: opHeaders(), body: data });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.status !== "success") throw Object.assign(new Error(json.message || "Something went wrong"), { errors: json.errors || {}, status: res.status });
+  return json.data;
+};
+export const operatorBooking = (ref, body) => send(`${API}/operators/bookings/${encodeURIComponent(ref)}`, body, opHeaders());
+export const operatorSaveProfile = (body) => send(`${API}/operators/profile`, body, opHeaders());
+
+/** A fresh LinkWa checkout link for an unpaid booking (the phone proves it is theirs). */
+export const payRequest = (ref, phone) =>
+  send(`${API}/requests/${encodeURIComponent(ref.trim().toUpperCase())}/pay`, { phone, callback_url: window.location.origin });
+
+// "Town CBD", "CBD" and "town" are the same place; "Chitungwiza." is "chitungwiza"
+export const placeKey = (s) => {
+  const plain = String(s || "").toLowerCase();
+  const core = plain.replace(/\b(the|cbd|centre|center|city|town|area|suburb)\b/g, " ").replace(/[^a-z0-9]+/g, "");
+  return core || (plain.trim() ? "town" : "");
+};
+export const placeMatch = (place, query) => {
+  const q = placeKey(query);
+  if (!q) return true;
+  const p = placeKey(place);
+  return p.includes(q) || q.includes(p);
+};
+const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const dayText = (w = []) => {
+  const s = [...w].sort().join(",");
+  if (s === "1,2,3,4,5") return "Mon–Fri";
+  if (s === "1,2,3,4,5,6") return "Mon–Sat";
+  if (s === "1,2,3,4,5,6,7") return "Every day";
+  return w.map((d) => DAYS[d]).join(" ");
+};
+/** {from:"06:00", to:"06:30"} → "06:00–06:30" */
+export const timeWindow = (w, fallback = "") => (!w ? fallback : w.from === w.to ? w.from : `${w.from}–${w.to}`);

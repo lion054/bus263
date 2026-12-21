@@ -21,6 +21,8 @@ const ROUTES = {
   "/cars": { dynamic: true, title: "Car hire with or without a chauffeur", description: "Rent a car, self-drive or with a chauffeur. Airport and city pick-ups, one-way drop-offs and clear prices." },
   "/trains": { dynamic: true, title: "Train tickets", description: "Train tickets with timetables, economy and sleeper fares. Search a route and pick your class." },
   "/passes": { dynamic: true, title: "Monthly and weekly bus passes", description: "Commuter bus passes with unlimited city rides, monthly or weekly, on your phone." },
+  "/business": { title: "Bus for Business · Software and online sales for coach companies", description: "Online ticket sales, counter tickets, manifests, boarding and fast payouts for bus and coach operators. Free to start." },
+  "/business/app": { title: "Bus for Business", description: "Operator console", noindex: true },
   "/track-request": { title: "Track your request", description: "Check the status of your car hire, train, pass or flight request." },
   "/blog": { title: "Travel guides and news", description: "Travel tips, route news and guides for bus, train and road travellers." },
   "/work": { title: "How it works", description: "How to book bus tickets, trains and car hire with Bus." },

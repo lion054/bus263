@@ -37,7 +37,7 @@ const Trains = () => {
 
   return (
     <Layout title={first ? `Trains ${short(first.from)} to ${short(first.to)}` : "Train tickets"}>
-      <div className="m-fx">
+      <div className="m-fx" hidden={!!pick}>
         <div className="m-fx__bar">
           <Container>
             <div className="m-fx__route">
@@ -77,7 +77,10 @@ const Trains = () => {
                 <h3>No train on this day</h3>
                 <p>
                   {state.runsOn.length
-                    ? `This route runs on ${state.runsOn.sort().map((d) => WEEKDAYS[d - 1]).join(", ")}.`
+                    ? `This route runs on ${state.runsOn
+                        .sort()
+                        .map((d) => WEEKDAYS[d - 1])
+                        .join(", ")}.`
                     : "We don't have a train on this route yet. Try the bus instead."}
                 </p>
                 {state.runsOn.length > 0 && (
@@ -137,6 +140,27 @@ const Trains = () => {
         onClose={close}
         kind="train"
         title={pick ? `${pick.train.service_name}` : ""}
+        subtitle={pick ? `${pick.train.from || ""}${pick.train.to ? ` → ${pick.train.to}` : ""}` : ""}
+        facts={
+          pick
+            ? [
+                ["calendar", prettyDate(q.date)],
+                ["clock", `Departs ${pick.train.departs}`],
+                ["seat", pick.cls],
+                ["user", `${pax} passenger${pax > 1 ? "s" : ""}`],
+              ]
+            : []
+        }
+        terms={
+          !pick
+            ? []
+            : [
+                `Seats are confirmed with ${pick?.train.operator || "the train operator"}. We send your ticket on WhatsApp once confirmed.`,
+                "Be at the station at least 30 minutes before departure with the ID of each passenger.",
+                "Trains can run late or be cancelled by the operator. If the train is cancelled you get a full refund.",
+                "Cancel up to 24 hours before departure for a full refund of the fare. The booking fee is not refundable.",
+              ]
+        }
         lines={
           pick
             ? [
@@ -148,7 +172,6 @@ const Trains = () => {
         }
         estimate={pick ? pick.train.fares[pick.cls] * pax : 0}
         details={pick ? { train_id: pick.train.id, date: q.date, class: pick.cls, passengers: pax } : {}}
-        note="Seats are confirmed with the operator. We send your ticket on WhatsApp once confirmed."
       />
     </Layout>
   );

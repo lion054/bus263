@@ -64,7 +64,7 @@ export const PaymentHelper = async (
   bookingData.append("nok_phone", passengerInformation.nok_phone || "");
   bookingData.append("nok_relationship", passengerInformation.nok_relationship || "");
   bookingData.append("coupon_code", coupon);
-  bookingData.append("callback_url", `${baseUrl}/ticket-tracking`);
+  bookingData.append("callback_url", `${baseUrl}/confirmation`);
 
   // Extra passenger info
 

@@ -230,22 +230,22 @@ const MobilitySearch = forwardRef(({ mode, locations }, ref) => {
   }
 
   // passes
-  const opts = only(cfg?.pass_locations);
+  // any city: commuters can request a route where no pass exists yet
+  const opts = all;
   return (
     <>
       <div className="m-search__opts">
         {[
           ["", "All passes"],
-          ["Daily", "Day passes"],
-          ["Monthly", "Monthly"],
-          ["Weekly", "Weekly"],
+          ["Commute", "Commute"],
+          ["Daily", "City passes"],
           ["Transfer", "Transfers"],
         ].map(([id, label]) => (
           <label key={label} className="m-opt">
             <input type="radio" name="pPeriod" checked={pPeriod === id} onChange={() => setPPeriod(id)} /> {label}
           </label>
         ))}
-        <span className="m-search__hint">Unlimited rides on city commuter buses</span>
+        <span className="m-search__hint">Home to work and back, by the week or month</span>
       </div>
       <div className="m-search__grid m-search__grid--pass">
         <Field label="Your city">

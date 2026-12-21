@@ -271,7 +271,7 @@ const TicketTraking = ({ maxWidth }) => {
         paidamount: item?.paidamount,
         pay_method: Number(paymentMethod),
         is_round_pay: payWay,
-        callback_url: `${baseUrl}/ticket-tracking`,
+        callback_url: `${baseUrl}/confirmation`,
       };
 
       try {

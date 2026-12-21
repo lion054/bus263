@@ -101,6 +101,8 @@ function Footer() {
             <h4>Company</h4>
             <Link to="/about">{t("footer_top_about_button", "About")}</Link>
             <Link to="/blog">Travel guides</Link>
+            <Link to="/business">Bus companies: sell on Bus</Link>
+            <Link to="/operators">Drivers &amp; car hire partners</Link>
             <Link to="/faq">{t("footer_top_FAQ_button", "FAQ")}</Link>
             <Link to="/refund-policy">{t("refund_policy", "Refund policy")}</Link>
             <Link to="/terms-and-condition">{t("footer_top_terms_button", "Terms")}</Link>

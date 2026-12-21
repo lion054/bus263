@@ -10,23 +10,10 @@ import { isRegurnDateValid } from "../../../helpers";
 import { addBusName, addError } from "../../../redux/action/busAction";
 import BoardingAndDropping from "../BoardingAndDropping/index.jsx";
 import BusSeatMap from "../BusSeatMap/index.jsx";
-import {
-  Amount,
-  BookingBtn,
-  BusSeatWrapper,
-  FareDetails,
-  FareHeader,
-  LuggageDetailsWrapper,
-  LuggageItem,
-  PriceItem,
-  SeatNo,
-  TaxText,
-} from "./BustSeat.styles.js";
+import { Amount, BookingBtn, BusSeatWrapper, FareDetails, FareHeader, LuggageDetailsWrapper, LuggageItem, PriceItem, SeatNo, TaxText } from "./BustSeat.styles.js";
 
 const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
   const [boardingInformation, setBoardingInformation] = useState({
     time: "",
     detail: "",
@@ -68,11 +55,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
   // const [languageData, setLanguageData] = useState();
 
   useEffect(() => {
-    setTotalSeats(
-      Number(childrenSelectSeat) +
-        Number(adultSelectSeat) +
-        Number(specialSelectSeat)
-    );
+    setTotalSeats(Number(childrenSelectSeat) + Number(adultSelectSeat) + Number(specialSelectSeat));
   }, [childrenSelectSeat, adultSelectSeat, specialSelectSeat]);
 
   useEffect(() => {
@@ -98,17 +81,19 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
   };
 
   const ticketPrice = () => {
-    return (
-      childrenSelectSeat * tripData.child_fair +
-      adultSelectSeat * tripData.adult_fair +
-      specialSelectSeat * tripData.special_fair
-    );
+    return childrenSelectSeat * tripData.child_fair + adultSelectSeat * tripData.adult_fair + specialSelectSeat * tripData.special_fair;
   };
+
+  const bookingFee = () => Math.round(Number(tripData?.booking_fee || 0) * (childrenSelectSeat + adultSelectSeat + specialSelectSeat) * 100) / 100;
 
   const saveSeatBookingInfo = async (bookingInfo) => {
     // Connection (two buses, one booking): bus 1 → bus 2 → one checkout.
     let conn = null;
-    try { conn = JSON.parse(localStorage.getItem("connectionBooking") || "null"); } catch (e) { conn = null; }
+    try {
+      conn = JSON.parse(localStorage.getItem("connectionBooking") || "null");
+    } catch (e) {
+      conn = null;
+    }
     if (conn && conn.step < 2 && Array.isArray(conn.legs) && conn.legs.length === 2) {
       const [l1, l2] = conn.legs;
       if (conn.step === 0) {
@@ -121,7 +106,10 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
       }
       localStorage.setItem("bookingInfo", JSON.stringify({ ...bookingInfo, isRoundTrip: false }));
       // the checkout's two-leg booking reads leg 1 from searchInfo (swapped) and leg 2 from returnFirstJourneyInfo (swapped)
-      localStorage.setItem("searchInfo", JSON.stringify({ pickLocation: String(l1.drop_location_id), dropLocation: String(l1.pick_location_id), journeydate: l1.journeydate, returnDate: l2.journeydate }));
+      localStorage.setItem(
+        "searchInfo",
+        JSON.stringify({ pickLocation: String(l1.drop_location_id), dropLocation: String(l1.pick_location_id), journeydate: l1.journeydate, returnDate: l2.journeydate }),
+      );
       localStorage.setItem("returnFirstJourneyInfo", JSON.stringify({ pickLocation: String(l2.drop_location_id), dropLocation: String(l2.pick_location_id), journeydate: l2.journeydate }));
       localStorage.setItem("connectionBooking", JSON.stringify({ ...conn, step: 2 }));
       history.push("/checkout");
@@ -129,23 +117,18 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
     }
 
     if (
-      (!isRegurnDateValid(searchData?.returnDate) &&
-        moment(searchData?.journeydate).isBefore(searchData?.returnDate)) ||
-      (moment(searchData?.journeydate).isSame(searchData?.returnDate) &&
-        !journeyInfo)
+      (!isRegurnDateValid(searchData?.returnDate) && moment(searchData?.journeydate).isBefore(searchData?.returnDate)) ||
+      (moment(searchData?.journeydate).isSame(searchData?.returnDate) && !journeyInfo)
     ) {
       const formData = new FormData();
       formData.append("pick_location_id", searchData?.dropLocation);
       formData.append("drop_location_id", searchData?.pickLocation);
       formData.append("journeydate", searchData?.returnDate);
 
-      const response = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`, {
+        method: "POST",
+        body: formData,
+      });
 
       const result = await response.json();
 
@@ -170,10 +153,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
       };
 
       localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
-      localStorage.setItem(
-        "returnFirstJourneyInfo",
-        JSON.stringify(returnFirstJourneyInfo)
-      );
+      localStorage.setItem("returnFirstJourneyInfo", JSON.stringify(returnFirstJourneyInfo));
 
       //if return is more than journey date save the booking info into localStorage
       localStorage.setItem(
@@ -183,15 +163,12 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
           journeydate: searchData?.journeydate,
           returnDate: searchData?.returnDate,
           isRoundTrip: true,
-        })
+        }),
       );
     } else {
       //if no return date execute as journey info and save the journey info into localStorage
       //if return date is available, save the booking info as return ticket details into localStorage
-      localStorage.setItem(
-        "bookingInfo",
-        JSON.stringify({ ...bookingInfo, isRoundTrip: false })
-      );
+      localStorage.setItem("bookingInfo", JSON.stringify({ ...bookingInfo, isRoundTrip: false }));
       history.push("/checkout");
     }
   };
@@ -203,28 +180,20 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
     let ticket_token = localStorage.getItem("ticket_token");
 
     if (!ticket_token) {
-      ticket_token = [...Array(15)]
-        .map(() => Math.random().toString(36)[2])
-        .join("");
+      ticket_token = [...Array(15)].map(() => Math.random().toString(36)[2]).join("");
       localStorage.setItem("ticket_token", ticket_token);
     }
 
     let formdata = new FormData();
     formdata.append("subtrip_id", tripData.subtripId);
     formdata.append("ticket_token", ticket_token);
-    formdata.append(
-      "seat_names",
-      selectedSeatNumbers?.map((seat) => seat.seat_no).join(",")
-    );
+    formdata.append("seat_names", selectedSeatNumbers?.map((seat) => seat.seat_no).join(","));
     formdata.append("journey_date", searchData?.journeydate);
 
-    const checkseats = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/checkseats`,
-      {
-        method: "POST",
-        body: formdata,
-      }
-    );
+    const checkseats = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/checkseats`, {
+      method: "POST",
+      body: formdata,
+    });
 
     const result = await checkseats.json();
 
@@ -238,9 +207,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         setLoading(false);
         return;
       } else if (childrenSelectSeat > tripData.child_seat) {
-        toast.error(
-          `For children, only ${tripData.child_seat} seats are available`
-        );
+        toast.error(`For children, only ${tripData.child_seat} seats are available`);
         setLoading(false);
         return;
       } else if (specialSelectSeat > tripData.special_seat) {
@@ -256,9 +223,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         setLoading(false);
         return;
       } else if (totalSeats > webSettingData?.max_ticket) {
-        toast.error(
-          `Your total seats are ${totalSeats}. You may add only 4 seats at a time.`
-        );
+        toast.error(`Your total seats are ${totalSeats}. You may add only 4 seats at a time.`);
         setLoading(false);
         return;
       }
@@ -267,24 +232,21 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         ...newLuggageData,
       };
 
-      const {
-        paid_max_luggage_pcs,
-        paid_max_luggage_kg: special_max_luggage_pcs,
-      } = restNewLuggage;
+      const { paid_max_luggage_pcs, paid_max_luggage_kg: special_max_luggage_pcs } = restNewLuggage;
 
-      const paidLuggagePriceTotal =
-        luggageData?.price_pcs * paid_max_luggage_pcs;
+      const paidLuggagePriceTotal = luggageData?.price_pcs * paid_max_luggage_pcs;
 
-      const specialLuggagePriceTotal =
-        Number(luggageData?.special_price_pcs) * special_max_luggage_pcs;
+      const specialLuggagePriceTotal = Number(luggageData?.special_price_pcs) * special_max_luggage_pcs;
 
       const bookingInfo = {
         trip_id: tripData.trip_id,
         subtripId: tripData.subtripId,
         pickstand: boardingInformation.stand_id,
         dropstand: droppingInformation.stand_id,
-        totalprice: String(ticketPrice()),
-        grandtotal: String(ticketPrice()),
+        // fare + Bus booking fee per seat (the server charges the same)
+        totalprice: String(ticketPrice() + bookingFee()),
+        grandtotal: String(ticketPrice() + bookingFee()),
+        booking_fee: bookingFee(),
         aseat: String(adultSelectSeat),
         cseat: String(childrenSelectSeat),
         spseat: String(specialSelectSeat),
@@ -298,10 +260,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
           price_pcs: paidLuggagePriceTotal,
           special_price_pcs: luggageData?.special_price_pcs,
         },
-        specialLuggage:
-          specialLuggageName == "undefined" || undefined
-            ? ""
-            : specialLuggageName,
+        specialLuggage: specialLuggageName == "undefined" || undefined ? "" : specialLuggageName,
         // display-only summary for the checkout trip card
         summary: {
           company: tripData?.company_name,
@@ -327,9 +286,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
   // get luggage information
   const getLuggage = async () => {
     try {
-      const luggage = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/luggage-setttings/${tripData?.subtripId}`
-      );
+      const luggage = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/luggage-setttings/${tripData?.subtripId}`);
 
       const result = await luggage.json();
       if (result.status === "success" && result?.luggageSettings) {
@@ -350,12 +307,8 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
 
   useEffect(() => {
     if (newLuggageData) {
-      const luggageQtyPrice =
-        luggageData?.price_pcs * newLuggageData?.paid_max_luggage_pcs;
-      const luggageWeightPrice =
-        luggageData?.special_price_pcs *
-        1 *
-        newLuggageData?.paid_max_luggage_kg;
+      const luggageQtyPrice = luggageData?.price_pcs * newLuggageData?.paid_max_luggage_pcs;
+      const luggageWeightPrice = luggageData?.special_price_pcs * 1 * newLuggageData?.paid_max_luggage_kg;
 
       setTotalLuggageCost(luggageQtyPrice + luggageWeightPrice);
     }
@@ -378,15 +331,8 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
       {/* end busSeat map */}
 
       <div>
-        <BoardingAndDropping
-          id={tripData?.subtripId || tripData?.id}
-          tripId={tripData?.trip_id}
-          setBoardingInfromation={setBoardingInformation}
-          setDroppingInformation={setDroppingInformation}
-        />
+        <BoardingAndDropping id={tripData?.subtripId || tripData?.id} tripId={tripData?.trip_id} setBoardingInfromation={setBoardingInformation} setDroppingInformation={setDroppingInformation} />
         {/* end BoardingAndDropping  */}
-
-
 
         {selectedSeatNumbers?.length > 0 && (
           <SeatNo>
@@ -398,27 +344,32 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
 
         <div className="m-fare">
           <div className="m-fare__row">
-            <span>
-              {Number(totalSelectSeat) > 0 ? `${totalSelectSeat} seat${Number(totalSelectSeat) > 1 ? "s" : ""}` : "Seats"}
-            </span>
-            <b>{webSettingData?.currency_symbol || "$"}{Number(ticketPrice() || 0).toFixed(2)}</b>
+            <span>{Number(totalSelectSeat) > 0 ? `${totalSelectSeat} seat${Number(totalSelectSeat) > 1 ? "s" : ""}` : "Seats"}</span>
+            <b>
+              {webSettingData?.currency_symbol || "$"}
+              {Number(ticketPrice() || 0).toFixed(2)}
+            </b>
           </div>
           {Number(totalLuggageCost) > 0 && (
             <div className="m-fare__row">
               <span>Extra luggage</span>
-              <b>{webSettingData?.currency_symbol || "$"}{Number(totalLuggageCost).toFixed(2)}</b>
+              <b>
+                {webSettingData?.currency_symbol || "$"}
+                {Number(totalLuggageCost).toFixed(2)}
+              </b>
             </div>
           )}
           <div className="m-fare__total">
             <span>Total</span>
-            <b>{webSettingData?.currency_symbol || "$"}{Number((Number(totalLuggageCost) || 0) + Number(ticketPrice() || 0)).toFixed(2)}</b>
+            <b>
+              {webSettingData?.currency_symbol || "$"}
+              {Number((Number(totalLuggageCost) || 0) + Number(ticketPrice() || 0)).toFixed(2)}
+            </b>
           </div>
         </div>
         {/* end FareDetails */}
 
-        <TaxText>
-          {languageData?.booking_page_tax_message[webSettingData?.language]}
-        </TaxText>
+        <TaxText>{languageData?.booking_page_tax_message[webSettingData?.language]}</TaxText>
         {/* end TaxText */}
 
         <BookingBtn
@@ -429,11 +380,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
           btnbghvcolor={webSettingData?.buttoncolorhover}
           btntextcolor={webSettingData?.buttontextcolor}
         >
-          {
-            languageData?.booking_page_Proccess_to_book_btn[
-              webSettingData?.language
-            ]
-          }
+          {languageData?.booking_page_Proccess_to_book_btn[webSettingData?.language]}
         </BookingBtn>
         {/* end Button */}
       </div>

@@ -2,24 +2,12 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { updateFareSummery } from "../../../redux/action/busAction";
-import {
-  Amount,
-  BaseFare,
-  DepartureAmmount,
-  Discount,
-  FareSummaryHeader,
-  FareSummaryWrapper,
-  SubTotalAmount,
-  Summary,
-  TotalAmount,
-} from "./FareSummery.styles";
+import { Amount, BaseFare, DepartureAmmount, Discount, FareSummaryHeader, FareSummaryWrapper, SubTotalAmount, Summary, TotalAmount } from "./FareSummery.styles";
 
 const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   const dispatch = useDispatch();
 
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
   const [taxApi, setTaxApi] = useState([]);
   const [bookingInfo, setBookingInfo] = useState(null);
   const [journeyInfo, setJourneyInfo] = useState(null);
@@ -48,8 +36,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   }, [discountValue, subTripid]);
 
   const taxReturn = (taxAmount) => {
-    taxAmount =
-      Number(taxAmount) + Number(bookingInfo?.luggageInfo?.luggageCost);
+    taxAmount = Number(taxAmount) + Number(bookingInfo?.luggageInfo?.luggageCost);
 
     let value = 0;
     for (let i = 0; i < taxApi?.data?.length; i++) {
@@ -76,40 +63,17 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   };
 
   const rawGrandTotalAmount = () => {
-    const luggageFare = journeyInfo?.isRoundTrip
-      ? journeyInfo?.luggageInfo?.luggageCost
-      : bookingInfo?.luggageInfo?.luggageCost;
+    const luggageFare = journeyInfo?.isRoundTrip ? journeyInfo?.luggageInfo?.luggageCost : bookingInfo?.luggageInfo?.luggageCost;
 
-    const luggageFareReturn = journeyInfo?.isRoundTrip
-      ? bookingInfo?.luggageInfo?.luggageCost
-      : 0;
+    const luggageFareReturn = journeyInfo?.isRoundTrip ? bookingInfo?.luggageInfo?.luggageCost : 0;
 
     if (taxApi?.data) {
       if (taxApi?.tax_type == "exclusive") {
         const totalReturnTicketFare =
-          Number(
-            taxReturn(
-              journeyInfo?.isRoundTrip ? bookingInfo?.totalprice || 0 : 0
-            )
-          ) +
-          Number(
-            journeyInfo?.isRoundTrip
-              ? Number(bookingInfo?.totalprice) + Number(luggageFareReturn)
-              : 0
-          );
+          Number(taxReturn(journeyInfo?.isRoundTrip ? bookingInfo?.totalprice || 0 : 0)) + Number(journeyInfo?.isRoundTrip ? Number(bookingInfo?.totalprice) + Number(luggageFareReturn) : 0);
         const totalAmount =
-          Number(
-            tax(
-              journeyInfo?.isRoundTrip
-                ? journeyInfo?.totalprice
-                : bookingInfo?.totalprice
-            )
-          ) +
-          Number(
-            journeyInfo?.isRoundTrip
-              ? Number(journeyInfo.totalprice) + Number(luggageFare)
-              : Number(bookingInfo?.totalprice) + Number(luggageFare)
-          );
+          Number(tax(journeyInfo?.isRoundTrip ? journeyInfo?.totalprice : bookingInfo?.totalprice)) +
+          Number(journeyInfo?.isRoundTrip ? Number(journeyInfo.totalprice) + Number(luggageFare) : Number(bookingInfo?.totalprice) + Number(luggageFare));
 
         if (journeyInfo?.isRoundTrip) {
           return Number(totalAmount) + Number(totalReturnTicketFare);
@@ -117,13 +81,9 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
           return Number(totalAmount);
         }
       } else {
-        const totalAmount = Number(
-          bookingInfo?.totalprice ? bookingInfo?.totalprice : 0
-        );
+        const totalAmount = Number(bookingInfo?.totalprice ? bookingInfo?.totalprice : 0);
         // 100
-        const totalReturnTicketFare = Number(
-          journeyInfo?.totalprice ? journeyInfo?.totalprice : 0
-        );
+        const totalReturnTicketFare = Number(journeyInfo?.totalprice ? journeyInfo?.totalprice : 0);
         // 200
 
         if (journeyInfo) {
@@ -143,6 +103,10 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
     return Number((leg(bookingInfo) + (journeyInfo?.isRoundTrip ? leg(journeyInfo) : 0)).toFixed(2));
   };
 
+  // totals include the Bus booking fee; show fares without it and the fee on its own line
+  const fareOnly = (x) => Number(x?.totalprice || 0) - Number(x?.booking_fee || 0);
+  const feeTotal = Number(bookingInfo?.booking_fee || 0) + (journeyInfo?.isRoundTrip ? Number(journeyInfo?.booking_fee || 0) : 0);
+
   const isRoundTrip = journeyInfo?.isRoundTrip;
   const getGrandTotalAmountOneWay = () => {
     // Use the appropriate data based on isRoundTrip
@@ -154,9 +118,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
     // Check if taxApi data is available
     if (taxApi?.data) {
       if (taxApi.tax_type === "exclusive") {
-        const totalAmount =
-          Number(tax(data?.totalprice)) +
-          Number(data?.totalprice ? Number(data.totalprice) + luggageFare : 0);
+        const totalAmount = Number(tax(data?.totalprice)) + Number(data?.totalprice ? Number(data.totalprice) + luggageFare : 0);
 
         // If it's a round trip, include the return fare from journeyInfo
 
@@ -175,13 +137,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
 
     if (taxApi?.data) {
       if (taxApi.tax_type === "exclusive") {
-        const totalAmount =
-          Number(tax(bookingInfo?.totalprice)) +
-          Number(
-            bookingInfo?.totalprice
-              ? Number(bookingInfo.totalprice) + luggageFare
-              : 0
-          );
+        const totalAmount = Number(tax(bookingInfo?.totalprice)) + Number(bookingInfo?.totalprice ? Number(bookingInfo.totalprice) + luggageFare : 0);
         // Assuming journeyInfo is available for round-trip return fare calculation
 
         return Number(totalAmount);
@@ -197,15 +153,9 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   useEffect(() => {
     const fareSummery = {
       tax: Number(tax(bookingInfo?.totalprice) + tax(journeyInfo?.totalprice)),
-      grandTotalOneWay:
-        getGrandTotalAmountOneWay() -
-        Number(discount?.discount ? discount?.discount : 0),
-      grandTotalRound:
-        getRoundTripGrandTotalAmount() -
-        Number(discount?.discount ? discount?.discount : 0),
-      grandTotal:
-        getGrandTotalAmount() -
-        Number(discount?.discount ? discount?.discount : 0),
+      grandTotalOneWay: getGrandTotalAmountOneWay() - Number(discount?.discount ? discount?.discount : 0),
+      grandTotalRound: getRoundTripGrandTotalAmount() - Number(discount?.discount ? discount?.discount : 0),
+      grandTotal: getGrandTotalAmount() - Number(discount?.discount ? discount?.discount : 0),
     };
 
     dispatch(updateFareSummery(fareSummery));
@@ -269,20 +219,15 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
     if (taxApi?.tax_type === "exclusive") {
       if (journeyInfo?.isRoundTrip) {
         // calculation for round trip
-        const regularTotalAmmount =
-          Number(journeyInfo?.grandtotal) + Number(journeyInfoTax);
+        const regularTotalAmmount = Number(journeyInfo?.grandtotal) + Number(journeyInfoTax);
 
-        const returnTotalAmmount =
-          Number(bookingInfo?.grandtotal) +
-          Number(bookingInfoTax) +
-          luggageFareReturn;
+        const returnTotalAmmount = Number(bookingInfo?.grandtotal) + Number(bookingInfoTax) + luggageFareReturn;
 
         localStorage.setItem("regular", JSON.stringify(regularTotalAmmount));
         localStorage.setItem("return", JSON.stringify(returnTotalAmmount));
 
         if (subTripid === journeyInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(regularTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(regularTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(regularTotalAmmount)) {
             newAmount = regularTotalAmmount;
@@ -292,8 +237,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         }
 
         if (subTripid === bookingInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(returnTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(returnTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(returnTotalAmmount)) {
             newAmount = returnTotalAmmount;
@@ -306,17 +250,13 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
       if (!journeyInfo?.isRoundTrip) {
         const discountObj = JSON.parse(localStorage.getItem("discount"));
 
-        const cutDiscount =
-          Number(bookingInfo?.grandtotal) -
-          Number(discountObj?.discount ? Number(discountObj.discount) : 0);
+        const cutDiscount = Number(bookingInfo?.grandtotal) - Number(discountObj?.discount ? Number(discountObj.discount) : 0);
 
-        const returnTotalAmmount =
-          cutDiscount + Number(bookingInfoTax) + luggageFare;
+        const returnTotalAmmount = cutDiscount + Number(bookingInfoTax) + luggageFare;
         localStorage.setItem("return", JSON.stringify(returnTotalAmmount));
 
         if (subTripid === bookingInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(returnTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(returnTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(returnTotalAmmount)) {
             newAmount = returnTotalAmmount;
@@ -334,8 +274,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         localStorage.setItem("return", JSON.stringify(returnTotalAmmount));
 
         if (subTripid === journeyInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(regularTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(regularTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(regularTotalAmmount)) {
             newAmount = regularTotalAmmount;
@@ -344,8 +283,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
           localStorage.setItem("regular", JSON.stringify(newAmount));
         }
         if (subTripid === bookingInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(returnTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(returnTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(returnTotalAmmount)) {
             newAmount = returnTotalAmmount;
@@ -361,8 +299,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         localStorage.setItem("return", JSON.stringify(returnTotalAmmount));
 
         if (subTripid === bookingInfo?.subtripId && discount?.discount) {
-          let newAmount =
-            Number(returnTotalAmmount) - Number(discount?.discount);
+          let newAmount = Number(returnTotalAmmount) - Number(discount?.discount);
 
           if (newAmount > Number(returnTotalAmmount)) {
             newAmount = returnTotalAmmount;
@@ -389,9 +326,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   return (
     <Summary className="m-fs">
       <FareSummaryWrapper>
-        <FareSummaryHeader>
-          {languageData?.side_bar_fare_summery_title[webSettingData?.language]}
-        </FareSummaryHeader>
+        <FareSummaryHeader>{languageData?.side_bar_fare_summery_title[webSettingData?.language]}</FareSummaryHeader>
         <div
           style={{
             display: "flex",
@@ -402,34 +337,16 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         >
           <div>
             <div>
-              {journeyInfo?.isRoundTrip
-                ? journeyInfo?.aseat == ""
-                  ? "0"
-                  : `${journeyInfo?.aseat}`
-                : bookingInfo?.aseat}{" "}
-              {languageData?.adult
-                ? languageData?.adult[webSettingData?.language]
-                : "adult"}
+              {journeyInfo?.isRoundTrip ? (journeyInfo?.aseat == "" ? "0" : `${journeyInfo?.aseat}`) : bookingInfo?.aseat}{" "}
+              {languageData?.adult ? languageData?.adult[webSettingData?.language] : "adult"}
             </div>
             <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.cseat : bookingInfo?.cseat) > 0 ? "" : "m-hide"}>
-              {journeyInfo?.isRoundTrip
-                ? journeyInfo?.cseat == ""
-                  ? "0"
-                  : `${journeyInfo?.cseat}`
-                : bookingInfo?.cseat}{" "}
-              {languageData?.child
-                ? languageData?.child[webSettingData?.language]
-                : "child"}
+              {journeyInfo?.isRoundTrip ? (journeyInfo?.cseat == "" ? "0" : `${journeyInfo?.cseat}`) : bookingInfo?.cseat}{" "}
+              {languageData?.child ? languageData?.child[webSettingData?.language] : "child"}
             </div>
             <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.spseat : bookingInfo?.spseat) > 0 ? "" : "m-hide"}>
-              {journeyInfo?.isRoundTrip
-                ? journeyInfo?.spseat == ""
-                  ? "0"
-                  : `${journeyInfo?.spseat}`
-                : bookingInfo?.spseat}{" "}
-              {languageData?.special
-                ? languageData?.special[webSettingData?.language]
-                : "special"}
+              {journeyInfo?.isRoundTrip ? (journeyInfo?.spseat == "" ? "0" : `${journeyInfo?.spseat}`) : bookingInfo?.spseat}{" "}
+              {languageData?.special ? languageData?.special[webSettingData?.language] : "special"}
             </div>
           </div>
 
@@ -437,22 +354,13 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
             {journeyInfo?.isRoundTrip ? (
               <>
                 <div>
-                  {bookingInfo?.aseat == "" ? "0" : `${bookingInfo?.aseat}`}{" "}
-                  {languageData?.adult
-                    ? languageData?.adult[webSettingData?.language]
-                    : "adult"}
+                  {bookingInfo?.aseat == "" ? "0" : `${bookingInfo?.aseat}`} {languageData?.adult ? languageData?.adult[webSettingData?.language] : "adult"}
                 </div>
                 <div>
-                  {bookingInfo?.cseat == "" ? "0" : `${bookingInfo?.cseat}`}{" "}
-                  {languageData?.children
-                    ? languageData?.children[webSettingData?.language]
-                    : "children"}
+                  {bookingInfo?.cseat == "" ? "0" : `${bookingInfo?.cseat}`} {languageData?.children ? languageData?.children[webSettingData?.language] : "children"}
                 </div>
                 <div>
-                  {bookingInfo?.spseat == "" ? "0" : `${bookingInfo?.spseat}`}{" "}
-                  {languageData?.special
-                    ? languageData?.special[webSettingData?.language]
-                    : "special"}
+                  {bookingInfo?.spseat == "" ? "0" : `${bookingInfo?.spseat}`} {languageData?.special ? languageData?.special[webSettingData?.language] : "special"}
                 </div>{" "}
               </>
             ) : (
@@ -466,25 +374,19 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
       <Amount>
         <DepartureAmmount>
           <BaseFare>
-            <div>
-              {languageData?.side_bar_base_fare_title[webSettingData?.language]}
-            </div>
+            <div>{languageData?.side_bar_base_fare_title[webSettingData?.language]}</div>
 
             {taxApi?.tax_type === "exclusive" ? (
               <>
                 {journeyInfo?.isRoundTrip ? (
                   <strong>
                     {`${webSettingData?.currency_code} `}
-                    {journeyInfo && journeyInfo?.totalprice
-                      ? Number(journeyInfo?.totalprice).toFixed(2)
-                      : "0.00"}
+                    {journeyInfo && journeyInfo?.totalprice ? fareOnly(journeyInfo).toFixed(2) : "0.00"}
                   </strong>
                 ) : (
                   <strong>
                     {`${webSettingData?.currency_code} `}
-                    {bookingInfo && bookingInfo?.totalprice
-                      ? Number(bookingInfo?.totalprice).toFixed(2)
-                      : "0.00"}
+                    {bookingInfo && bookingInfo?.totalprice ? fareOnly(bookingInfo).toFixed(2) : "0.00"}
                   </strong>
                 )}
               </>
@@ -493,21 +395,12 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
                 {journeyInfo?.isRoundTrip ? (
                   <strong>
                     {`${webSettingData?.currency_code} `}
-                    {journeyInfo && journeyInfo?.totalprice
-                      ? Number(
-                          journeyInfo?.totalprice - tax(journeyInfo?.totalprice)
-                        ).toFixed(2)
-                      : "0.00"}
+                    {journeyInfo && journeyInfo?.totalprice ? Number(fareOnly(journeyInfo) - tax(journeyInfo?.totalprice)).toFixed(2) : "0.00"}
                   </strong>
                 ) : (
                   <strong>
                     {`${webSettingData?.currency_code} `}
-                    {bookingInfo && bookingInfo?.totalprice
-                      ? Number(
-                          bookingInfo?.totalprice -
-                            taxReturn(bookingInfo?.totalprice)
-                        ).toFixed(2)
-                      : "0.00"}
+                    {bookingInfo && bookingInfo?.totalprice ? Number(fareOnly(bookingInfo) - taxReturn(bookingInfo?.totalprice)).toFixed(2) : "0.00"}
                   </strong>
                 )}
               </>
@@ -522,32 +415,18 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
                 alignItems: "center",
               }}
             >
-              <p>
-                {languageData?.luggage_cost
-                  ? languageData?.luggage_cost[webSettingData?.language]
-                  : "luggage_cost"}{" "}
-              </p>
+              <p>{languageData?.luggage_cost ? languageData?.luggage_cost[webSettingData?.language] : "luggage_cost"} </p>
 
               {journeyInfo?.isRoundTrip ? (
-                <strong>
-                  {`${webSettingData?.currency_code} ${(
-                    journeyInfo?.luggageInfo?.luggageCost || 0
-                  ).toFixed(2)}`}
-                </strong>
+                <strong>{`${webSettingData?.currency_code} ${(journeyInfo?.luggageInfo?.luggageCost || 0).toFixed(2)}`}</strong>
               ) : (
-                <strong>
-                  {`${webSettingData?.currency_code} ${(
-                    bookingInfo?.luggageInfo?.luggageCost || 0
-                  )?.toFixed(2)}`}
-                </strong>
+                <strong>{`${webSettingData?.currency_code} ${(bookingInfo?.luggageInfo?.luggageCost || 0)?.toFixed(2)}`}</strong>
               )}
             </div>
           )}
 
           <BaseFare>
-            <div>
-              {languageData?.side_bar_tax_title[webSettingData?.language]}
-            </div>
+            <div>{languageData?.side_bar_tax_title[webSettingData?.language]}</div>
             {journeyInfo?.isRoundTrip ? (
               <strong>
                 {`${webSettingData?.currency_code} `}
@@ -560,31 +439,31 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
               </strong>
             )}
           </BaseFare>
+          {feeTotal > 0 && (
+            <BaseFare>
+              <div>Booking fee</div>
+              <strong>
+                {`${webSettingData?.currency_code} `}
+                {feeTotal.toFixed(2)}
+              </strong>
+            </BaseFare>
+          )}
         </DepartureAmmount>
         {journeyInfo?.isRoundTrip && (
           <>
             <BaseFare>
               <div>
-                <p>
-                  {" "}
-                  {journeyInfo?.connection ? "Bus 2 fare" : languageData?.side_bar_return_ticket_fare_title[webSettingData?.language]}
-                </p>
+                <p> {journeyInfo?.connection ? "Bus 2 fare" : languageData?.side_bar_return_ticket_fare_title[webSettingData?.language]}</p>
               </div>
               {taxApi?.tax_type === "exclusive" ? (
                 <strong>
                   {`${webSettingData?.currency_code} `}
-                  {bookingInfo && bookingInfo?.totalprice
-                    ? Number(bookingInfo?.totalprice).toFixed(2)
-                    : "0.00"}
+                  {bookingInfo && bookingInfo?.totalprice ? fareOnly(bookingInfo).toFixed(2) : "0.00"}
                 </strong>
               ) : (
                 <strong>
                   {`${webSettingData?.currency_code} `}
-                  {bookingInfo && bookingInfo?.totalprice
-                    ? Number(
-                        bookingInfo?.totalprice - tax(bookingInfo?.totalprice)
-                      ).toFixed(2)
-                    : "0.00"}
+                  {bookingInfo && bookingInfo?.totalprice ? Number(fareOnly(bookingInfo) - tax(bookingInfo?.totalprice)).toFixed(2) : "0.00"}
                 </strong>
               )}
             </BaseFare>
@@ -594,16 +473,12 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
           ? journeyInfo?.isRoundTrip && (
               <BaseFare>
                 <div>
-                  <p>
-                    {journeyInfo?.connection ? "Bus 2 luggage" : "Return luggage"}{" "}
-                  </p>
+                  <p>{journeyInfo?.connection ? "Bus 2 luggage" : "Return luggage"} </p>
                 </div>
                 <strong>
                   {" "}
                   {`${webSettingData?.currency_code} `}
-                  {bookingInfo?.luggageInfo?.luggageCost
-                    ? bookingInfo?.luggageInfo?.luggageCost.toFixed(2)
-                    : "0.00"}
+                  {bookingInfo?.luggageInfo?.luggageCost ? bookingInfo?.luggageInfo?.luggageCost.toFixed(2) : "0.00"}
                 </strong>
               </BaseFare>
             )
@@ -611,10 +486,7 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         {journeyInfo?.isRoundTrip && (
           <BaseFare>
             <div>
-              <p>
-                {" "}
-                {journeyInfo?.connection ? "Bus 2 tax" : languageData?.side_bar_return_ticket_tax_title[webSettingData?.language]}
-              </p>
+              <p> {journeyInfo?.connection ? "Bus 2 tax" : languageData?.side_bar_return_ticket_tax_title[webSettingData?.language]}</p>
             </div>
 
             <strong>
@@ -628,37 +500,24 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
       {/* end amount */}
 
       <SubTotalAmount>
-        <div>
-          {
-            languageData?.side_bar_sub_total_ammount_title[
-              webSettingData?.language
-            ]
-          }
-        </div>
+        <div>{languageData?.side_bar_sub_total_ammount_title[webSettingData?.language]}</div>
         <strong>
           {`${webSettingData?.currency_code} `}
           {Number(getGrandTotalAmount()).toFixed(2)}
         </strong>
       </SubTotalAmount>
       <Discount>
-        <div>
-          {languageData?.side_bar_total_discount[webSettingData?.language]}
-        </div>
+        <div>{languageData?.side_bar_total_discount[webSettingData?.language]}</div>
         <strong>
           {`${webSettingData?.currency_code} `}
           {discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00"}
         </strong>
       </Discount>
       <TotalAmount>
-        <div>
-          {languageData?.side_bar_total_ammount[webSettingData?.language]}
-        </div>
+        <div>{languageData?.side_bar_total_ammount[webSettingData?.language]}</div>
         <strong>
           {`${webSettingData?.currency_code} `}
-          {NewTotalAmount(
-            getGrandTotalAmount(),
-            discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00"
-          ).toFixed(2)}
+          {NewTotalAmount(getGrandTotalAmount(), discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00").toFixed(2)}
         </strong>
       </TotalAmount>
       {/* end TotalAmount */}

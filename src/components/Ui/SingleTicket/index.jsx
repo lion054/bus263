@@ -261,7 +261,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
         paidamount: item?.paidamount,
         pay_method: paymentMethod,
         is_round_pay: 0,
-        callback_url: `${baseUrl}/ticket-tracking`,
+        callback_url: `${baseUrl}/confirmation`,
       };
 
       try {

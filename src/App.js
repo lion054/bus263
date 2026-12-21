@@ -33,7 +33,13 @@ const Connections = lazy(() => import("./pages/Connections"));
 const Cars = lazy(() => import("./pages/Cars"));
 const Trains = lazy(() => import("./pages/Trains"));
 const Passes = lazy(() => import("./pages/Passes"));
+const Operators = lazy(() => import("./pages/Operators"));
 const TrackRequest = lazy(() => import("./pages/TrackRequest"));
+const Confirmation = lazy(() => import("./pages/Confirmation"));
+const Business = lazy(() => import("./pages/Business"));
+const BusinessJoin = lazy(() => import("./pages/Business").then((m) => ({ default: m.BusinessJoin })));
+const BusinessConsole = lazy(() => import("./pages/Business/Console"));
+const OperatorPage = lazy(() => import("./pages/Business/OperatorPage"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const CheckoutPayment = lazy(() => import("./pages/Checkout/checkPayment"));
 const Cookies = lazy(() => import("./pages/Cookies"));
@@ -152,7 +158,13 @@ function App() {
           <Route exact path="/cars" component={Cars} />
           <Route exact path="/trains" component={Trains} />
           <Route exact path="/passes" component={Passes} />
+          <Route exact path="/operators" component={Operators} />
           <Route exact path="/track-request" component={TrackRequest} />
+          <Route exact path="/confirmation" component={Confirmation} />
+          <Route exact path="/business" component={Business} />
+          <Route exact path="/business/app" component={BusinessConsole} />
+          <Route exact path="/business/join/:token" component={BusinessJoin} />
+          <Route exact path="/operator/:slug" component={OperatorPage} />
           <Route exact path="/checkout" component={Checkout} />
           <Route exact path="/check-payment/:id" component={CheckoutPayment} />
 
