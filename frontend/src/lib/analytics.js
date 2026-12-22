@@ -40,7 +40,12 @@ const send = (...args) => {
   else if (!ready || id === null) queue.length < 50 && queue.push(args);
 };
 
-export const trackPage = (path) => send("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title });
+let lastPage = null;
+export const trackPage = (path) => {
+  if (path === lastPage) return; // the same page again (redirects, hash changes): one view
+  lastPage = path;
+  send("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title });
+};
 
 // GA4 recommended events: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
 export const trackEvent = (name, params = {}) => send("event", name, params);
