@@ -378,20 +378,25 @@ class Emails
                 $leg('CAG Travellers Coaches', 'Luxury coach', 'Harare', 'Gweru', 480, 210, 'CAG office, Rezende St', 'Gweru Main Rank', '9'),
                 $leg('CAG Travellers Coaches', 'Luxury coach', 'Gweru', 'Harare', 840, 210, 'Gweru Main Rank', 'CAG office, Rezende St', '21', 3),
             ],
+            'buspass' => [$leg('CAG Travellers Coaches', 'Luxury coach', 'Gweru', 'Harare', 480, 210, 'Gweru Main Rank', 'CAG office, Rezende St', '9')],
             'buscar' => [
                 $leg('Extra City Luxury', 'Luxury coach', 'Harare', 'Bulawayo', 390, 330, 'Extra City office, Samora Machel Ave', 'Extra City office, Fife St', '12'),
                 $leg('Extra City Luxury', 'Luxury coach', 'Bulawayo', 'Harare', 390, 330, 'Extra City office, Fife St', 'Extra City office, Samora Machel Ave', '14', 3),
             ],
         ][$kind] ?? null;
-        if (!$legs) throw new \InvalidArgumentException('Sample is single, connecting, return or buscar');
-        $fare = ['single' => 25, 'connecting' => 40, 'return' => 30, 'buscar' => 50][$kind];
+        if (!$legs) throw new \InvalidArgumentException('Sample is single, connecting, return, buscar or buspass');
+        $fare = ['single' => 25, 'connecting' => 40, 'return' => 30, 'buscar' => 50, 'buspass' => 13][$kind];
         $cars = $kind === 'buscar' ? [[
             'ref' => 'CAR-7F3K9Q', 'car' => 'Toyota Corolla 2019', 'category' => 'Sedan', 'company' => 'Bulawayo Car Hire', 'pickup' => 'Bulawayo', 'dropoff' => 'Bulawayo',
             'from' => $day + 14 * 3600, 'to' => $day + 3 * 86400 + 10 * 3600, 'days' => 3, 'chauffeur' => false, 'deposit' => 200, 'amount' => 135.0, 'paid' => true, 'status' => 'Booked',
         ]] : [];
-        $carTotal = array_sum(array_column($cars, 'amount'));
+        $passes = $kind === 'buspass' ? [
+            ['ref' => 'PASS-4KQ8ZD', 'name' => 'Harare Airport ↔ city or hotel', 'type' => 'Airport transfer', 'city' => 'Harare', 'line' => '12:30 from the CAG office, Rezende St to Robert Gabriel Mugabe International Airport',
+                'pax' => 1, 'start' => $day, 'end' => $day, 'weekends_free' => false, 'summary' => '', 'amount' => 37.75, 'paid' => true, 'status' => 'Booked'],
+        ] : [];
+        $carTotal = array_sum(array_column($cars, 'amount')) + array_sum(array_column($passes, 'amount'));
         return self::finish([
-            'cars' => $cars, 'car' => $carTotal,
+            'cars' => $cars, 'passes' => $passes, 'car' => $carTotal,
             'ref' => 'SAMPLE' . strtoupper(substr($kind, 0, 3)), 'name' => 'Tendai Moyo', 'fname' => 'Tendai', 'email' => '', 'phone' => '+263 77 123 4567',
             'isPaid' => true, 'cancelled' => false, 'status' => 'Booked', 'fare' => $fare, 'fee' => count($legs), 'total' => $fare + count($legs) + $carTotal, 'paid' => $fare + count($legs) + $carTotal,
             'method' => 'Finivex (EcoCash)', 'purchased' => time(), 'nok' => 'Rudo Moyo (Sister), +263 77 765 4321', 'legs' => $legs,
