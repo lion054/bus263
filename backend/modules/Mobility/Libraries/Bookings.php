@@ -161,7 +161,7 @@ class Bookings
         $d = json_decode((string) $r->details, true) ?: [];
         $l = [['Reference', $r->ref], ['Booking', $r->summary]];
         if (!empty($d['pickup']) && $r->kind === 'pass') $l[] = ['Pick-up', $d['pickup']];
-        if ($r->kind === 'car' && !empty($d['deposit'])) $l[] = ['Refundable deposit', '$' . number_format((float) $d['deposit'], 2) . ', paid to the company at pick-up'];
+        if ($r->kind === 'car' && !empty($d['deposit'])) $l[] = ['Refundable deposit', '$' . number_format((float) $d['deposit'], 2) . ', paid to the car company at pick-up (not to Bus263)'];
         return $l;
     }
 

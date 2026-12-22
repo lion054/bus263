@@ -53,7 +53,7 @@ export const DepositNotice = ({ car: given, compact = false }) => {
       <span aria-hidden="true" style={{ fontSize: compact ? 18 : 22, lineHeight: 1 }}>🔑</span>
       <span style={{ fontWeight: 500 }}>
         <b style={{ display: "block", fontWeight: 800, fontSize: compact ? 14 : 16, color: "#92400e" }}>{money(dep)} refundable deposit at car pick-up</b>
-        Not part of today&apos;s payment. You pay it to {car.company || "the car company"} when you collect the {car.name || "car"} in {car.city || "town"}, and get it back when the car is returned undamaged.
+        Not paid to Bus263 and not part of today&apos;s payment. You pay it directly to {car.company || "the car company"} when you collect the {car.name || "car"} in {car.city || "town"}, and get it back when the car is returned undamaged.
       </span>
     </div>
   );
@@ -202,7 +202,7 @@ const BusCarBundle = ({ buses }) => {
                       </span>
                     </div>
                     {busFrom !== null && <div className="m-buscar__total">Bus + car from {money(busFrom + Number(c.quote?.total || 0))}</div>}
-                    {Number(c.quote?.deposit || c.deposit) > 0 && <small>+ {money(c.quote?.deposit || c.deposit)} refundable deposit at pick-up</small>}
+                    {Number(c.quote?.deposit || c.deposit) > 0 && <small>+ {money(c.quote?.deposit || c.deposit)} refundable deposit, paid to the car company at pick-up</small>}
                     <span className="m-buscar__add">{on ? "✓ Added to your trip" : "Add to trip"}</span>
                   </div>
                 </button>

@@ -513,7 +513,7 @@ const CarForm = ({ me, car, cities, onSaved, onClose }) => {
           <input value={f.units} onChange={set("units")} type="number" min="1" max="50" inputMode="numeric" />
         </Field>
         <Field label="Refundable deposit ($)">
-          <input value={f.deposit} onChange={set("deposit")} type="number" min="0" inputMode="decimal" placeholder="Collected at pick-up" />
+          <input value={f.deposit} onChange={set("deposit")} type="number" min="200" inputMode="decimal" placeholder="200 (you collect it at pick-up)" />
         </Field>
         <Field label="One-way drop-off fee ($)">
           <input value={f.one_way_fee} onChange={set("one_way_fee")} type="number" min="0" inputMode="decimal" placeholder="Optional" />

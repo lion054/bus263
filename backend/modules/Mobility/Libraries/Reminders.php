@@ -126,7 +126,7 @@ class Reminders
             $link = AppSettings::siteUrl() . '/confirmation?ref=' . rawurlencode($r->ref);
             [$subject, $title, $intro, $when] = match ($r->kind) {
                 'train' => ['Tomorrow: your train', "Your train is tomorrow, $first", 'Your train leaves ' . date('D j M \a\t H:i', $start) . '. Be at the station 30 minutes early with your ID and booking reference.', date('D j M H:i', $start)],
-                'car' => ['Tomorrow: your car hire', "Your car is ready tomorrow, $first", 'Pick-up is ' . date('D j M \a\t H:i', $start) . ' at ' . ($d['pickup_name'] ?? 'the pick-up point') . '. Bring your driver\'s licence and ID' . (!empty($d['deposit']) ? ', and the refundable deposit' : '') . '.', date('D j M H:i', $start)],
+                'car' => ['Tomorrow: your car hire', "Your car is ready tomorrow, $first", 'Pick-up is ' . date('D j M \a\t H:i', $start) . ' at ' . ($d['pickup_name'] ?? 'the pick-up point') . '. Bring your driver\'s licence and ID' . (!empty($d['deposit']) ? ', and the refundable deposit for the car company' : '') . '.', date('D j M H:i', $start)],
                 default => ['Your pass starts tomorrow', "Your pass starts tomorrow, $first", 'Your ' . ($d['line'] ?? 'pass') . ' pass starts ' . date('D j M', $start) . '. Show your booking reference to the driver when you board.', date('D j M', $start)],
             };
             $this->log[] = sprintf('DAY  %s %s %s (%s)%s', $r->kind, $r->ref, $what, $when, $send ? '' : ' [dry run]');

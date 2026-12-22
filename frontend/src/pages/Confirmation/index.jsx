@@ -66,7 +66,7 @@ async function loadTrip(ref, phone) {
   const lines = [[KIND[r.kind] ? KIND[r.kind][0].toUpperCase() + KIND[r.kind].slice(1) : "Booking", r.summary]];
   if (r.company) lines.push(["With", r.company]);
   if (r.pickup) lines.push(["Pick-up", r.pickup]);
-  if (r.kind === "car" && r.deposit > 0) lines.push(["Deposit at pick-up", `${money(r.deposit)} (refundable)`]);
+  if (r.kind === "car" && r.deposit > 0) lines.push(["Deposit at pick-up", `${money(r.deposit)} refundable, paid to the car company (not Bus263)`]);
   return { ...r, paid, total: paid ? r.paid_amount : r.due || r.quote || r.estimate, lines };
 }
 
@@ -190,7 +190,7 @@ const Confirmation = () => {
       : b.kind === "car"
         ? [
             "The rental company contacts you before pick-up",
-            b.deposit > 0 ? `Bring the ${money(b.deposit)} refundable deposit and your driver's licence` : "Bring your driver's licence and ID",
+            b.deposit > 0 ? `Bring your driver's licence and the ${money(b.deposit)} refundable deposit, paid to the car company at pick-up` : "Bring your driver's licence and ID",
             "Free cancellation up to 24 hours before pick-up",
           ]
         : ["Your booking details are on WhatsApp", "The operator contacts you before your first trip", "Questions? We're on WhatsApp 06:00–22:00"]

@@ -172,7 +172,7 @@ class TicketPdf
             . '<td><b>' . $c['days'] . ' day' . ($c['days'] === 1 ? '' : 's') . '</b><br>' . ($c['chauffeur'] ? 'With chauffeur' : 'Self-drive') . '</td></tr></table>';
         $h .= '<h2>Driver</h2><table class="grid"><tr><th style="width:50%">Name</th><th style="width:50%">Mobile</th></tr><tr><td><b>' . self::e($d['name'] ?: 'Traveller') . '</b></td><td>' . self::e($d['phone'] ?: '-') . '</td></tr></table>';
         $rows = [['Car hire', 'USD ' . number_format((float) $c['amount'], 2)], ['Payment', $paid ? 'Paid with bus e-ticket ' . self::e($d['mainRef']) . ' (one payment)' : 'Awaiting payment']];
-        if ($c['deposit'] > 0) $rows[] = ['Refundable deposit', 'USD ' . number_format((float) $c['deposit'], 2) . ' at pick-up'];
+        if ($c['deposit'] > 0) $rows[] = ['Refundable deposit', 'USD ' . number_format((float) $c['deposit'], 2) . ' to the car company at pick-up'];
         $h .= '<table style="margin-top:16px"><tr><td style="width:64%;padding-right:12px"><table class="box"><tr><th colspan="2">Payment</th></tr>'
             . implode('', array_map(fn ($r) => '<tr><td class="muted" style="width:40%">' . $r[0] . '</td><td style="text-align:right">' . $r[1] . '</td></tr>', $rows)) . '<tr><td colspan="2" style="height:4px"></td></tr></table></td>'
             . '<td style="width:36%;text-align:center">' . (($qr = self::qr($d['track'])) ? '<table class="box"><tr><td style="padding:10px;text-align:center"><img src="' . $qr . '" style="width:112px;height:112px"><div class="b" style="margin-top:4px">Scan for your trip</div><div class="muted" style="font-size:8px">Bus and car, live</div></td></tr></table>' : '') . '</td></tr></table>';

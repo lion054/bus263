@@ -188,7 +188,7 @@ const TrackRequest = () => {
                       ) : (
                         <span>We'll be in touch before the day with anything you need.</span>
                       )}
-                      {res.kind === "car" && res.deposit > 0 && <span>Bring the {money(res.deposit)} refundable deposit to pick-up.</span>}
+                      {res.kind === "car" && res.deposit > 0 && <span>Bring the {money(res.deposit)} refundable deposit: you pay it to the car company at pick-up, not to Bus263.</span>}
                       {res.pickup && <span>Pick-up: {res.pickup}</span>}
                     </div>
                     {res.partner && (
