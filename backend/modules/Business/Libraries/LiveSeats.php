@@ -224,7 +224,8 @@ class LiveSeats
             if (!preg_match('/^[a-z_]+$/', $routeId)) return [];
             $res = $this->cached('cag_dep_' . md5("$routeId|$date"), self::SEARCH_TTL, fn () => $this->get(self::CAG . '/departures', ['routeId' => $routeId, 'travelDate' => $date]));
             $fare = $res['data']['route']['fare'] ?? null;
-            foreach ($res['data']['departures'] ?? [] as $d) if (empty($d['isUnavailable'])) $out[] = ['time' => $d['departureTime'], 'arrive' => $d['arrivalTime'] ?? null, 'fare' => $fare !== null ? (float) $fare : null];
+            // a sold-out or closed departure still runs: list it too
+            foreach ($res['data']['departures'] ?? [] as $d) $out[] = ['time' => $d['departureTime'], 'arrive' => $d['arrivalTime'] ?? null, 'fare' => $fare !== null ? (float) $fare : null];
         } elseif (isset(self::DANDIRA[$src])) {
             foreach ($this->dandiraDepartures($src, $from, $to, $date) as $d) $out[] = ['time' => $d['time'], 'arrive' => $d['arrive'] ?? null, 'fare' => $d['fare'] ?: null];
         } else {
