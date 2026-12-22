@@ -1,4 +1,4 @@
-import { chosenCar, readBusCar } from "../BusCarBundle";
+import { clearExtras, extrasPayload, getExtras } from "../../../lib/tripExtras";
 import { toast } from "react-toastify";
 import {
   addError,
@@ -605,9 +605,9 @@ export const payNow = async (
     isRoundTrip ? bookingInfo?.specialLuggage || "" : ""
   );
 
-  // Bus + Car: the car added on the results page is held and paid in the same payment
-  const car = chosenCar();
-  if (car) bookingData.append("car", JSON.stringify({ car_id: car.car_id, pickup: car.pickup, dropoff: car.dropoff, from: car.from, to: car.to, chauffeur: car.chauffeur ? 1 : 0 }));
+  // Extras added after the seat (car, transfer, pass) are held and paid in the same payment
+  const extras = getExtras();
+  if (extras.length) bookingData.append("extras", JSON.stringify(extrasPayload(extras)));
 
   // Send the request
   try {
@@ -626,16 +626,14 @@ export const payNow = async (
       cover.className = "m-redirect";
       cover.innerHTML = '<div class="m-redirect__box"><span class="m-redirect__spin"></span><b>Taking you to secure payment…</b><small>EcoCash, OneMoney, InnBucks, Omari or card</small></div>';
       document.body.appendChild(cover);
-      if (result.car?.error) {
-        cover.querySelector("b").textContent = `Your car could not be added: ${result.car.error} Paying for the bus only…`;
-        await new Promise((r) => setTimeout(r, 3500));
+      if (result.extras?.errors?.length) {
+        cover.querySelector("b").textContent = `Not added: ${result.extras.errors.join(" ")} Paying for the rest…`;
+        await new Promise((r) => setTimeout(r, 4000));
       }
-      if (result.car?.ref) {
-        const b = readBusCar() || {};
-        localStorage.setItem("busCarBooked", JSON.stringify({ ref: result.car.ref, name: car?.name, total: result.car.amount, bus: result.car.bus || null }));
-        delete b.car;
-        localStorage.setItem("busCar", JSON.stringify(b));
+      if (result.extras?.held?.length) {
+        localStorage.setItem("tripExtrasBooked", JSON.stringify({ bus: result.extras.bus, held: result.extras.held }));
       }
+      clearExtras();
       localStorage.removeItem("connectionBooking");
       window.location.href = result.data.url;
       localStorage.removeItem("searchInfo");

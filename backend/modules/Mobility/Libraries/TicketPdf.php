@@ -132,6 +132,7 @@ class TicketPdf
         $rows = [['Ticket fare', $money($d['fare'])]];
         if ($d['fee'] > 0) $rows[] = ['Booking fee', $money($d['fee'])];
         foreach ($d['cars'] ?? [] as $c) $rows[] = ['Car hire · ' . self::e($c['car']), $money($c['amount'])];
+        foreach ($d['passes'] ?? [] as $p) $rows[] = [self::e($p['type']) . ' · ' . self::e($p['name']), $money($p['amount'])];
         $rows[] = ['<b>Total</b>', '<b>' . $money($d['total']) . '</b>'];
         if ($d['method']) $rows[] = ['Payment', self::e($d['method'])];
         $rows[] = ['Date of purchase', date('j M Y', $d['purchased'])];
@@ -147,6 +148,7 @@ class TicketPdf
 
         // Bus + Car: each car gets its own page, like a hotel voucher in a flight + hotel booking
         foreach ($d['cars'] ?? [] as $c) $html .= self::carPage($d, $c);
+        foreach ($d['passes'] ?? [] as $p) $html .= self::passPage($d, $p);
 
         return self::render($html . '</body></html>');
     }
@@ -181,6 +183,41 @@ class TicketPdf
             $c['deposit'] > 0 ? 'The car company takes a refundable deposit at pick-up and returns it when the car comes back undamaged.' : 'The car company checks the car with you at pick-up: note any scratches before you drive off.',
             'Return the car with the same fuel level, on time, to the return point above. Late returns may be charged.',
             'If your bus is delayed, the car company will hold the car: WhatsApp us from your e-ticket page.',
+        ])) . '</ul>';
+        return $h;
+    }
+
+    /** Transfer or pass voucher page, paid with the bus ticket. */
+    private static function passPage(array $d, array $p): string
+    {
+        $paid = !empty($p['paid']);
+        $transfer = $p['type'] === 'Airport transfer';
+        $pill = '<span style="background:' . ($paid ? '#dcfce7' : '#ffedd5') . ';color:' . ($paid ? '#15803d' : '#b45309') . ';font-weight:bold;font-size:8px;padding:3px 8px;border-radius:9px;letter-spacing:.06em">' . strtoupper($p['status']) . '</span>';
+        $h = '<div style="page-break-before:always"></div>'
+            . self::header(strtoupper($p['type']), '<div class="muted" style="font-size:8px;margin-top:3px">With bus e-ticket ' . self::e($d['mainRef']) . '</div>');
+        $h .= '<table><tr><td style="width:55%"><div style="font-size:11px">Dear <b>' . self::e($d['name'] ?: 'traveller') . '</b>,</div>'
+            . '<div class="muted" style="margin-top:3px">' . ($transfer ? 'Your driver will meet you as booked.' : 'Ride as often as you like while your pass is valid.') . '<br>Show this page or your e-ticket to the driver.</div></td>'
+            . '<td style="width:45%"><table class="box"><tr><td style="padding:9px 10px"><div class="lbl">' . ($transfer ? 'Transfer ref' : 'Pass ref') . '</div><div style="font-family:\'DejaVu Sans Mono\',monospace;font-size:19px;font-weight:bold;letter-spacing:.1em">' . self::e($p['ref']) . '</div>'
+            . '<div class="muted" style="font-size:8px">Bus263 ref ' . self::e($d['ref']) . '</div></td>'
+            . '<td style="padding:9px 10px;text-align:right"><div class="lbl">Status</div><div style="margin-top:5px">' . $pill . '</div></td></tr></table></td></tr></table>';
+        $valid = $p['start'] ? date('D j M Y', $p['start']) . ($p['end'] && $p['end'] !== $p['start'] ? ' to ' . date('D j M Y', $p['end']) : '') : '-';
+        $h .= '<h2>' . ($transfer ? 'Your transfer' : 'Your pass') . '</h2><table class="grid"><tr><th style="width:36%">' . ($transfer ? 'Transfer' : 'Pass') . '</th><th style="width:20%">City</th><th style="width:24%">' . ($transfer ? 'Date' : 'Valid') . '</th><th style="width:20%">' . ($transfer ? 'People' : 'Rides') . '</th></tr>'
+            . '<tr><td><b style="font-size:11px">' . self::e($p['name']) . '</b>' . ($p['line'] ? '<br><span class="muted">' . self::e($p['line']) . '</span>' : '') . '</td>'
+            . '<td><b>' . self::e($p['city']) . '</b></td><td>' . $valid . '</td>'
+            . '<td>' . ($transfer ? $p['pax'] . ' ' . ($p['pax'] === 1 ? 'person' : 'people') : 'Unlimited' . ($p['weekends_free'] ? '<br><span class="muted">Weekends free</span>' : '')) . '</td></tr></table>';
+        $h .= '<h2>Traveller</h2><table class="grid"><tr><th style="width:50%">Name</th><th style="width:50%">Mobile</th></tr><tr><td><b>' . self::e($d['name'] ?: 'Traveller') . '</b></td><td>' . self::e($d['phone'] ?: '-') . '</td></tr></table>';
+        $rows = [[$p['type'], 'USD ' . number_format((float) $p['amount'], 2)], ['Payment', $paid ? 'Paid with bus e-ticket ' . self::e($d['mainRef']) . ' (one payment)' : 'Awaiting payment']];
+        $h .= '<table style="margin-top:16px"><tr><td style="width:64%;padding-right:12px"><table class="box"><tr><th colspan="2">Payment</th></tr>'
+            . implode('', array_map(fn ($r) => '<tr><td class="muted" style="width:40%">' . $r[0] . '</td><td style="text-align:right">' . $r[1] . '</td></tr>', $rows)) . '<tr><td colspan="2" style="height:4px"></td></tr></table></td>'
+            . '<td style="width:36%;text-align:center">' . (($qr = self::qr($d['track'])) ? '<table class="box"><tr><td style="padding:10px;text-align:center"><img src="' . $qr . '" style="width:112px;height:112px"><div class="b" style="margin-top:4px">Scan for your trip</div><div class="muted" style="font-size:8px">Bus and extras, live</div></td></tr></table>' : '') . '</td></tr></table>';
+        $h .= '<h2>Good to know</h2><ul style="margin:0;padding-left:14px">' . implode('', array_map(fn ($n) => '<li style="margin-bottom:3px">' . self::e($n) . '</li>', $transfer ? [
+            'Your driver contacts you on the mobile number above before pick-up.',
+            'If your bus or flight is delayed, WhatsApp us from your e-ticket page and we tell the driver.',
+            'The price covers the people listed. Extra luggage or stops may cost more.',
+        ] : [
+            'Show this page or your e-ticket to the driver each time you board.',
+            'The pass is for the named traveller and cannot be shared.',
+            $p['weekends_free'] ? 'Weekends ride free on week and month passes.' : 'Valid on the dates shown above.',
         ])) . '</ul>';
         return $h;
     }

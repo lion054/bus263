@@ -40,6 +40,7 @@ const ROUTES = {
   "/reset-password": { title: "Choose a new password", noindex: true },
   "/check-payment": { title: "Payment status", noindex: true },
   "/checkout": { title: "Checkout", noindex: true },
+  "/extras": { title: "Add to your trip", noindex: true },
   "/tickets": { title: "My tickets", noindex: true },
 };
 

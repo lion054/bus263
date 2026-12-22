@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useHistory } from "react-router-dom";
+import { Link, useHistory } from "react-router-dom";
 import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Row from "../../bootstrap/Row";
@@ -11,7 +11,7 @@ import TravellerInformation from "../../components/Ui/TravellerInformation";
 import EmptyState from "../../components/Ui/EmptyState";
 import CheckoutTrip from "../../components/Ui/CheckoutTrip";
 import TripExtras, { atTime } from "../../components/Ui/TripExtras";
-import { DepositNotice } from "../../components/Ui/BusCarBundle";
+import { DepositNotice } from "../../components/Ui/ExtrasSummary";
 import checkoutLogo from "../../photo/bus-pav.jpg";
 import { trackEvent } from "../../lib/analytics";
 import { CheckoutBody, LeftSide, LeftSideHeader, LeftSideWrapper, RightSide, SpinnerWrapper } from "./Checkout.styles.js";
@@ -163,6 +163,9 @@ const Checkout = () => {
           <div className="m-co__wrap">
             <nav className="m-co__progress" aria-label="Booking progress">
               <span className="is-done">Seats</span>
+              <span className="is-done">
+                <Link to="/extras">Extras</Link>
+              </span>
               <span className="is-now">Details &amp; payment</span>
               <span>E-ticket</span>
             </nav>

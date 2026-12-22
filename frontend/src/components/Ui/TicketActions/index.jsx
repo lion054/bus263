@@ -1,3 +1,4 @@
+import { fmtDate, fmtDateTime } from "../../../lib/mobility";
 import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 
@@ -233,13 +234,30 @@ const TicketActions = ({ bookingId, summary }) => {
           </div>
           <div>
             <b>Pick up</b> {c.pickup}
-            {c.from ? ` · ${new Date(c.from * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
+            {c.from ? ` · ${fmtDateTime(c.from)}` : ""}
             <br />
             <b>Return</b> {c.dropoff}
-            {c.to ? ` · ${new Date(c.to * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
+            {c.to ? ` · ${fmtDateTime(c.to)}` : ""}
           </div>
           <div style={{ color: "#64748b", fontSize: 13 }}>
             Car ref {c.ref} · ${Number(c.amount).toFixed(2)} paid with your ticket. Bring your driver&apos;s licence and ID.
+          </div>
+        </div>
+      ))}
+      {contacts?.passes?.map((p) => (
+        <div key={p.ref} style={{ marginTop: 12, padding: "12px 14px", border: "1px solid #c7d2fe", borderRadius: 12, background: "#eef2ff", fontSize: 14, lineHeight: 1.55 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase", color: "#4338ca" }}>
+            {p.type} · {p.status}
+          </div>
+          <b style={{ fontSize: 16 }}>{p.name}</b>
+          <div style={{ color: "#475569" }}>
+            {p.city}
+            {p.start ? ` · ${fmtDate(p.start)}` : ""}
+            {p.end && p.end !== p.start ? ` to ${fmtDate(p.end)}` : ""}
+            {p.line ? ` · ${p.line}` : ""}
+          </div>
+          <div style={{ color: "#64748b", fontSize: 13 }}>
+            Ref {p.ref} · ${Number(p.amount).toFixed(2)} paid with your ticket. Show this e-ticket to the driver.
           </div>
         </div>
       ))}

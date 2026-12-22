@@ -1,4 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+import { getPlan } from "../../lib/tripExtras";
 import { BusFilters, SortBar, applyFiltersAndSort, EMPTY_FILTERS } from "../../components/Ui/BusFilters";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
@@ -10,7 +11,6 @@ import Spinner from "../../bootstrap/Spinner/index";
 import BusName from "../../components/Ui/BusNames/BusName";
 import MobileBusName from "../../components/Ui/BusNames/MobileBusName/index.jsx";
 import SearchFrom from "../../components/Ui/SearchFrom";
-import BusCarBundle from "../../components/Ui/BusCarBundle";
 import { getMaxValue, getMinValue, isRegurnDateValid, toUpperFirst } from "../../helpers";
 // import languageData from "../../lib/lang.config.json";
 import {
@@ -332,7 +332,7 @@ const Booking = () => {
   }, []);
 
   const handleCheckout = () => {
-    history.push("/checkout");
+    history.push(getPlan() === "bus" ? "/checkout" : "/extras");
   };
 
   const prettyTripDate = (d) => {
@@ -438,7 +438,6 @@ const Booking = () => {
             )}
           </HeroWrapper>
           {/* end hero section */}
-          {!connLeg && <BusCarBundle buses={filterBus} />}
 
           {/* start card section */}
           {/* {busLists?.length <= 0 ? (

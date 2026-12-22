@@ -611,16 +611,22 @@ class Ticket extends BaseController
                             ->first();
 
                         if ($paymentMethod == 7) { // Finivex: EcoCash, OneMoney, InnBucks, Omari, Visa, Mastercard
-                            // Bus + Car: the car chosen with the bus is held and paid in the same payment
-                            $carRef = null; $carError = null; $carAmount = 0;
-                            $car = $this->request->getVar('car');
-                            if (is_string($car)) $car = json_decode($car, true);
-                            if (is_object($car)) $car = json_decode(json_encode($car), true);
-                            if (is_array($car) && !empty($car['car_id'])) {
-                                [$carRef, $carAmount, , $carError] = (new \Modules\Mobility\Controllers\Api\Mobility())->holdBundledCar(
-                                    $car, (string) ($passengerdetail->name ?? ''), (string) ($passengerdetail->phone ?? ''), (string) ($passengerdetail->email ?? ''), $rand,
-                                    (string) $this->request->getIPAddress(), (string) $this->request->getUserAgent());
-                                if ($carRef) $total_amount = round($total_amount + $carAmount, 2);
+                            // Extras chosen after the seat (car, transfer, pass) are held and paid in the same payment
+                            $held = []; $extraErrors = []; $extrasTotal = 0;
+                            $parse = function ($v) { if (is_string($v)) $v = json_decode($v, true); if (is_object($v)) $v = json_decode(json_encode($v), true); return is_array($v) ? $v : []; };
+                            $extras = array_slice($parse($this->request->getVar('extras')), 0, 6);
+                            $car = $parse($this->request->getVar('car'));
+                            if (!$extras && !empty($car['car_id'])) $extras = [['kind' => 'car', 'details' => $car]];
+                            if ($extras) {
+                                $mob = new \Modules\Mobility\Controllers\Api\Mobility();
+                                foreach ($extras as $x) {
+                                    if (!is_array($x) || !is_array($x['details'] ?? null)) continue;
+                                    [$xr, $xa, $xs, $xe] = $mob->holdBundled((string) ($x['kind'] ?? ''), $x['details'], (string) ($passengerdetail->name ?? ''), (string) ($passengerdetail->phone ?? ''), (string) ($passengerdetail->email ?? ''), $rand,
+                                        (string) $this->request->getIPAddress(), (string) $this->request->getUserAgent());
+                                    if ($xr) { $held[] = ['ref' => $xr, 'kind' => $x['kind'], 'amount' => $xa, 'summary' => $xs]; $extrasTotal += $xa; }
+                                    else $extraErrors[] = ($x['title'] ?? ucfirst((string) ($x['kind'] ?? 'Extra'))) . ': ' . $xe;
+                                }
+                                $total_amount = round($total_amount + $extrasTotal, 2);
                             }
                             $result = $paymentGateway->onlinePayment([
                                 'total_amount' => $total_amount,
@@ -629,9 +635,9 @@ class Ticket extends BaseController
                                 'cus_name'     => $passengerdetail->name ?? '',
                                 'cus_email'    => $passengerdetail->email ?? '',
                                 'cus_phone'    => $passengerdetail->phone ?? '',
-                                'description'  => 'Bus ticket ' . $rand . ($carRef ? ' + car ' . $carRef : ''),
+                                'description'  => 'Bus ticket ' . $rand . ($held ? ' + ' . implode(', ', array_column($held, 'ref')) : ''),
                             ]);
-                            if ($carRef || $carError) $result['car'] = ['ref' => $carRef, 'amount' => $carAmount, 'error' => $carError, 'bus' => $rand];
+                            if ($held || $extraErrors) $result['extras'] = ['bus' => $rand, 'held' => $held, 'errors' => $extraErrors];
                             return $this->response->setJSON($result);
                         }
 

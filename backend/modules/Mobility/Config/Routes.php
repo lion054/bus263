@@ -8,6 +8,7 @@ $routes = Services::routes();
 $routes->group('modules/api/v1/mobility', ['filter' => 'cors', 'namespace' => '\Modules\Mobility\Controllers\Api'], function ($routes) {
     $routes->get('config', 'Mobility::config');
     $routes->get('cars', 'Mobility::cars');
+    $routes->post('quote', 'Mobility::quote');
     $routes->get('trains', 'Mobility::trains');
     $routes->get('passes', 'Mobility::passes');
     $routes->get('routes', 'Mobility::routes');

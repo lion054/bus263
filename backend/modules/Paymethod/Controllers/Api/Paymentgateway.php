@@ -949,13 +949,13 @@ class Paymentgateway extends BaseController
     private function settleBundledCars(string $bookingId, float $left, array $meta): void
     {
         try {
-            $cars = $this->db->table('mobility_requests')->where('kind', 'car')->where('payment_status', 'unpaid')
+            $cars = $this->db->table('mobility_requests')->whereIn('kind', ['car', 'pass'])->where('payment_status', 'unpaid')
                 ->where("JSON_UNQUOTE(JSON_EXTRACT(details, '$.bundle'))", $bookingId)->get()->getResult();
             $bk = new \Modules\Mobility\Libraries\Bookings();
             foreach ($cars as $car) {
                 $carDue = \Modules\Mobility\Libraries\Bookings::due($car);
                 if ($left + 0.01 < $carDue) {
-                    log_message('error', "Bus + Car $bookingId: payment does not cover car {$car->ref} ($carDue)");
+                    log_message('error', "Bus extras $bookingId: payment does not cover {$car->ref} ($carDue)");
                     continue;
                 }
                 $bk->markPaid($car->ref, $carDue, ['reference' => trim(($meta['reference'] ?? '') . ' with ' . $bookingId)], false); // on the bus e-ticket

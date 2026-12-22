@@ -317,8 +317,8 @@ class Trip extends BaseController
                 $subTrip->available_seat = max(0, $liveAvail['available'] - (int) $subTrip->totalbooking);
                 $subTrip->live_seats = true;
             }
-            if ((int) $subTrip->available_seat <= 0) {
-                // sold out: search shows only departures with seats left
+            if ((int) $subTrip->available_seat < \Modules\Mobility\Libraries\AppSettings::FULLY_BOOKED_BELOW) {
+                // fewer than 5 seats left counts as fully booked: search shows only departures with seats to sell
                 continue;
             }
 
@@ -547,7 +547,7 @@ class Trip extends BaseController
                     $legDate1 = date('Y-n-j', strtotime($day));
                     $legDate2 = date('Y-n-j', strtotime($tripDay));
                     $seats = min($this->seatsLeft($a, $legDate1), $this->seatsLeft($b, $legDate2));
-                    if ($seats <= 0) continue;
+                    if ($seats < \Modules\Mobility\Libraries\AppSettings::FULLY_BOOKED_BELOW) continue; // fully booked
                     $key = $a->subtrip_id . '-' . $a->drop_location_id;
                     $item = [
                         'hub' => ['id' => (int) $a->drop_location_id, 'name' => $names[$a->drop_location_id] ?? ''],

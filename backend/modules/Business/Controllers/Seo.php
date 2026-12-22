@@ -369,7 +369,7 @@ class Seo extends BaseController
                 } catch (\Throwable $e) {
                 }
             }
-            if ($seats === 0) continue; // sold out: only departures with seats left
+            if ($seats !== null && $seats < \Modules\Mobility\Libraries\AppSettings::FULLY_BOOKED_BELOW) continue; // fully booked (under 5 seats left)
             $list[] = [
                 'departs' => $d['depart'], 'arrives' => $d['arrive'] . ($d['next_day'] ? ' (+1 day)' : ''), 'journey' => $d['minutes'] ? RouteDirectory::duration($d['minutes']) : null,
                 'coach_company' => $d['operator'], 'fare_usd' => $d['fare'], 'child_fare_usd' => $d['child_fare'], 'seats_left' => $seats, 'via' => $d['via'], 'book_url' => $link,

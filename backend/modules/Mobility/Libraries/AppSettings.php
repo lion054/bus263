@@ -5,6 +5,9 @@ namespace Modules\Mobility\Libraries;
 /** Key/value settings edited in admin → Mobility → Payments & messages (table app_settings). */
 class AppSettings
 {
+    /** A departure with fewer seats left than this is shown as fully booked (kept back for walk-ins and the operator). */
+    public const FULLY_BOOKED_BELOW = 5;
+
     private static ?array $cache = null;
 
     public static function all(): array

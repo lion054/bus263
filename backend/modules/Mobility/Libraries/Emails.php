@@ -174,8 +174,9 @@ class Emails
         $fare = array_sum(array_map(fn ($t) => (float) $t->price - (float) $t->discount - (float) $t->roundtrip_discount, $rows));
         $fee = array_sum(array_map(fn ($t) => (float) ($t->booking_fee ?? 0), $rows));
         $cars = self::bundledCars($bookingId);
-        $carTotal = array_sum(array_column($cars, 'amount'));
-        $carPaid = array_sum(array_map(fn ($c) => $c['paid'] ? $c['amount'] : 0, $cars));
+        $passes = self::bundledPasses($bookingId);
+        $carTotal = array_sum(array_column($cars, 'amount')) + array_sum(array_column($passes, 'amount'));
+        $carPaid = array_sum(array_map(fn ($c) => $c['paid'] ? $c['amount'] : 0, array_merge($cars, $passes)));
         return self::finish([
             'ref' => $bookingId, 'name' => $name, 'fname' => explode(' ', $name)[0] ?: 'there',
             'email' => (string) ($first->login_email ?? ''), 'phone' => (string) ($first->passenger_phone ?: ($first->login_mobile ?? '')),
@@ -183,7 +184,7 @@ class Emails
             'cancelled' => (string) $first->cancel_status === '1' || (string) $first->refund === '1',
             // the four ticket statuses: Processing, Booked, Cancelled, Refunded
             'status' => (string) $first->refund === '1' ? 'Refunded' : ((string) $first->cancel_status === '1' ? 'Cancelled' : (!in_array(false, array_column($legs, 'booked'), true) ? 'Booked' : 'Processing')),
-            'fare' => $fare, 'fee' => $fee, 'car' => $carTotal, 'total' => $fare + $fee + $carTotal, 'paid' => $paid + $carPaid, 'cars' => $cars,
+            'fare' => $fare, 'fee' => $fee, 'car' => $carTotal, 'total' => $fare + $fee + $carTotal, 'paid' => $paid + $carPaid, 'cars' => $cars, 'passes' => $passes,
             'method' => $first->gateway ? ucfirst((string) $first->gateway) : ((string) ($first->channel ?? '') === 'counter' ? 'Paid at the counter' : ''),
             'purchased' => strtotime((string) $first->created_at) ?: time(),
             'nok' => $first->nok_name ? $first->nok_name . ($first->nok_relationship ? ' (' . $first->nok_relationship . ')' : '') . ($first->nok_phone ? ', ' . $first->nok_phone : '') : '',
@@ -205,6 +206,29 @@ class Emails
                 'pickup' => explode(',', (string) ($x['pickup_name'] ?? ''))[0], 'dropoff' => explode(',', (string) ($x['dropoff_name'] ?? ''))[0],
                 'from' => strtotime((string) ($x['from'] ?? '')) ?: null, 'to' => strtotime((string) ($x['to'] ?? '')) ?: null,
                 'days' => (int) ($x['days'] ?? 0), 'chauffeur' => !empty($x['chauffeur']), 'deposit' => (float) ($x['deposit'] ?? 0),
+                'amount' => round((float) ($r->paid_amount ?: \Modules\Mobility\Libraries\Bookings::due($r)), 2), 'paid' => $paid,
+                'status' => $paid ? 'Booked' : 'Processing',
+            ];
+        }
+        return $out;
+    }
+
+    /** Transfers and passes booked and paid together with this bus booking. */
+    public static function bundledPasses(string $bookingId): array
+    {
+        $rows = \Config\Database::connect()->table('mobility_requests')->where('kind', 'pass')->where('deleted_at', null)
+            ->where("JSON_UNQUOTE(JSON_EXTRACT(details, '$.bundle'))", $bookingId)->whereNotIn('status', ['cancelled', 'expired'])->get()->getResult();
+        $out = [];
+        foreach ($rows as $r) {
+            $x = json_decode((string) $r->details, true) ?: [];
+            $paid = in_array($r->payment_status, ['paid', 'refund_due', 'refunded'], true);
+            $transfer = ($x['period'] ?? '') === 'Transfer';
+            $out[] = [
+                'ref' => $r->ref, 'name' => !empty($x['route_pass']) ? (\Modules\Mobility\Libraries\Mobility::ROUTE_PASS_LABEL[strtolower((string) ($x['period'] ?? 'week'))] ?? 'Route pass') . ' · kombi' : (string) ($x['pass'] ?? 'Pass'),
+                'type' => $transfer ? 'Airport transfer' : (!empty($x['route_pass']) ? 'Kombi route pass' : 'City pass'),
+                'city' => explode(',', (string) ($x['city'] ?? ''))[0], 'line' => (string) ($x['line'] ?? ''), 'pax' => (int) ($x['pax'] ?? 1),
+                'start' => strtotime((string) ($x['start'] ?? '')) ?: null, 'end' => strtotime((string) ($x['end'] ?? '')) ?: null,
+                'weekends_free' => !empty($x['weekends_free']), 'summary' => (string) $r->summary,
                 'amount' => round((float) ($r->paid_amount ?: \Modules\Mobility\Libraries\Bookings::due($r)), 2), 'paid' => $paid,
                 'status' => $paid ? 'Booked' : 'Processing',
             ];
@@ -466,7 +490,8 @@ class Emails
             ['Fare' . (array_sum(array_column($d['legs'], 'pax')) > 1 ? ' (' . array_sum(array_column($d['legs'], 'pax')) . ' seats)' : ''), '$' . number_format($d['fare'], 2)],
             $d['fee'] > 0 ? ['Booking fee', '$' . number_format($d['fee'], 2)] : null,
             ...array_map(fn ($c) => ['Car hire · ' . $c['car'] . ' (' . $c['days'] . ' day' . ($c['days'] === 1 ? '' : 's') . ')', '$' . number_format($c['amount'], 2)], $d['cars'] ?? []),
-            ['Total' . (!empty($d['cars']) ? ' (one payment)' : ''), '$' . number_format($d['total'], 2)],
+            ...array_map(fn ($p) => [$p['type'] . ' · ' . $p['name'], '$' . number_format($p['amount'], 2)], $d['passes'] ?? []),
+            ['Total' . (!empty($d['cars']) || !empty($d['passes']) ? ' (one payment)' : ''), '$' . number_format($d['total'], 2)],
             $d['method'] ? ['Paid with', $d['method']] : null,
         ]));
 
@@ -495,6 +520,14 @@ class Emails
                 . '<br><b>Return</b> ' . self::e($c['dropoff']) . ($c['to'] ? ' · ' . date('D j M, H:i', $c['to']) : '')
                 . '<br><span style="color:' . self::MUTED . '">Car ref ' . self::e($c['ref']) . ($c['deposit'] > 0 ? ' · refundable deposit $' . number_format($c['deposit'], 0) . ' paid to the car company at pick-up' : '') . '. Bring your driver\'s licence and ID.</span></p>'
                 . '</td></tr></table>', $d['cars'] ?? []))
+            . implode('', array_map(fn ($p) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #c7d2fe;border-radius:14px;margin:0 0 18px;background:#eef2ff"><tr><td style="padding:16px 20px;font-family:' . $f . '">'
+                . '<p style="margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4338ca">' . self::e($p['type']) . ' · ' . self::e($p['status']) . '</p>'
+                . '<p style="margin:0 0 4px;font-size:18px;font-weight:800;color:' . self::INK . '">' . self::e($p['name']) . '</p>'
+                . '<p style="margin:0;font-size:14px;line-height:1.6;color:#334155">' . self::e($p['city'])
+                . ($p['start'] ? ' · ' . date('D j M', $p['start']) . ($p['end'] && $p['end'] !== $p['start'] ? ' to ' . date('D j M', $p['end']) : '') : '')
+                . ($p['line'] ? '<br>' . self::e($p['line']) : '') . ($p['type'] === 'Airport transfer' ? '<br>' . $p['pax'] . ' ' . ($p['pax'] === 1 ? 'person' : 'people') : '')
+                . '<br><span style="color:' . self::MUTED . '">Ref ' . self::e($p['ref']) . ($p['weekends_free'] ? ' · weekends ride free' : '') . '. Show this email or your e-ticket to the driver.</span></p>'
+                . '</td></tr></table>', $d['passes'] ?? []))
             . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td>' . self::button('View or print e-ticket', $d['track']) . '</td><td width="10"></td><td>' . self::button('Download PDF', $d['pdf'], false) . '</td></tr></table>'
             . (($w = Wallet::links($d)) && ($w['apple'] || $w['google'])
                 ? '<p style="margin:14px 0 0;font-family:' . $f . ';font-size:14px">' . implode(' &nbsp;·&nbsp; ', array_filter([
@@ -520,7 +553,7 @@ class Emails
         }
 
         return [
-            'subject' => 'Your e-ticket ' . $d['mainRef'] . ': ' . self::journey($d) . (!empty($d['cars']) ? ' + car' : ''),
+            'subject' => 'Your e-ticket ' . $d['mainRef'] . ': ' . self::journey($d) . (!empty($d['cars']) ? ' + car' : '') . (!empty($d['passes']) ? ' + ' . (count(array_filter($d['passes'], fn ($p) => $p['type'] === 'Airport transfer')) ? 'transfer' : 'pass') : ''),
             'html' => self::shell(self::markup($d) . $inner, 'Booking ' . $d['ref'] . ' · ' . implode(' · ', $summary) . '. Show this e-ticket when you board.'),
             'email' => $d['email'],
             'attachments' => $att,

@@ -1,3 +1,4 @@
+import { getPlan } from "../../../lib/tripExtras";
 import moment from "moment";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
@@ -114,7 +115,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
       );
       localStorage.setItem("returnFirstJourneyInfo", JSON.stringify({ pickLocation: String(l2.drop_location_id), dropLocation: String(l2.pick_location_id), journeydate: l2.journeydate }));
       localStorage.setItem("connectionBooking", JSON.stringify({ ...conn, step: 2 }));
-      history.push("/checkout");
+      history.push(getPlan() === "bus" ? "/checkout" : "/extras");
       return;
     }
 
@@ -171,7 +172,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
       //if no return date execute as journey info and save the journey info into localStorage
       //if return date is available, save the booking info as return ticket details into localStorage
       localStorage.setItem("bookingInfo", JSON.stringify({ ...bookingInfo, isRoundTrip: false }));
-      history.push("/checkout");
+      history.push(getPlan() === "bus" ? "/checkout" : "/extras");
     }
   };
 

@@ -412,25 +412,50 @@ class Mobility extends BaseController
      */
     public function holdBundledCar(array $d, string $name, string $phone, string $email, string $busRef, string $ip = '', string $ua = ''): array
     {
+        return $this->holdBundled('car', $d, $name, $phone, $email, $busRef, $ip, $ua);
+    }
+
+    /** Extras chosen after the seat (car, airport transfer, day or route pass), held and paid with the bus booking. */
+    public const BUNDLE_KINDS = ['car', 'pass'];
+
+    public function holdBundled(string $kind, array $d, string $name, string $phone, string $email, string $busRef, string $ip = '', string $ua = ''): array
+    {
+        if (!in_array($kind, self::BUNDLE_KINDS, true)) return [null, 0, '', 'This extra cannot be added to a bus booking'];
         $bk = new Bookings();
         $bk->expireHolds();
-        [$details, $summary, $estimate, $err] = $this->priceRequest('car', $d);
+        [$details, $summary, $estimate, $err] = $this->priceRequest($kind, $d);
         if ($err) return [null, 0, '', $err];
-        if (!empty($details['on_request']) || $estimate <= 0) return [null, 0, '', 'This car is priced on request, so it cannot be paid with the bus.'];
+        if (!empty($details['on_request']) || $estimate <= 0) return [null, 0, '', 'This is priced on request, so it cannot be paid with the bus.'];
         $details['bundle'] = $busRef;
-        $ref = $this->lib->newRef('car');
+        $ref = $this->lib->newRef($kind);
         $db = \Config\Database::connect();
         $db->table('mobility_requests')->insert([
-            'ref' => $ref, 'kind' => 'car', 'status' => 'pending', 'payment_status' => 'unpaid',
+            'ref' => $ref, 'kind' => $kind, 'status' => 'pending', 'payment_status' => 'unpaid',
             'hold_until' => date('Y-m-d H:i:s', time() + 60 * max(30, AppSettings::holdMinutes())),
             'customer_name' => mb_substr($name, 0, 80) ?: 'Bus263 traveller', 'phone' => preg_replace('/[^\d+]/', '', $phone), 'email' => $email,
             'summary' => mb_substr($summary, 0, 255), 'details' => json_encode($details), 'estimate' => $estimate, 'currency' => 'USD',
-            'admin_note' => "Bus + Car with bus booking $busRef", 'ip' => $ip, 'user_agent' => mb_substr($ua, 0, 255), 'created_at' => date('Y-m-d H:i:s'),
+            'admin_note' => "Added to bus booking $busRef (paid together)", 'ip' => $ip, 'user_agent' => mb_substr($ua, 0, 255), 'created_at' => date('Y-m-d H:i:s'),
         ]);
         $row = $bk->find($ref);
         $pid = $bk->providerFor($row);
         if ($pid) $db->table('mobility_requests')->where('id', $row->id)->update(['provider_id' => $pid]);
         return [$ref, round((float) $estimate, 2), $summary, null];
+    }
+
+    /** POST quote {kind: car|pass, details}: the exact price an extra will cost with a bus booking. */
+    public function quote()
+    {
+        if (!service('throttler')->check('quote_' . md5((string) $this->request->getIPAddress()), 60, MINUTE)) {
+            return $this->response->setStatusCode(429)->setJSON(['status' => 'failed', 'response' => 429, 'message' => 'Too many requests. Please wait a minute.']);
+        }
+        $in = $this->request->getJSON(true) ?: $this->request->getPost();
+        $kind = (string) ($in['kind'] ?? '');
+        if (!in_array($kind, self::BUNDLE_KINDS, true)) return $this->fail422('Unknown extra');
+        $d = is_array($in['details'] ?? null) ? $in['details'] : [];
+        [$details, $summary, $estimate, $err] = $this->priceRequest($kind, $d);
+        if ($err) return $this->fail422($err);
+        if (!empty($details['on_request']) || $estimate <= 0) return $this->fail422('This is priced on request, so it cannot be paid with the bus.');
+        return $this->ok(['kind' => $kind, 'summary' => $summary, 'amount' => round((float) $estimate, 2), 'deposit' => (float) ($details['deposit'] ?? 0)]);
     }
 
     /** Where Finivex sends the customer back: our tracking page for this booking. */
@@ -694,7 +719,7 @@ class Mobility extends BaseController
         $refs = array_values(array_filter(array_map(fn ($l) => $l['oref'] ? ['company' => $l['company'], 'ref' => $l['oref']] : null, $d['legs'])));
         $refs = array_values(array_unique($refs, SORT_REGULAR));
         $gcal = array_values(array_filter(array_map(fn ($l) => \Modules\Mobility\Libraries\Emails::gcal($d, $l) ?: null, $d['legs'])));
-        return $this->ok(['status' => $d['status'], 'ref' => $d['ref'], 'mainRef' => $d['mainRef'], 'mainRefLabel' => $d['mainRefLabel'], 'operatorRefs' => $refs, 'gcal' => $gcal, 'wallet' => \Modules\Mobility\Libraries\Wallet::links($d), 'coaches' => array_values($coaches), 'cars' => $d['cars'] ?? [], 'support' => ['phone' => $c['phone'], 'whatsapp' => preg_replace('/\D/', '', $c['phone']), 'email' => $c['email'], 'hours' => $c['hours']]]);
+        return $this->ok(['status' => $d['status'], 'ref' => $d['ref'], 'mainRef' => $d['mainRef'], 'mainRefLabel' => $d['mainRefLabel'], 'operatorRefs' => $refs, 'gcal' => $gcal, 'wallet' => \Modules\Mobility\Libraries\Wallet::links($d), 'coaches' => array_values($coaches), 'cars' => $d['cars'] ?? [], 'passes' => $d['passes'] ?? [], 'support' => ['phone' => $c['phone'], 'whatsapp' => preg_replace('/\D/', '', $c['phone']), 'email' => $c['email'], 'hours' => $c['hours']]]);
     }
 
     public function conditionsPdf()

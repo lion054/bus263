@@ -60,8 +60,31 @@ export const atHour = (d, h) => {
   x.setHours(h, 0, 0, 0);
   return x;
 };
-export const prettyDate = (s, opts = { weekday: "short", day: "numeric", month: "short" }) => new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("en-ZW", opts);
-export const prettyDateTime = (s) => new Date(s).toLocaleString("en-ZW", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/*
+ * One date style everywhere, the same on every phone: "17 Jun 2027", "Thu 17 Jun 2027", "Thu 17 Jun 2027, 14:00".
+ * Accepts a Date, a timestamp in seconds, "2027-6-17" or "2027-06-17T14:00".
+ */
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export const toDate = (v) => {
+  if (v instanceof Date) return v;
+  if (typeof v === "number") return new Date(v < 1e11 ? v * 1000 : v);
+  const m = String(v || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 12, m[5] ? +m[5] : 0) : new Date(v);
+};
+export const fmtDate = (v, { weekday = true, year = true } = {}) => {
+  const d = toDate(v);
+  if (isNaN(d)) return "";
+  return `${weekday ? `${DOW[d.getDay()]} ` : ""}${d.getDate()} ${MON[d.getMonth()]}${year ? ` ${d.getFullYear()}` : ""}`;
+};
+export const fmtTime = (v) => {
+  const d = toDate(v);
+  return isNaN(d) ? "" : `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+export const fmtDateTime = (v) => `${fmtDate(v)}, ${fmtTime(v)}`;
+// older callers: the options only choose whether the weekday shows
+export const prettyDate = (s, opts = {}) => fmtDate(s, { weekday: opts.weekday !== undefined || !opts.day });
+export const prettyDateTime = (s) => fmtDateTime(s);
 export const duration = (min) => `${Math.floor(min / 60)}h${min % 60 ? ` ${pad(min % 60)}m` : ""}`;
 export const money = (v) => `$${Number(v).toLocaleString("en-US", { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

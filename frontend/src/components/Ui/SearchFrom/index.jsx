@@ -1,6 +1,7 @@
 import moment from "moment";
 import DateRange, { toYmd, fromYmd } from "../DateRange";
 import { useEffect, useRef, useState } from "react";
+import { getPlan, PLANS, setTripPlan } from "../../../lib/tripExtras";
 import { useDispatch, useSelector } from "react-redux";
 import { useHistory, useLocation } from "react-router-dom";
 // import Select from "react-select";
@@ -243,7 +244,6 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     const t = new URLSearchParams(qs).get("tab");
     return MODES.includes(t) ? t : null;
   };
-  const withCarRef = useRef(false);
   const [mode, setMode] = useState(() => tabFromUrl() || "bus"); // bus | flight | train | car | pass
   useEffect(() => {
     const t = tabFromUrl();
@@ -256,9 +256,16 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
   const mobilityRef = useRef(null);
   const [tripType, setTripType] = useState("one");
   const [directOnly, setDirectOnly] = useState(false);
+  // Bus only, Bus + Pass or Bus + Car (car hire comes with return trips)
+  const [plan, setPlan] = useState(() => getPlan());
   const chooseTrip = (t) => {
     setTripType(t);
     if (t === "one") setJourneyReturnDate("");
+    if (t === "one" && plan === "car") setPlan("bus");
+  };
+  const choosePlan = (k) => {
+    setPlan(k);
+    if (k === "car" && tripType !== "round") setTripType("round");
   };
   const handleSwap = () => {
     setSpun((v) => !v);
@@ -280,8 +287,6 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     e.preventDefault();
     if (mode !== "bus") return mobilityRef.current?.submit();
     // "Bus + Car" pressed: the results also show cars at the destination for these dates
-    const withCar = withCarRef.current;
-    withCarRef.current = false;
     // Remove all old local storage data
     dispatch(regularBookingInformation(" "));
     dispatch(updateFareSummery(null));
@@ -336,19 +341,8 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     dispatch(SearchInfoStore(searchInfo));
     dispatch(setJourneyDepartureDate(journeyStartDate));
     localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
-    if (withCar) {
-      localStorage.setItem(
-        "busCar",
-        JSON.stringify({
-          dest: dropLocation?.id,
-          destName: dropLocation?.name || dropLocation?.label || "",
-          date: searchInfo.journeydate,
-          returnDate: tripType === "round" ? searchInfo.returnDate : null,
-        }),
-      );
-    } else {
-      localStorage.removeItem("busCar");
-    }
+    localStorage.removeItem("busCar");
+    setTripPlan(plan);
 
     // if (searchInfo?.journeydate === searchInfo?.returnDate) {
     //   toast.error("journey date and return date must not be the same");
@@ -427,6 +421,23 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
             {mode === "bus" && (
               <>
+                <div className="m-plan" role="radiogroup" aria-label="What to book">
+                  {PLANS.map((x) => (
+                    <button key={x.id} type="button" role="radio" aria-checked={plan === x.id} className={`m-plan__opt${plan === x.id ? " is-on" : ""}`} onClick={() => choosePlan(x.id)}>
+                      <span className="m-plan__icons" aria-hidden="true">
+                        <Icon name="bus" />
+                        {x.icon && (
+                          <>
+                            <i>+</i>
+                            <Icon name={x.icon} />
+                          </>
+                        )}
+                      </span>
+                      <b>{x.label}</b>
+                      <small>{x.hint}</small>
+                    </button>
+                  ))}
+                </div>
                 <div className="m-search__opts">
                   {[
                     ["one", "One-way"],
@@ -486,15 +497,6 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                   </div>
                 </div>
                 <div className="m-search__actions">
-                  <button
-                    type="submit"
-                    className="m-btn m-search__bundle"
-                    data-haptic="medium"
-                    onClick={() => (withCarRef.current = true)}
-                    style={{ background: "#fff", color: "#e60505", border: "2px solid #e60505", marginRight: 10, fontWeight: 800 }}
-                  >
-                    Bus + Car
-                  </button>
                   <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
                     <Icon name="search" /> Search
                   </button>

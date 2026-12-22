@@ -43,6 +43,7 @@ const BusinessJoin = lazy(() => import("./pages/Business").then((m) => ({ defaul
 const BusinessConsole = lazy(() => import("./pages/Business/Console"));
 const OperatorPage = lazy(() => import("./pages/Business/OperatorPage"));
 const Checkout = lazy(() => import("./pages/Checkout"));
+const Extras = lazy(() => import("./pages/Extras"));
 const CheckoutPayment = lazy(() => import("./pages/Checkout/checkPayment"));
 const Cookies = lazy(() => import("./pages/Cookies"));
 const Faq = lazy(() => import("./pages/Faq"));
@@ -173,6 +174,7 @@ function App() {
           <Route exact path="/business/app" component={BusinessConsole} />
           <Route exact path="/business/join/:token" component={BusinessJoin} />
           <Route exact path="/operator/:slug" component={OperatorPage} />
+          <Route exact path="/extras" component={Extras} />
           <Route exact path="/checkout" component={Checkout} />
           <Route exact path="/check-payment/:id" component={CheckoutPayment} />
 

@@ -78,8 +78,8 @@ const Confirmation = () => {
   const isBus = /^TB/.test(id);
   const carBooked = (() => {
     try {
-      const c = JSON.parse(localStorage.getItem("busCarBooked") || "null");
-      return c && c.bus && String(id || "").startsWith(c.bus) ? c : null;
+      const c = JSON.parse(localStorage.getItem("tripExtrasBooked") || "null");
+      return c && c.bus && String(id || "").startsWith(c.bus) && c.held?.length ? c : null;
     } catch (e) {
       return null;
     }
@@ -283,14 +283,21 @@ const Confirmation = () => {
                     </ul>
                   )}
                   {isBus && carBooked && (
-                    <div style={{ margin: "0 0 16px", padding: "14px 16px", border: "1px solid #bbf7d0", borderRadius: 14, background: "#f0fdf4" }}>
-                      <b>🚗 Your car is booked with this trip</b>
-                      <p style={{ margin: "4px 0 8px", color: "#166534" }}>
-                        {carBooked.name} · {money(carBooked.total)} · paid in the same payment. Car reference <b>{carBooked.ref}</b>.
-                      </p>
-                      <Link className="m-btn m-btn--ghost" to={`/track-request?ref=${carBooked.ref}`}>
-                        View car booking
-                      </Link>
+                    <div className="m-exs" style={{ margin: "0 0 16px" }}>
+                      <div className="m-exs__head">
+                        <span>Booked with this trip</span>
+                      </div>
+                      {carBooked.held.map((x) => (
+                        <div key={x.ref} className="m-exs__line">
+                          <span>
+                            <b>{x.summary}</b>
+                            <small>
+                              Ref {x.ref} · paid in the same payment · on your e-ticket
+                            </small>
+                          </span>
+                          <b>{money(x.amount)}</b>
+                        </div>
+                      ))}
                     </div>
                   )}
                   {b.stay && !(isBus && carBooked) && <TripExtras {...b.stay} title={`Staying in ${String(b.stay.destName || "").split(",")[0]}? Add a car or a city pass`} />}
