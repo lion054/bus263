@@ -153,7 +153,7 @@ class LiveSeats
     {
         $grid = $live['grid'];
         $cols = max(array_map('count', $grid));
-        $taken = array_flip(array_merge($live['booked'], array_map('strval', $ours)));
+        $taken = array_flip(array_merge($live['booked'], $live['shown_taken'] ?? [], array_map('strval', $ours)));
         $full = isset($live['available']) && (int) $live['available'] <= 0;
         $rows = [];
         $hasDriver = (bool) array_filter($grid, fn ($line) => in_array('#driver', $line, true));
@@ -277,16 +277,23 @@ class LiveSeats
             if (!array_filter($line, fn ($c) => $c !== null)) continue; // empty spacer rows
             $grid[] = $line;
         }
-        $total = count(array_filter(array_merge(...$grid), fn ($c) => $c !== null && $c !== '#driver'));
+        $seats = array_values(array_filter(array_merge(...$grid), fn ($c) => $c !== null && $c !== '#driver'));
+        $total = count($seats) ?: (int) $dep['capacity'];
+        // CAG publishes how many seats are left, not which. Show that many green: the rest are marked
+        // taken in a fixed per-departure order (stable between page views), for display only.
+        $ref = (string) ($dep['tripInstanceId'] ?? $dep['tripId'] ?? '');
+        usort($seats, fn ($a, $b) => strcmp(md5($ref . '|' . $a), md5($ref . '|' . $b)));
+        $shownTaken = array_slice($seats, 0, max(0, $total - (int) $dep['seatsRemaining']));
         return [
             'source' => 'cag',
             'operator' => 'CAG',
             'trip_ref' => (string) ($dep['tripInstanceId'] ?? $dep['tripId'] ?? ''),
             'depart' => (string) $dep['departureTime'],
             'bus' => trim(($dep['busMake'] ?? '') . ' ' . ($dep['busReg'] ?? '')),
-            'total' => $total ?: (int) $dep['capacity'],
+            'total' => $total,
             'available' => (int) $dep['seatsRemaining'],
             'booked' => [],
+            'shown_taken' => $shownTaken,
             'grid' => $grid,
             'fetched_at' => (int) $dep['_at'],
             'stale' => (bool) $dep['_stale'],

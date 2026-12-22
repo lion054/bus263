@@ -288,7 +288,7 @@ const BusSeatMap = ({
             <p className="m-seatlive">
               <span className="m-seatlive__dot" aria-hidden="true" />
               {live.exact === false
-                ? `Real ${live.operator} bus${live.bus ? ` (${live.bus})` : ""} and seat numbers · ${live.available} seat${live.available === 1 ? "" : "s"} left · ${live.operator} doesn't show which, so your seat is confirmed at boarding`
+                ? `Real ${live.operator} bus${live.bus ? ` (${live.bus})` : ""} and seat numbers · ${live.available} seat${live.available === 1 ? "" : "s"} left · ${live.operator} confirms your exact seat at boarding`
                 : `Real ${live.operator} seat map and seat numbers · ${live.available} free`}{" "}
               · updated {live.age_min < 1 ? "just now" : `${live.age_min} min ago`}
               {live.stale ? " (couldn't reach the operator, last known)" : ""}
