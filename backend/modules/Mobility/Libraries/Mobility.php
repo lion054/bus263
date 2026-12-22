@@ -139,7 +139,7 @@ class Mobility
     // ---------------------------------------------------------------- passes
 
     /** Paid working days per route-pass period; weekends ride free on week and month passes. */
-    public const ROUTE_PASS_DAYS = ['day' => 1, 'week' => 5, 'month' => 22];
+    public const ROUTE_PASS_DAYS = ['day' => 1, 'week' => 5, 'month' => 20];
     public const ROUTE_PASS_LABEL = ['day' => 'Day pass', 'week' => 'Week pass', 'month' => 'Month pass'];
 
     /** Kombi routes sold as route passes in a city. */
@@ -159,7 +159,7 @@ class Mobility
     {
         $days = self::ROUTE_PASS_DAYS[$period] ?? 5;
         $operator = round(array_sum($fares) * 2 * $days, 2);
-        $markup = round(AppSettings::passMarkupPerson() + $operator * AppSettings::payoutCoverPct() / 100, 2);
+        $markup = round(AppSettings::passMarkupPerson(), 2); // flat $1 per pass (user: week $10 + $1 = $11, month $40 + $1 = $41)
         return [$operator, $markup, round($operator + $markup, 2)];
     }
 

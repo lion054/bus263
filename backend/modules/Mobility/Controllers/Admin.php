@@ -98,7 +98,7 @@ class Admin extends BaseController
             ],
             'kombi' => [
                 'table' => 'mobility_city_routes', 'title' => 'Kombi routes', 'singular' => 'kombi route', 'icon' => 'fa-shuttle-van',
-                'help' => 'Routes sold as route passes on the Passes page (e.g. Kuwadzana ⇄ Town). Fare = one way. Customers combine up to two routes that share a stop and buy a day, week (Mon–Fri, weekends free) or month (22 working days, weekends free). Pass price = fare × 2 × days per route; Bus263 adds its booking fee on top.',
+                'help' => 'Routes sold as route passes on the Passes page (e.g. Kuwadzana ⇄ Town). Fare = one way. Customers combine up to two routes that share a stop and buy a day, week (Mon–Fri, weekends free) or month (20 working days, weekends free). Pass price = fare × 2 × days per route, plus a flat $1 Bus263 booking fee per pass. Harare $1 a trip: week $10 + $1, month $40 + $1.',
                 'columns' => ['from_place' => 'From', 'to_place' => 'To', 'location_id' => 'City', 'fare' => 'Fare one way', 'operator_id' => 'Operator', 'sort' => 'Order', 'status' => 'Active'],
                 'fields' => [
                     'location_id' => ['City', 'location', ['required' => true]],

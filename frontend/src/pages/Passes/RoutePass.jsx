@@ -5,15 +5,15 @@ import { addDays, money, prettyDate, ymd } from "../../lib/mobility";
 
 // Same rules as the server (Mobility::routePassPrice): the operator gets the cash value
 // (fare × 2 trips × paid days per route); Bus263 adds $1 a pass + the cost of paying the operator.
-export const PASS_DAYS = { day: 1, week: 5, month: 22 };
+export const PASS_DAYS = { day: 1, week: 5, month: 20 };
 const PERIODS = [
   ["day", "Day", "Today's rides, there and back"],
   ["week", "Week", "Mon–Fri, weekends free"],
-  ["month", "Month", "22 working days, weekends free"],
+  ["month", "Month", "20 working days, weekends free"],
 ];
 export const routePassPrice = (routes, period, feePerPass, coverPct) => {
   const operator = Math.round(routes.reduce((s, r) => s + Number(r.fare) * 2 * PASS_DAYS[period], 0) * 100) / 100;
-  const markup = Math.round((Number(feePerPass) + (operator * Number(coverPct)) / 100) * 100) / 100;
+  const markup = Math.round(Number(feePerPass) * 100) / 100; // flat fee per pass
   return { operator, markup, total: Math.round((operator + markup) * 100) / 100 };
 };
 const name = (r) => `${r.from} ⇄ ${r.to}`;
