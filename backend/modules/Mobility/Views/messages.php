@@ -67,6 +67,9 @@ $prefix = $cfg['wa_tpl_prefix'] ?? '';
                     <div class="col-6"><label class="form-label fw-semibold">WhatsApp number</label><input class="form-control" name="admin_alert_phone" value="<?= $v('admin_alert_phone') ?>" placeholder="+263…"></div>
                 </div>
                 <div class="form-text">Paid bookings, requests that need a price, refunds due and new partner sign-ups.</div>
+                <label class="form-label fw-semibold mt-3">Copy of every email to</label>
+                <input class="form-control" name="mail_bcc" value="<?= $v('mail_bcc') ?>" placeholder="office@example.com (comma for more, empty = none)">
+                <div class="form-text">Gets a hidden copy (BCC) of every e-ticket, confirmation and reminder sent to customers and partners.</div>
             </div></div>
         </div>
 

@@ -473,6 +473,16 @@ class Coach
             Notify::whatsapp($phone, 'bus_ticket_paid', [explode(' ', $name)[0], $ref, "{$company->name} {$booking['from']} → {$booking['to']}, " . date('D j M', strtotime($date)) . " $dep, seat " . implode(', ', $seats) . ', $' . number_format($total, 2),
                 AppSettings::siteUrl() . '/ticket-tracking?booking_id=' . $ref], $ref);
         }
+        // the boarding-pass e-ticket by email when the counter took an address
+        $email = trim((string) ($in['email'] ?? ''));
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $t = \Modules\Mobility\Libraries\Emails::busTicket($ref);
+                if ($t) Notify::rawEmail($email, $t['subject'], $t['html'], 'bus_ticket', $ref);
+            } catch (\Throwable $e) {
+                log_message('error', 'Counter e-ticket email: ' . $e->getMessage());
+            }
+        }
         return [$booking, null];
     }
 

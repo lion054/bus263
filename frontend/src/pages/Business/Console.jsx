@@ -702,6 +702,9 @@ const Sell = ({ me, preset, onSold }) => {
           <Field label="Phone">
             <input value={f.phone || ""} onChange={(e) => setF({ ...f, phone: e.target.value })} inputMode="tel" placeholder="07…" autoComplete="off" />
           </Field>
+          <Field label="Email (optional: we email the e-ticket)">
+            <input type="email" value={f.email || ""} onChange={(e) => setF({ ...f, email: e.target.value })} inputMode="email" placeholder="name@example.com" autoComplete="off" />
+          </Field>
           <details className="b-more">
             <summary>Next of kin (optional)</summary>
             <div className="b-grid2">

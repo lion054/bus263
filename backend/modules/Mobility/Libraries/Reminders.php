@@ -74,12 +74,12 @@ class Reminders
             if ($kind === 'day') {
                 Notify::email($email, "Tomorrow: your bus to $to", "See you tomorrow, $first",
                     "Your bus from $from to $to leaves $when. Be at the boarding point 30 minutes early with your ID, and have your e-ticket ready on your phone.",
-                    $lines, ['View my e-ticket', $link], 'reminder_day', $r->booking_id);
+                    $lines, ['View my e-ticket', $link], 'reminder_day', $r->booking_id, ['eyebrow' => 'Travel reminder', 'note' => 'Plans changed? Reply to this email or WhatsApp us before departure.']);
                 Notify::whatsapp($phone, 'trip_reminder', [$first, "bus $what", $when, $board, $link], $r->booking_id);
             } else {
                 Notify::email($email, "Boarding soon: your bus leaves at " . date('H:i', $dep['ts']), "Your bus leaves soon, $first",
                     "Your {$dep['company']} bus to $to leaves at " . date('H:i', $dep['ts']) . " from $board. Please be there 30 minutes before, with your ID and e-ticket.",
-                    $lines, ['Show my e-ticket', $link], 'reminder_soon', $r->booking_id);
+                    $lines, ['Show my e-ticket', $link], 'reminder_soon', $r->booking_id, ['eyebrow' => 'Boarding soon']);
                 Notify::whatsapp($phone, 'trip_boarding', [$first, $dep['company'], $to, date('H:i', $dep['ts']), $board, $link], $r->booking_id);
             }
         }
@@ -131,7 +131,7 @@ class Reminders
             };
             $this->log[] = sprintf('DAY  %s %s %s (%s)%s', $r->kind, $r->ref, $what, $when, $send ? '' : ' [dry run]');
             if (!$send) continue;
-            Notify::email((string) $r->email, $subject, $title, $intro, [['Booking', $r->ref], ['What', $what], ['When', $when]], ['View my booking', $link], 'reminder_day', $r->ref);
+            Notify::email((string) $r->email, $subject, $title, $intro, [['Booking', $r->ref], ['What', $what], ['When', $when]], ['View my booking', $link], 'reminder_day', $r->ref, ['eyebrow' => 'Travel reminder']);
             Notify::whatsapp((string) $r->phone, 'trip_reminder', [$first, $what, $when, $r->kind === 'car' ? ($d['pickup_name'] ?? '-') : ($r->kind === 'pass' ? ($d['city'] ?? '-') : 'the station'), $link], $r->ref);
         }
     }

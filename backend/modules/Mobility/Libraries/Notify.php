@@ -38,11 +38,12 @@ class Notify
     }
 
     /** @param array $lines [[label, value], ...] */
-    public static function email(string $to, string $subject, string $title, string $intro, array $lines = [], ?array $button = null, string $event = 'email', ?string $ref = null): bool
+    /** @param array $o optional: eyebrow (small red label above the title), note (small print), preheader (inbox preview) */
+    public static function email(string $to, string $subject, string $title, string $intro, array $lines = [], ?array $button = null, string $event = 'email', ?string $ref = null, array $o = []): bool
     {
         $to = trim($to);
         if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
-        return self::rawEmail($to, $subject, self::layout($title, $intro, $lines, $button), $event, $ref);
+        return self::rawEmail($to, $subject, self::layout($title, $intro, $lines, $button, $o), $event, $ref);
     }
 
     public static function rawEmail(string $to, string $subject, string $html, string $event = 'email', ?string $ref = null): bool
@@ -57,10 +58,13 @@ class Notify
             'to'       => [['email' => $to]],
             'subject'  => $subject,
             'html'     => $html,
-            'text'     => trim(html_entity_decode(strip_tags(preg_replace('#<(br|/p|/tr|/h1|/div)[^>]*>#i', "\n", $html)))),
+            'text'     => self::plainText($html),
             'category' => $event,
         ];
         if ($reply = AppSettings::get('mail_reply_to')) $body['reply_to'] = ['email' => $reply];
+        // a copy of every email to the office (admin → Payments & messages), never to the same address twice
+        $copy = array_values(array_filter(array_map('trim', explode(',', AppSettings::get('mail_bcc'))), fn ($b) => filter_var($b, FILTER_VALIDATE_EMAIL) && strcasecmp($b, $to) !== 0));
+        if ($copy) $body['bcc'] = array_map(fn ($b) => ['email' => $b], array_slice($copy, 0, 5));
 
         [$code, $res, $err] = self::http('POST', $url, ['Authorization: Bearer ' . $token], $body);
         $ok = $code >= 200 && $code < 300 && !empty($res['success']);
@@ -174,26 +178,21 @@ class Notify
         return $status === 'sent';
     }
 
-    /** Simple branded email that reads well on phones. */
-    public static function layout(string $title, string $intro, array $lines = [], ?array $button = null): string
+    /** Readable text version of an HTML email: no CSS, no hidden preview padding, links kept. */
+    public static function plainText(string $html): string
     {
-        $e = fn ($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
-        $rows = '';
-        foreach ($lines as [$k, $v]) {
-            $rows .= '<tr><td style="padding:8px 0;color:#6b7280;font-size:14px;width:40%;vertical-align:top">' . $e($k) . '</td>'
-                . '<td style="padding:8px 0;color:#111827;font-size:14px;font-weight:600">' . $e($v) . '</td></tr>';
-        }
-        $btn = $button ? '<p style="margin:28px 0 8px"><a href="' . $e($button[1]) . '" style="background:#e50914;color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:10px;display:inline-block">' . $e($button[0]) . '</a></p>' : '';
-        $site = AppSettings::siteUrl();
-        return '<!doctype html><html><body style="margin:0;background:#f3f4f6;font-family:Inter,Segoe UI,Arial,sans-serif">'
-            . '<div style="max-width:560px;margin:0 auto;padding:24px 16px">'
-            . '<div style="font-size:22px;font-weight:800;color:#e50914;letter-spacing:-.5px;margin-bottom:16px">BUS263</div>'
-            . '<div style="background:#fff;border-radius:16px;padding:28px 24px;border:1px solid #e5e7eb">'
-            . '<h1 style="margin:0 0 10px;font-size:22px;color:#111827">' . $e($title) . '</h1>'
-            . '<p style="margin:0 0 18px;color:#374151;font-size:15px;line-height:1.55">' . nl2br($e($intro)) . '</p>'
-            . ($rows ? '<table style="width:100%;border-collapse:collapse;border-top:1px solid #e5e7eb">' . $rows . '</table>' : '')
-            . $btn . '</div>'
-            . '<p style="color:#9ca3af;font-size:12px;text-align:center;margin-top:18px">Bus263 · <a href="' . $e($site) . '" style="color:#9ca3af">' . $e(parse_url($site, PHP_URL_HOST) ?: $site) . '</a> · Reply to this email for help</p>'
-            . '</div></body></html>';
+        $h = preg_replace(['#<style\b[^>]*>.*?</style>#is', '#<head\b[^>]*>.*?</head>#is', '#<div style="display:none[^>]*>.*?</div>#is'], '', $html);
+        $h = preg_replace('#<a\s[^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', '$2 ($1)', $h);
+        $h = preg_replace('#<(br|/p|/tr|/h1|/h2|/div|/table)[^>]*>#i', "\n", $h);
+        $h = preg_replace('#</td>#i', '  ', $h);
+        $t = html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $t = preg_replace(["/[ \t\x{00A0}\x{200C}]+/u", "/ *\n */", "/\n{3,}/"], [' ', "\n", "\n\n"], $t);
+        return trim($t);
+    }
+
+    /** Branded email (see Emails). */
+    public static function layout(string $title, string $intro, array $lines = [], ?array $button = null, array $o = []): string
+    {
+        return Emails::message($title, $intro, $lines, $button, $o);
     }
 }
