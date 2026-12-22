@@ -2701,3 +2701,15 @@ body.m-noscroll { overflow: hidden; }
 /* Seat picker: live seat map from the operator */
 .m-seatlive { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; color: #4b5260; line-height: 1.4; }
 .m-seatlive__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }
+
+/* Seat colours: green = free, red = taken, blue = your selection (legend matches) */
+.bus_seat_plan_table td[data-seat-status="available"] > div { background: #e9f8ef; border-color: #22a35a; }
+.bus_seat_plan_table td[data-seat-status="available"] .seat_layout { color: #13783f; }
+.bus_seat_plan_table td[data-seat-status="available"] > div:hover { background: #d3f2df; border-color: #13783f; }
+.bus_seat_plan_table td[data-seat-status="unavailable"] > div { background: #fdecec; border-color: #e5484d; }
+.bus_seat_plan_table td[data-seat-status="unavailable"] .seat_layout { color: #c62a2f; text-decoration: line-through; }
+.bus_seat_plan_table td[data-seat-status]:has(img[src*="selected-seat"]) > div { background: #2563eb; border-color: #2563eb; box-shadow: 0 6px 14px rgba(37, 99, 235, .3); }
+.bus_seat_plan_table td[data-seat-status]:has(img[src*="selected-seat"]) .seat_layout { color: #fff; text-decoration: none; }
+.m-seatkey i { background: #e9f8ef; border-color: #22a35a; }
+.m-seatkey i.is-taken { background: #fdecec; border-color: #e5484d; }
+.m-seatkey i.is-mine { background: #2563eb; border-color: #2563eb; }

@@ -881,3 +881,9 @@
   .bx-logos__row { gap: 14px 26px; } .bx-logos__row img { height: 28px; }
 }
 @media (prefers-reduced-motion: reduce) { .bx-hero__bg img, .bx-dash, .bx-toast { animation: none; } }
+
+/* Seat colours as on the public site: green = free, red = taken, blue = selected */
+.b-seat:not(.is-gap):not(.is-driver):not(.is-taken):not(.is-on) { background: #e9f8ef; border-color: #22a35a; color: #13783f; }
+.b-seat:hover:not(:disabled):not(.is-gap):not(.is-driver) { border-color: #13783f; }
+.b-seat.is-taken { background: #fdecec; border-color: #e5484d; color: #c62a2f; text-decoration: line-through; }
+.b-seat.is-on { background: #2563eb; border-color: #2563eb; color: #fff; }
