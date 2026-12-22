@@ -48,3 +48,10 @@ $routes->group('modules/backend/business', ['namespace' => '\Modules\Business\Co
     $routes->get('plans', 'Admin::plans');
     $routes->post('plans', 'Admin::savePlans');
 });
+
+// Public, crawlable route pages + AI access (served at the site root by nginx: /bus, /llms.txt, /sitemap-routes.xml, /mcp)
+$routes->get('bus', '\Modules\Business\Controllers\Seo::index');
+$routes->get('bus/(:segment)', '\Modules\Business\Controllers\Seo::route/$1');
+$routes->get('sitemap-routes.xml', '\Modules\Business\Controllers\Seo::sitemap');
+$routes->get('llms.txt', '\Modules\Business\Controllers\Seo::llms');
+$routes->match(['get', 'post', 'options'], 'mcp', '\Modules\Business\Controllers\Seo::mcp');

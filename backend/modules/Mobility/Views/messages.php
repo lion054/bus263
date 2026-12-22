@@ -53,6 +53,14 @@ $prefix = $cfg['wa_tpl_prefix'] ?? '';
             </div></div>
 
             <div class="card mb-3"><div class="card-body">
+                <h5>Google</h5>
+                <div class="row g-2">
+                    <div class="col-12"><label class="form-label fw-semibold">Analytics Measurement ID</label><input class="form-control" name="ga_measurement_id" value="<?= $v('ga_measurement_id') ?>" placeholder="G-XXXXXXXXXX" pattern="G-[A-Z0-9]{4,15}"></div>
+                </div>
+                <div class="form-text">Analytics → Admin → Data streams → your web stream → Measurement ID. Page views, searches, checkouts and paid bookings are tracked on the site and the bus route pages. Empty = no tracking.</div>
+            </div></div>
+
+            <div class="card mb-3"><div class="card-body">
                 <h5>Alerts to you</h5>
                 <div class="row g-2">
                     <div class="col-6"><label class="form-label fw-semibold">Email</label><input class="form-control" name="admin_alert_email" value="<?= $v('admin_alert_email') ?>" placeholder="sales@bus.co.zw"></div>

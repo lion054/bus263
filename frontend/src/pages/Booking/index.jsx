@@ -37,6 +37,7 @@ import {
   TripHeaderRight,
 } from "./Booking.styles.js";
 import moment from "moment";
+import { trackEvent } from "../../lib/analytics";
 
 const Booking = () => {
   const { webSettingData, busLists, error, searchInfoStore, languageData } =
@@ -279,6 +280,7 @@ const Booking = () => {
     if (searchInfo?.pickLocation && searchInfo?.dropLocation) {
       try {
         setIsLoadingTrip(true);
+        trackEvent("search", { search_term: `${getLocationName(searchInfo.pickLocation) || searchInfo.pickLocation} to ${getLocationName(searchInfo.dropLocation) || searchInfo.dropLocation}`, travel_date: searchInfo.journeydate });
 
         const response = await fetch(
           `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,

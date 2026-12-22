@@ -12,4 +12,25 @@ Disallow: /forgotpassword
 Disallow: /reset-password
 Disallow: /backend/
 
+# AI search and assistants are welcome: see /llms.txt (MCP server at /mcp)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+Allow: /
+Disallow: /checkout
+Disallow: /check-payment/
+Disallow: /tickets
+Disallow: /booking
+Disallow: /login
+Disallow: /backend/
+
 Sitemap: https://bus.co.zw/sitemap.xml
+Sitemap: https://bus.co.zw/sitemap-routes.xml

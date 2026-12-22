@@ -12,6 +12,7 @@ import EmptyState from "../../components/Ui/EmptyState";
 import CheckoutTrip from "../../components/Ui/CheckoutTrip";
 import TripExtras, { atTime } from "../../components/Ui/TripExtras";
 import checkoutLogo from "../../photo/bus-pav.jpg";
+import { trackEvent } from "../../lib/analytics";
 import { CheckoutBody, LeftSide, LeftSideHeader, LeftSideWrapper, RightSide, SpinnerWrapper } from "./Checkout.styles.js";
 
 // Round trip (not a connection): where the traveller stays, and from when to when.
@@ -72,6 +73,10 @@ const Checkout = () => {
     mobile_country_code: "",
   });
   const innerWidth = window.innerWidth;
+
+  useEffect(() => {
+    trackEvent("begin_checkout", { currency: "USD", items: [{ item_id: "bus", item_name: "Bus ticket", item_category: "bus" }] });
+  }, []);
 
   useEffect(() => {
     setWidth(innerWidth);

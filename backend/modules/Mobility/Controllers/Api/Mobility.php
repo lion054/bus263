@@ -83,6 +83,7 @@ class Mobility extends BaseController
             'pay_fee_pct' => $pg->paymentFeePct(),
             'pass_fee' => AppSettings::passMarkupPerson(), 'car_fee_day' => AppSettings::carMarkupDay(), 'payout_cover_pct' => AppSettings::payoutCoverPct(),
             'hold_minutes' => AppSettings::holdMinutes(),
+            'ga_id' => preg_match('/^G-[A-Z0-9]{4,15}$/', AppSettings::get('ga_measurement_id')) ? AppSettings::get('ga_measurement_id') : null,
         ]);
     }
 

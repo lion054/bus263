@@ -408,7 +408,7 @@ class TimetableSync
             $offs = $t->offs;
             $changed = [];
             foreach ($want[$t->id] as $loc => $off) {
-                if (abs($offs[$loc] - $off) < 5) continue;
+                if ($offs[$loc] === $off) continue;
                 $changed[] = $names[$loc] . ' ' . self::hm(($t->dep + $offs[$loc]) % 1440) . ' → ' . self::hm(($t->dep + $off) % 1440);
                 $offs[$loc] = $off;
             }

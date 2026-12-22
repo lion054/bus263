@@ -5,6 +5,7 @@ import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon, { WhatsAppGlyph } from "../../components/Ui/Icon";
 import TripExtras, { atTime } from "../../components/Ui/TripExtras";
+import { trackEvent } from "../../lib/analytics";
 import { money, payRequest, prettyDate, prettyDateTime, toWhatsApp, trackRequest } from "../../lib/mobility";
 
 const API = process.env.REACT_APP_API_MODULE_DOMAIN;
@@ -118,6 +119,17 @@ const Confirmation = () => {
     }, 2500);
     return () => clearTimeout(t);
   }, [back, b, tries, load]);
+
+  // GA4 purchase: once per booking, when the customer lands back from paying
+  useEffect(() => {
+    if (back !== "success" || !b?.paid) return;
+    const k = `ga:purchase:${b.ref || id}`;
+    try {
+      if (sessionStorage.getItem(k)) return;
+      sessionStorage.setItem(k, "1");
+    } catch (e) {}
+    trackEvent("purchase", { transaction_id: b.ref || id, value: Number(b.total) || 0, currency: "USD", items: [{ item_id: b.kind || "bus", item_name: b.kind === "bus" ? "Bus ticket" : b.summary || b.kind, item_category: b.kind || "bus" }] });
+  }, [back, b, id]);
 
   const pay = async () => {
     if (isBus) return;

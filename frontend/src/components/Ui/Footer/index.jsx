@@ -91,10 +91,21 @@ function Footer() {
           <nav className="m-foot__col" aria-label="Travel">
             <h4>Travel</h4>
             <Link to="/">Bus tickets</Link>
+            <a href="/bus">Bus routes &amp; timetables</a>
             <Link to="/trains">Trains</Link>
             <Link to="/cars">Car hire</Link>
             <Link to="/passes">Passes &amp; transfers</Link>
             <Link to="/ticket-tracking">Track a ticket</Link>
+          </nav>
+
+          <nav className="m-foot__col" aria-label="Popular bus routes">
+            <h4>Popular routes</h4>
+            <a href="/bus/harare-to-bulawayo">Harare to Bulawayo</a>
+            <a href="/bus/bulawayo-to-harare">Bulawayo to Harare</a>
+            <a href="/bus/harare-to-johannesburg">Harare to Johannesburg</a>
+            <a href="/bus/harare-to-mutare">Harare to Mutare</a>
+            <a href="/bus/bulawayo-to-victoria-falls">Bulawayo to Victoria Falls</a>
+            <a href="/bus/harare-to-victoria-falls">Harare to Victoria Falls</a>
           </nav>
 
           <nav className="m-foot__col" aria-label="Company">

@@ -6,6 +6,7 @@ import { Redirect, Route, Switch } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import { haptic, initHaptics } from "./lib/haptics";
 import { initMotion } from "./lib/motion";
+import { initAnalytics, trackPage } from "./lib/analytics";
 import "react-toastify/dist/ReactToastify.css";
 import PrivateRoute from "./components/Ui/PrivateRoute";
 // import languageInfo from "./lib/lang.config.json";
@@ -62,6 +63,13 @@ function App() {
   const [appData, setAppData] = useState(null);
   const dispatch = useDispatch();
   const history = useHistory();
+
+  // Google Analytics page views (only once an ID is set in admin)
+  useEffect(() => {
+    initAnalytics();
+    trackPage(window.location.pathname + window.location.search);
+    return history.listen((loc) => setTimeout(() => trackPage(loc.pathname + loc.search), 0));
+  }, [history]);
 
   // Stale-while-revalidate: last visit's data renders immediately, fresh data replaces it.
   useEffect(() => {

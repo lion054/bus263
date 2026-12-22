@@ -461,7 +461,7 @@ class Admin extends BaseController
             return $back->with($ok ? 'success' : 'fail', $ok ? "Test WhatsApp sent to $to" : 'The WhatsApp test failed. See the log below.');
         }
         $keys = ['car_markup_day', 'pass_markup_person', 'hold_minutes', 'mailtrap_token', 'mailtrap_inbox_id', 'mail_from_email', 'mail_from_name', 'mail_reply_to',
-            'wa_phone_id', 'wa_token', 'wa_tpl_prefix', 'wa_lang', 'wa_version', 'admin_alert_email', 'admin_alert_phone'];
+            'wa_phone_id', 'wa_token', 'wa_tpl_prefix', 'wa_lang', 'wa_version', 'admin_alert_email', 'admin_alert_phone', 'ga_measurement_id'];
         $secret = ['mailtrap_token', 'wa_token'];
         $pairs = [];
         foreach ($keys as $k) {

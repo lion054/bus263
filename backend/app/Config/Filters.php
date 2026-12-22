@@ -48,6 +48,7 @@ class Filters extends BaseConfig
             'csrf' => [
                 'except' => [
                     'modules/api/v1/*',
+                    'mcp',
                     'ajax/vehicle/pic/delete',
                     'modules/backend/tickets/seatlayout',
                     'modules/backend/websettings/factory-reset'

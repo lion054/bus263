@@ -11,6 +11,16 @@ if (preg_match('#/\.#', $path)) {
     exit('Not found');
 }
 
+// server-rendered route pages, llms.txt and the MCP endpoint (nginx sends these to CodeIgniter too)
+if ($path === '/bus' || str_starts_with($path, '/bus/') || in_array($path, ['/mcp', '/llms.txt', '/sitemap-routes.xml'], true)) {
+    $_SERVER['SCRIPT_NAME'] = '/backend/index.php';
+    $_SERVER['PHP_SELF'] = '/backend/index.php';
+    $_SERVER['SCRIPT_FILENAME'] = $root . '/backend/index.php';
+    chdir($root . '/backend');
+    require $root . '/backend/index.php';
+    return true;
+}
+
 if ($path === '/backend' || str_starts_with($path, '/backend/')) {
     $file = $root . $path;
     if (str_starts_with($path, '/backend/public/') && is_file($file) && !str_ends_with($file, '.php')) {
