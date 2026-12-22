@@ -15,12 +15,21 @@ namespace Modules\Business\Libraries;
  *  - CAG: public departures (bus model, layout key, seats remaining) + CAG's own seat layouts
  *    (Data/cag_seat_layouts.json, copied from cagtours.co.zw). CAG does not publish which seats
  *    are sold, so the map is the real bus and numbering, the count is live, seats are not exact.
- * Road Wolf and CityLink only show seats by opening a reservation on their side, so they are not polled.
+ *  - Road Wolf and CityLink (same booking system): their seat page shows the coach, its numbering and the
+ *    taken seats, but opening it creates an (empty) reservation on their side. So it is read only when one
+ *    of our customers opens that trip's seat map, at most once per departure every 5 minutes, never for
+ *    search results, and no seat is ever tapped (tapping holds a seat).
  */
 class LiveSeats
 {
     private const EXTRACITY = 'https://www.extracity.co.zw/wp-json/extracity-mobile/v1/customer';
     private const CAG = 'https://cagtours.co.zw/api/public';
+    /** Operators on the same PHP booking system: base URL of their /book folder. */
+    private const DANDIRA = [
+        'roadwolf' => ['name' => 'Road Wolf', 'base' => 'https://online.roadwolfzw.com/book'],
+        'citylink' => ['name' => 'CityLink', 'base' => 'https://www.citylinkcoaches.co.zw/soa/book'],
+    ];
+    private const DANDIRA_SEATS_TTL = 300;
     private const SEARCH_TTL = 180;   // seconds
     private const SEATS_TTL = 120;
     private const STALE_TTL = 86400;  // keep a last-known copy for a day
@@ -42,6 +51,8 @@ class LiveSeats
         $n = strtolower((string) $companyName);
         if (strpos(str_replace(' ', '', $n), 'extracity') !== false) return 'extracity';
         if (preg_match('/^cag\b/', $n)) return 'cag';
+        if (strpos(str_replace(' ', '', $n), 'roadwolf') !== false) return 'roadwolf';
+        if (strpos(str_replace(' ', '', $n), 'citylink') !== false) return 'citylink';
         return null;
     }
 
@@ -56,6 +67,7 @@ class LiveSeats
         $src = self::sourceFor($companyName);
         if (!$src || !$from || !$to || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return null;
         if ($src === 'cag') return $this->cagSnapshot($from, $to, $date, $depart);
+        if (isset(self::DANDIRA[$src])) return $this->dandiraSnapshot($src, $from, $to, $date, $depart);
         $trip = $this->extracityMatch($from, $to, $date, $depart);
         if (!$trip) return null;
         $seats = $this->extracitySeats($trip['trip_snapshot_id'], $trip['boarding_point'], $trip['dropping_point']);
@@ -87,6 +99,13 @@ class LiveSeats
         if ($src === 'cag') {
             $dep = $this->cagMatch($from, $to, $date, $depart);
             return $dep ? ['available' => (int) $dep['seatsRemaining'], 'total' => (int) $dep['capacity'], 'depart' => $dep['departureTime']] : null;
+        }
+        if (isset(self::DANDIRA[$src])) {
+            // only what a customer's seat-map view already fetched: never open their seat page for a list
+            $deps = cache()->get('dd_deps_' . md5("$src|$from|$to|$date"));
+            $dep = is_array($deps) ? self::closest($deps['data'] ?? [], $depart, 'time') : null;
+            $snap = $dep ? cache()->get('dd_seats_' . md5($src . '|' . $dep['schedule'])) : null;
+            return is_array($snap) ? ['available' => $snap['data']['total'] - count($snap['data']['booked']), 'total' => $snap['data']['total'], 'depart' => $dep['time']] : null;
         }
         if ($src !== 'extracity') return null;
         $trip = $this->extracityMatch($from, $to, $date, $depart);
@@ -273,6 +292,128 @@ class LiveSeats
             'stale' => (bool) $dep['_stale'],
             'exact' => false,
         ];
+    }
+
+    // ------------------------------------------------------------------ Road Wolf / CityLink
+
+    /** Their station list: lower-case name => id (from the departure select on booking.php). */
+    private function dandiraStations(string $src): array
+    {
+        $res = $this->cached('dd_st_' . $src, 86400, function () use ($src) {
+            $html = $this->dandiraHttp($src, 'GET', 'booking.php');
+            if ($html === null || !preg_match_all('/<option value="(\d+)">([^<]+)<\/option>/', $html, $m, PREG_SET_ORDER)) return null;
+            $out = [];
+            foreach ($m as $o) if ((int) $o[1] > 0) $out[strtolower(trim($o[2]))] = (int) $o[1];
+            return $out ?: null;
+        });
+        return $res['data'] ?? [];
+    }
+
+    /** Departures on a date: [[time, schedule, fare, coach], …] (their schedule page creates nothing). */
+    private function dandiraDepartures(string $src, string $from, string $to, string $date): array
+    {
+        $st = $this->dandiraStations($src);
+        $a = $st[strtolower(trim(explode(',', $from)[0]))] ?? null;
+        $b = $st[strtolower(trim(explode(',', $to)[0]))] ?? null;
+        if (!$a || !$b) return [];
+        $res = $this->cached('dd_deps_' . md5("$src|$from|$to|$date"), 600, function () use ($src, $a, $b, $date) {
+            $jar = $this->jar();
+            $this->dandiraHttp($src, 'GET', 'booking.php', [], $jar);
+            $html = $this->dandiraHttp($src, 'POST', 'selectschedule.php', ['fromselect' => $a, 'toselect' => $b, 'date' => date('m/d/Y', strtotime($date)), 'button' => 'Click to Lookup'], $jar);
+            @unlink($jar);
+            if ($html === null) return null;
+            $out = [];
+            foreach (preg_split('/<label class="rw-card rw-trip">/', $html) as $block) {
+                if (!preg_match('/name="schedule"[^>]*value="([^"]+)"/', $block, $v) || !preg_match('/rw-time">(\d{1,2}:\d{2})<small>Departs/', $block, $t)) continue;
+                preg_match('/USD\s*([\d.]+)/', $block, $f);
+                preg_match('/rw-coach">Coach<br>([^<]+)/', $block, $c);
+                $out[] = ['time' => $t[1], 'schedule' => $v[1], 'fare' => (float) ($f[1] ?? 0), 'coach' => trim($c[1] ?? '')];
+            }
+            return $out;
+        });
+        return $res['data'] ?? [];
+    }
+
+    private function dandiraSnapshot(string $src, string $from, string $to, string $date, string $depart): ?array
+    {
+        $dep = self::closest($this->dandiraDepartures($src, $from, $to, $date), $depart, 'time');
+        if (!$dep || !preg_match('/^[A-Za-z0-9+\/=]+$/', $dep['schedule'])) return null;
+        $res = $this->cached('dd_seats_' . md5($src . '|' . $dep['schedule']), self::DANDIRA_SEATS_TTL, function () use ($src, $dep) {
+            $jar = $this->jar();
+            $this->dandiraHttp($src, 'GET', 'booking.php', [], $jar);
+            $html = $this->dandiraHttp($src, 'POST', 'selectseat.php', ['schedule' => $dep['schedule'], 'button' => 'Next: choose seats'], $jar);
+            @unlink($jar);
+            if ($html === null || !preg_match('/var \$themap=(\[.*?\]);/s', $html, $m)) return null;
+            preg_match('/var \$blocked=(\[.*?\]);/s', $html, $b);
+            $blocked = array_flip(json_decode($b[1] ?? '[]', true) ?: []);
+            $grid = [];
+            $booked = [];
+            $total = 0;
+            foreach (json_decode(str_replace("'", '"', $m[1]), true) ?: [] as $row) {
+                $line = [];
+                preg_match_all('/f\[(\d+),([^\]]+)\]|_/', $row, $cells, PREG_SET_ORDER);
+                foreach ($cells as $c) {
+                    if (empty($c[1])) { $line[] = null; continue; }
+                    $line[] = $c[2];
+                    $total++;
+                    if (isset($blocked[$c[1]])) $booked[] = $c[2];
+                }
+                $grid[] = $line;
+            }
+            return $grid ? ['grid' => $grid, 'booked' => $booked, 'total' => $total] : null;
+        });
+        if (!$res) return null;
+        $d = $res['data'];
+        return [
+            'source' => $src,
+            'operator' => self::DANDIRA[$src]['name'],
+            'trip_ref' => $dep['schedule'],
+            'depart' => $dep['time'],
+            'bus' => $dep['coach'] ?: null,
+            'total' => $d['total'],
+            'available' => $d['total'] - count($d['booked']),
+            'booked' => $d['booked'],
+            'grid' => $d['grid'],
+            'fetched_at' => (int) $res['at'],
+            'stale' => !empty($res['stale']),
+            'exact' => true,
+        ];
+    }
+
+    private function jar(): string
+    {
+        return tempnam(sys_get_temp_dir(), 'b263');
+    }
+
+    private function dandiraHttp(string $src, string $method, string $page, array $form = [], ?string $jar = null): ?string
+    {
+        $base = self::DANDIRA[$src]['base'];
+        $ch = curl_init("$base/$page");
+        $opt = [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 8, CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_USERAGENT => 'Mozilla/5.0 (compatible; Bus263/1.0; +https://bus.co.zw)', CURLOPT_REFERER => "$base/booking.php"];
+        if ($jar) $opt += [CURLOPT_COOKIEJAR => $jar, CURLOPT_COOKIEFILE => $jar];
+        if ($method === 'POST') $opt += [CURLOPT_POST => true, CURLOPT_POSTFIELDS => http_build_query($form)];
+        curl_setopt_array($ch, $opt);
+        $body = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return ($body !== false && $code === 200) ? (string) $body : null;
+    }
+
+    /** The item whose $key time is closest to $depart, within MATCH_MINUTES. */
+    private static function closest(array $items, string $depart, string $key): ?array
+    {
+        $want = self::minutes($depart);
+        if ($want === null) return null;
+        $best = null;
+        $gap = self::MATCH_MINUTES + 1;
+        foreach ($items as $it) {
+            $m = self::minutes((string) ($it[$key] ?? ''));
+            if ($m === null) continue;
+            $g = min(abs($m - $want), 1440 - abs($m - $want));
+            if ($g < $gap) { $best = $it; $gap = $g; }
+        }
+        return $best;
     }
 
     // ------------------------------------------------------------------ plumbing
