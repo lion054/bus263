@@ -69,6 +69,11 @@ class TemporaryBook extends BaseController
                 if ($snap && ($gone = array_values(array_intersect($seat_nameArr, $snap['booked'])))) {
                     throw new TicketExceptions(sprintf('Seat %s was just sold by %s. Please pick another seat.', implode(', ', $gone), $snap['operator']));
                 }
+                if ($snap && count($seat_nameArr) > $snap['available']) {
+                    throw new TicketExceptions($snap['available'] > 0
+                        ? sprintf('Only %d seat%s left on this %s bus.', $snap['available'], $snap['available'] === 1 ? '' : 's', $snap['operator'])
+                        : sprintf('This %s bus is full.', $snap['operator']));
+                }
             }
 
             if (!empty($check) && is_array($check)) {

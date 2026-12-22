@@ -1009,7 +1009,7 @@ class Ticket extends BaseController
             if ($snap) {
                 $seatRows = \Modules\Business\Libraries\LiveSeats::layout($snap, $bookSeat);
                 $totalseatnumber = $snap['total'];
-                $live = ['operator' => $snap['operator'], 'depart' => $snap['depart'], 'available' => $snap['available'], 'updated' => date('c', $snap['fetched_at']), 'age_min' => (int) floor((time() - $snap['fetched_at']) / 60), 'stale' => $snap['stale']];
+                $live = ['operator' => $snap['operator'], 'depart' => $snap['depart'], 'available' => $snap['available'], 'updated' => date('c', $snap['fetched_at']), 'age_min' => (int) floor((time() - $snap['fetched_at']) / 60), 'stale' => $snap['stale'], 'exact' => $snap['exact'] ?? true, 'bus' => $snap['bus'] ?? null];
             }
         }
 

@@ -10,15 +10,21 @@ namespace Modules\Business\Libraries;
  * operator's side. Results are cached briefly; if the operator is unreachable we fall back to the
  * last copy we have (with its age), then to our own layout.
  *
- * Operators: Extra City (public mobile-app search + seat map). Others have no readable feed yet.
+ * Operators:
+ *  - Extra City: public mobile-app search + per-trip seat map with sold seats (exact).
+ *  - CAG: public departures (bus model, layout key, seats remaining) + CAG's own seat layouts
+ *    (Data/cag_seat_layouts.json, copied from cagtours.co.zw). CAG does not publish which seats
+ *    are sold, so the map is the real bus and numbering, the count is live, seats are not exact.
+ * Road Wolf and CityLink only show seats by opening a reservation on their side, so they are not polled.
  */
 class LiveSeats
 {
     private const EXTRACITY = 'https://www.extracity.co.zw/wp-json/extracity-mobile/v1/customer';
+    private const CAG = 'https://cagtours.co.zw/api/public';
     private const SEARCH_TTL = 180;   // seconds
     private const SEATS_TTL = 120;
     private const STALE_TTL = 86400;  // keep a last-known copy for a day
-    private const MATCH_MINUTES = 60; // our departure vs theirs
+    private const MATCH_MINUTES = 20; // our departure vs theirs: only the same bus
 
     /** Our place names → Extra City's station names. */
     private const EXTRACITY_NAMES = ['victoria falls' => 'Vic Falls'];
@@ -35,6 +41,7 @@ class LiveSeats
     {
         $n = strtolower((string) $companyName);
         if (strpos(str_replace(' ', '', $n), 'extracity') !== false) return 'extracity';
+        if (preg_match('/^cag\b/', $n)) return 'cag';
         return null;
     }
 
@@ -47,7 +54,8 @@ class LiveSeats
     public function forTrip(?string $companyName, string $from, string $to, string $date, string $depart): ?array
     {
         $src = self::sourceFor($companyName);
-        if ($src !== 'extracity' || !$from || !$to || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return null;
+        if (!$src || !$from || !$to || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) return null;
+        if ($src === 'cag') return $this->cagSnapshot($from, $to, $date, $depart);
         $trip = $this->extracityMatch($from, $to, $date, $depart);
         if (!$trip) return null;
         $seats = $this->extracitySeats($trip['trip_snapshot_id'], $trip['boarding_point'], $trip['dropping_point']);
@@ -68,13 +76,19 @@ class LiveSeats
             'grid' => $d['seat_layout']['grid'],
             'fetched_at' => (int) $seats['at'],
             'stale' => !empty($seats['stale']),
+            'exact' => true,
         ];
     }
 
     /** Just the seats-left count for search results (one search call per route and day, cached). */
     public function availableFor(?string $companyName, string $from, string $to, string $date, string $depart): ?array
     {
-        if (self::sourceFor($companyName) !== 'extracity') return null;
+        $src = self::sourceFor($companyName);
+        if ($src === 'cag') {
+            $dep = $this->cagMatch($from, $to, $date, $depart);
+            return $dep ? ['available' => (int) $dep['seatsRemaining'], 'total' => (int) $dep['capacity'], 'depart' => $dep['departureTime']] : null;
+        }
+        if ($src !== 'extracity') return null;
         $trip = $this->extracityMatch($from, $to, $date, $depart);
         return $trip ? ['available' => (int) $trip['available_seats'], 'total' => (int) ($trip['assigned_bus']['seat_capacity'] ?? 0), 'depart' => $trip['boarding_time']] : null;
     }
@@ -121,22 +135,31 @@ class LiveSeats
         $grid = $live['grid'];
         $cols = max(array_map('count', $grid));
         $taken = array_flip(array_merge($live['booked'], array_map('strval', $ours)));
+        $full = isset($live['available']) && (int) $live['available'] <= 0;
         $rows = [];
-        $driver = ['row_no' => 1, 'columns' => []];
-        for ($c = 1; $c <= $cols; $c++) {
-            $driver['columns'][] = ['column_no' => $c, 'column_value' => $c === $cols ? 1 : 3, 'column_element' => $c === $cols ? 'Driver' : 'Blank', 'seat_no' => '', 'isBooked' => false];
+        $hasDriver = (bool) array_filter($grid, fn ($line) => in_array('#driver', $line, true));
+        if (!$hasDriver) {
+            // right-hand drive: driver front right
+            $grid = array_merge([array_merge(array_fill(0, $cols - 1, null), ['#driver'])], $grid);
         }
-        $rows[] = $driver;
         foreach (array_values($grid) as $i => $line) {
-            $row = ['row_no' => $i + 2, 'columns' => []];
+            $row = ['row_no' => $i + 1, 'columns' => []];
+            // one wheel per driver cab (right-most driver cell) even when the operator's grid spans two
+            $wheel = null;
+            foreach ($line as $c => $cell) if ($cell === '#driver') $wheel = $c;
             for ($c = 0; $c < $cols; $c++) {
-                $seat = isset($line[$c]) && $line[$c] !== null && $line[$c] !== '' ? (string) $line[$c] : '';
+                $cell = $line[$c] ?? null;
+                if ($cell === '#driver') {
+                    $row['columns'][] = ['column_no' => $c + 1, 'column_value' => $c === $wheel ? 1 : 3, 'column_element' => $c === $wheel ? 'Driver' : 'Blank', 'seat_no' => '', 'isBooked' => false];
+                    continue;
+                }
+                $seat = $cell !== null && $cell !== '' ? (string) $cell : '';
                 $row['columns'][] = [
                     'column_no' => $c + 1,
                     'column_value' => $seat === '' ? 3 : 2,
                     'column_element' => $seat === '' ? 'Blank' : 'Passenger',
                     'seat_no' => $seat,
-                    'isBooked' => $seat !== '' && isset($taken[$seat]),
+                    'isBooked' => $seat !== '' && ($full || isset($taken[$seat])),
                 ];
             }
             $rows[] = $row;
@@ -186,6 +209,70 @@ class LiveSeats
     {
         if (!preg_match('/^[\w:-]+$/', $tripId)) return null;
         return $this->cached('ex_seats_' . md5("$tripId|$from|$to"), self::SEATS_TTL, fn () => $this->get(self::EXTRACITY . '/trips/' . $tripId . '/seats', ['from' => $from, 'to' => $to]));
+    }
+
+    // ------------------------------------------------------------------ CAG
+
+    private static function cagId(string $place): string
+    {
+        return strtolower(preg_replace('/\s+/', '_', trim(explode(',', $place)[0])));
+    }
+
+    private function cagMatch(string $from, string $to, string $date, string $depart): ?array
+    {
+        $routeId = self::cagId($from) . '_' . self::cagId($to);
+        if (!preg_match('/^[a-z_]+$/', $routeId)) return null;
+        $res = $this->cached('cag_dep_' . md5("$routeId|$date"), self::SEARCH_TTL, fn () => $this->get(self::CAG . '/departures', ['routeId' => $routeId, 'travelDate' => $date]));
+        $deps = $res['data']['departures'] ?? [];
+        $want = self::minutes($depart);
+        if ($want === null || !$deps) return null;
+        $best = null;
+        $bestGap = self::MATCH_MINUTES + 1;
+        foreach ($deps as $d) {
+            if (!empty($d['isUnavailable'])) continue;
+            $m = self::minutes($d['departureTime'] ?? '');
+            if ($m === null) continue;
+            $gap = min(abs($m - $want), 1440 - abs($m - $want));
+            if ($gap < $bestGap) {
+                $best = $d + ['_at' => $res['at'], '_stale' => !empty($res['stale'])];
+                $bestGap = $gap;
+            }
+        }
+        return $best;
+    }
+
+    private function cagSnapshot(string $from, string $to, string $date, string $depart): ?array
+    {
+        $dep = $this->cagMatch($from, $to, $date, $depart);
+        if (!$dep) return null;
+        static $layouts = null;
+        if ($layouts === null) {
+            $f = __DIR__ . '/../Data/cag_seat_layouts.json';
+            $layouts = is_file($f) ? (json_decode((string) file_get_contents($f), true)['layouts'] ?? []) : [];
+        }
+        $l = $layouts[$dep['seatLayoutKey'] ?? ''] ?? null;
+        if (!$l) return null;
+        $grid = [];
+        foreach ($l['rows'] as $cells) {
+            $line = array_map(fn ($c) => $c === 'driver' ? '#driver' : (in_array($c, ['aisle', 'blank', 'spacer'], true) ? null : (string) $c), $cells);
+            if (!array_filter($line, fn ($c) => $c !== null)) continue; // empty spacer rows
+            $grid[] = $line;
+        }
+        $total = count(array_filter(array_merge(...$grid), fn ($c) => $c !== null && $c !== '#driver'));
+        return [
+            'source' => 'cag',
+            'operator' => 'CAG',
+            'trip_ref' => (string) ($dep['tripInstanceId'] ?? $dep['tripId'] ?? ''),
+            'depart' => (string) $dep['departureTime'],
+            'bus' => trim(($dep['busMake'] ?? '') . ' ' . ($dep['busReg'] ?? '')),
+            'total' => $total ?: (int) $dep['capacity'],
+            'available' => (int) $dep['seatsRemaining'],
+            'booked' => [],
+            'grid' => $grid,
+            'fetched_at' => (int) $dep['_at'],
+            'stale' => (bool) $dep['_stale'],
+            'exact' => false,
+        ];
     }
 
     // ------------------------------------------------------------------ plumbing
