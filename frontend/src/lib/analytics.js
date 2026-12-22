@@ -22,8 +22,8 @@ export const initAnalytics = () => {
         window.dataLayer.push(arguments);
       };
       window.gtag("js", new Date());
-      // page views are sent by trackPage on every route change (single-page app)
-      window.gtag("config", id, { send_page_view: false });
+      // page views: GA's own (first load + enhanced measurement's history changes, which covers this single-page app)
+      window.gtag("config", id);
       const s = document.createElement("script");
       s.async = true;
       s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
@@ -40,12 +40,8 @@ const send = (...args) => {
   else if (!ready || id === null) queue.length < 50 && queue.push(args);
 };
 
-let lastPage = null;
-export const trackPage = (path) => {
-  if (path === lastPage) return; // the same page again (redirects, hash changes): one view
-  lastPage = path;
-  send("event", "page_view", { page_path: path, page_location: window.location.href, page_title: document.title });
-};
+// page views are counted by GA itself (see initAnalytics); kept as a no-op for callers
+export const trackPage = () => {};
 
 // GA4 recommended events: https://developers.google.com/analytics/devguides/collection/ga4/reference/events
 export const trackEvent = (name, params = {}) => send("event", name, params);
