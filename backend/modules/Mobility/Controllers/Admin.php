@@ -543,6 +543,50 @@ class Admin extends BaseController
         return redirect()->to(base_url('modules/backend/mobility/route-requests'))->with('success', 'Route request updated');
     }
 
+    // ------------------------------------------------------------ confirm bus tickets with the coach company
+
+    /** Paid bus tickets still waiting for the coach company's reference (Processing), next departures first. */
+    public function confirmations()
+    {
+        $rows = $this->db->query(
+            "SELECT t.booking_id, t.trip_id, DATE(t.journeydata) day, t.pick_location_id, t.drop_location_id, GROUP_CONCAT(t.seatnumber) seats, SUM(t.totalseat) pax,
+                    MAX(t.passenger_name) passenger_name, MAX(t.passenger_phone) passenger_phone, MIN(t.created_at) created_at, MAX(t.operator_ref) operator_ref,
+                    COALESCE(c.name, tr.company_name) company, MAX(c.contracted) contracted, pl.name pick, dl.name dropname, MAX(u.login_email) email
+             FROM tickets t LEFT JOIN trips tr ON tr.id = t.trip_id LEFT JOIN coach_companies c ON c.id = tr.company_id
+             LEFT JOIN locations pl ON pl.id = t.pick_location_id LEFT JOIN locations dl ON dl.id = t.drop_location_id LEFT JOIN users u ON u.id = t.passanger_id
+             WHERE t.deleted_at IS NULL AND t.payment_status = 'paid' AND t.cancel_status = '0' AND t.refund = '0' AND DATE(t.journeydata) >= CURDATE()
+               AND (t.operator_ref IS NULL OR t.operator_ref = '') AND COALESCE(t.channel, '') NOT IN ('counter', 'agent') AND COALESCE(c.contracted, 0) = 0
+             GROUP BY t.booking_id, t.trip_id, DATE(t.journeydata), t.pick_location_id, t.drop_location_id
+             ORDER BY DATE(t.journeydata), t.booking_id"
+        )->getResult();
+        return view($this->Viewpath . '\\confirmations', $this->base(['rows' => $rows, 'title' => 'Confirm bookings', 'pageheading' => 'Confirm bookings with coach companies', 'current' => 'confirmations']));
+    }
+
+    /** Save the coach company's reference for one trip of a booking; once every trip has one, email the Booked e-ticket. */
+    public function confirm($bookingId)
+    {
+        $ref = strtoupper(trim((string) $this->request->getPost('operator_ref')));
+        $tripId = (int) $this->request->getPost('trip_id');
+        $day = (string) $this->request->getPost('day');
+        if ($ref === '' || strlen($ref) > 40 || !preg_match('/^[A-Z0-9 \\/._-]+$/', $ref)) {
+            return redirect()->back()->with('fail', 'Enter the coach company\'s booking reference (letters, numbers, - / . _).');
+        }
+        $this->db->table('tickets')->where('booking_id', $bookingId)->where('trip_id', $tripId)->where('DATE(journeydata)', $day)->where('deleted_at', null)
+            ->update(['operator_ref' => $ref, 'operator_booked_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')]);
+        $msg = "Saved $ref for $bookingId.";
+        $d = \Modules\Mobility\Libraries\Emails::ticketData((string) $bookingId);
+        if ($d && $d['status'] === 'Booked') {
+            $to = $d['email'];
+            $sent = false;
+            if (filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                $t = \Modules\Mobility\Libraries\Emails::ticketEmail($d);
+                $sent = \Modules\Mobility\Libraries\Notify::rawEmail($to, $t['subject'], $t['html'], 'bus_ticket_booked', (string) $bookingId, $t['attachments'] ?? []);
+            }
+            $msg .= $sent ? " Booked: the e-ticket went to $to." : ' Booked. No email on the booking, so send the e-ticket from the tracking page (WhatsApp or email).';
+        }
+        return redirect()->to(base_url('modules/backend/mobility/confirmations'))->with('success', $msg);
+    }
+
     // ------------------------------------------------------------ booking rules
 
     public function settings()

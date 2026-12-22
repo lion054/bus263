@@ -24,6 +24,7 @@ import {
   Textarea,
 } from "../../components/Ui/SingleTicket/SingleTicket.styles";
 import TicketTrackingBody from "../../components/Ui/TicketTrackingBody";
+import TicketActions from "../../components/Ui/TicketActions";
 import { getLocation } from "../../helpers";
 
 import {
@@ -83,17 +84,12 @@ const TicketTraking = ({ maxWidth }) => {
   const bookingIdFromParams = queryParams.get("booking_id");
   const status = queryParams.get("status");
   const message = queryParams.get("message");
-  const baseUrl =
-    typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "http://localhost:3000";
+  const baseUrl = typeof window !== "undefined" && window.location.origin ? window.location.origin : "http://localhost:3000";
   const fetchTicketTracking = async (id) => {
     // Fetch from API if ticketTracking is not in Redux state
     if (!busList?.ticketTracking) {
       setLoadingData(true);
-      const response = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`
-      );
+      const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`);
       const result = await response.json();
 
       if (result?.status === "success") {
@@ -127,9 +123,7 @@ const TicketTraking = ({ maxWidth }) => {
 
   const regularHandleTicketTracking = async (id) => {
     if (id !== " ") {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`
-      );
+      const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`);
       const result = await response.json();
 
       if (result?.status === "success") {
@@ -144,9 +138,7 @@ const TicketTraking = ({ maxWidth }) => {
   }, [regularBookingInformation]);
 
   useEffect(() => {
-    setPassengerInformation(
-      JSON.parse(localStorage.getItem("passengerInformation"))
-    );
+    setPassengerInformation(JSON.parse(localStorage.getItem("passengerInformation")));
   }, []);
 
   // useEffect(() => {
@@ -155,9 +147,7 @@ const TicketTraking = ({ maxWidth }) => {
   //     .then((data) => setLanguageData(data.data));
   // }, []);
   const getPaypalData = async () => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods/paypal`
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods/paypal`);
     const result = await response.json();
 
     if (result?.status === "success") {
@@ -275,16 +265,13 @@ const TicketTraking = ({ maxWidth }) => {
       };
 
       try {
-        const response = await fetch(
-          `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/laterpay`,
-          {
-            method: "POST",
-            body: JSON.stringify(bookingData),
-            headers: {
-              "Content-Type": "application/json",
-            },
-          }
-        );
+        const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/laterpay`, {
+          method: "POST",
+          body: JSON.stringify(bookingData),
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
         const result = await response.json();
 
         if (result?.status === "success") {
@@ -299,9 +286,7 @@ const TicketTraking = ({ maxWidth }) => {
   };
 
   useEffect(() => {
-    const result = allPaymentGateway?.find(
-      (item) => item?.name === singlePayment
-    );
+    const result = allPaymentGateway?.find((item) => item?.name === singlePayment);
     if (result) {
       setPaymentMethod(result?.id);
     }
@@ -348,150 +333,59 @@ const TicketTraking = ({ maxWidth }) => {
                             <Logo src={webSettingData?.headerlogo} alt="logo" />
                             <CompanyName>
                               {" "}
-                              {busList?.ticketTracking[0]?.company_name} (
-                              {busList?.ticketTracking[0]?.company})
+                              {busList?.ticketTracking[0]?.company_name} ({busList?.ticketTracking[0]?.company})
                             </CompanyName>
                           </LeftSide>
 
                           <RightSide>
                             <li>
-                              <RightSideProperty>
-                                {
-                                  languageData?.ticket_traking_page_name[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </RightSideProperty>
-                              :{" "}
-                              <strong>
-                                {busList?.ticketTracking[0]?.fullName}
-                              </strong>
+                              <RightSideProperty>{languageData?.ticket_traking_page_name[webSettingData?.language]}</RightSideProperty>: <strong>{busList?.ticketTracking[0]?.fullName}</strong>
                             </li>
                             <li>
-                              <RightSideProperty>
-                                {
-                                  languageData?.ticket_traking_page_phone[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </RightSideProperty>
-                              : {busList?.ticketTracking[0]?.mobile}
+                              <RightSideProperty>{languageData?.ticket_traking_page_phone[webSettingData?.language]}</RightSideProperty>: {busList?.ticketTracking[0]?.mobile}
                             </li>
                             <li>
-                              <RightSideProperty>
-                                {
-                                  languageData?.ticket_traking_page_booking_id[
-                                    webSettingData?.language
-                                  ]
-                                }
-                              </RightSideProperty>
-                              :{" "}
-                              <strong>
-                                {busList?.ticketTracking[0]?.booking_id}
-                              </strong>
+                              <RightSideProperty>{languageData?.ticket_traking_page_booking_id[webSettingData?.language]}</RightSideProperty>: <strong>{busList?.ticketTracking[0]?.booking_id}</strong>
                             </li>
-                            <li>
-                              {getLocation(
-                                busList?.ticketTracking[0],
-                                boardingAndDroppingPoint
-                              )}
-                            </li>
-                            {busList?.ticketTracking[0]?.cancel_status ===
-                              "1" && (
+                            <li>{getLocation(busList?.ticketTracking[0], boardingAndDroppingPoint)}</li>
+                            {busList?.ticketTracking[0]?.cancel_status === "1" && busList?.ticketTracking[0]?.refund !== "1" && (
                               <li>
                                 {" "}
-                                {languageData?.status
-                                  ? languageData?.status[
-                                      webSettingData?.language
-                                    ]
-                                  : "status"}{" "}
-                                :{" "}
-                                {languageData?.canceled
-                                  ? languageData?.canceled[
-                                      webSettingData?.language
-                                    ]
-                                  : "canceled"}
+                                {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Cancelled"}
                               </li>
                             )}
                             {busList?.ticketTracking[0]?.refund === "1" && (
                               <li>
                                 {" "}
-                                {languageData?.status
-                                  ? languageData?.status[
-                                      webSettingData?.language
-                                    ]
-                                  : "status"}{" "}
-                                :{" "}
-                                {languageData?.refunded
-                                  ? languageData?.refunded[
-                                      webSettingData?.language
-                                    ]
-                                  : "refunded"}
+                                {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Refunded"}
                               </li>
                             )}
-                            {busList?.ticketTracking[0]?.cancel_status ===
-                              "0" &&
-                              busList?.ticketTracking[0]?.refund === "0" && (
-                                <>
-                                  {busList?.ticketTracking[0]
-                                    ?.payment_status === "paid" && (
-                                    <li>
-                                      {" "}
-                                      {languageData?.status
-                                        ? languageData?.status[
-                                            webSettingData?.language
-                                          ]
-                                        : "status"}{" "}
-                                      :{" "}
-                                      {languageData?.paid
-                                        ? languageData?.paid[
-                                            webSettingData?.language
-                                          ]
-                                        : "paid"}
-                                    </li>
-                                  )}
-                                  {busList?.ticketTracking[0]
-                                    ?.payment_status === "unpaid" && (
-                                    <li>
-                                      {" "}
-                                      {languageData?.status
-                                        ? languageData?.status[
-                                            webSettingData?.language
-                                          ]
-                                        : "status"}{" "}
-                                      :{" "}
-                                      {languageData?.unpaid
-                                        ? languageData?.unpaid[
-                                            webSettingData?.language
-                                          ]
-                                        : "unpaid"}
-                                    </li>
-                                  )}
-                                  {busList?.ticketTracking[0]
-                                    ?.payment_status === "partial" && (
-                                    <li>
-                                      {" "}
-                                      {languageData?.status
-                                        ? languageData?.status[
-                                            webSettingData?.language
-                                          ]
-                                        : "status"}{" "}
-                                      :{" "}
-                                      {languageData?.partial_paid
-                                        ? languageData?.partial_paid[
-                                            webSettingData?.language
-                                          ]
-                                        : "partial_paid"}
-                                    </li>
-                                  )}
-                                </>
-                              )}
+                            {/* status (Processing / Booked) is shown by TicketActions, which knows the coach company reference */ false && (
+                              <>
+                                {busList?.ticketTracking[0]?.payment_status === "paid" && (
+                                  <li>
+                                    {" "}
+                                    {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Booked"}
+                                  </li>
+                                )}
+                                {busList?.ticketTracking[0]?.payment_status === "unpaid" && (
+                                  <li>
+                                    {" "}
+                                    {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Processing"}
+                                  </li>
+                                )}
+                                {busList?.ticketTracking[0]?.payment_status === "partial" && (
+                                  <li>
+                                    {" "}
+                                    {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Booked"}
+                                  </li>
+                                )}
+                              </>
+                            )}
                           </RightSide>
                         </TicketHeaderWrapper>
 
-                        <TicketTrackingBody
-                          ticketTracking={busList?.ticketTracking[0]}
-                        />
+                        <TicketTrackingBody ticketTracking={busList?.ticketTracking[0]} />
                         {pathName && (
                           <TermAndConditionWrapper>
                             <PassengersCheckList shadow="false" />
@@ -502,35 +396,8 @@ const TicketTraking = ({ maxWidth }) => {
                   </div>
                   {pathName && (
                     <>
+                      <TicketActions bookingId={busList?.ticketTracking[0]?.booking_id} />
                       <DownloadButtonWrapper>
-                        <DownloadButton
-                          onClick={handlePrint}
-                          btnBgColor={webSettingData?.buttoncolor}
-                          btnBgHvColor={webSettingData?.buttoncolorhover}
-                          btnTextColor={webSettingData?.buttontextcolor}
-                        >
-                          {
-                            languageData?.ticket_traking_page_print_btn[
-                              webSettingData?.language
-                            ]
-                          }
-                        </DownloadButton>
-                        <DownloadButton
-                          onClick={() =>
-                            handleDownload(
-                              busList?.ticketTracking[0]?.booking_id
-                            )
-                          }
-                          btnBgColor={webSettingData?.buttoncolor}
-                          btnBgHvColor={webSettingData?.buttoncolorhover}
-                          btnTextColor={webSettingData?.buttontextcolor}
-                        >
-                          {
-                            languageData?.ticket_traking_page_download_btn[
-                              webSettingData?.language
-                            ]
-                          }
-                        </DownloadButton>
                         {busList?.ticketTracking.length > 1 && (
                           <>
                             <DownloadButton
@@ -539,11 +406,7 @@ const TicketTraking = ({ maxWidth }) => {
                               btnBgHvColor={webSettingData?.buttoncolorhover}
                               btnTextColor={webSettingData?.buttontextcolor}
                             >
-                              {languageData?.print_both
-                                ? languageData?.print_both[
-                                    webSettingData?.language
-                                  ]
-                                : "print_both"}
+                              {languageData?.print_both ? languageData?.print_both[webSettingData?.language] : "print_both"}
                             </DownloadButton>
                             {width >= 768 && (
                               <DownloadButton
@@ -552,143 +415,29 @@ const TicketTraking = ({ maxWidth }) => {
                                 btnBgHvColor={webSettingData?.buttoncolorhover}
                                 btnTextColor={webSettingData?.buttontextcolor}
                               >
-                                {languageData?.download_both
-                                  ? languageData?.download_both[
-                                      webSettingData?.language
-                                    ]
-                                  : "download_both"}
+                                {languageData?.download_both ? languageData?.download_both[webSettingData?.language] : "download_both"}
                               </DownloadButton>
                             )}
                           </>
                         )}
 
-                        {busList?.ticketTracking[0]?.payment_status !==
-                          "paid" &&
-                          busList?.ticketTracking[0]?.payment_status !==
-                            "partial" &&
-                          busList?.ticketTracking[0]?.cancel_status === "0" &&
-                          busList?.ticketTracking[0]?.refund === "0" &&
-                          !reload && (
-                            <>
-                              <StyledPopup
-                                trigger={
-                                  <PaymentButton
-                                    onClick={() => handlePayment}
-                                    btnBgColor={webSettingData?.buttoncolor}
-                                    btnBgHvColor={
-                                      webSettingData?.buttoncolorhover
-                                    }
-                                    btnTextColor={
-                                      webSettingData?.buttontextcolor
-                                    }
-                                  >
-                                    {languageData?.pay_single
-                                      ? languageData?.pay_single[
-                                          webSettingData?.language
-                                        ]
-                                      : "pay_single"}
-                                  </PaymentButton>
-                                }
-                              >
-                                {(close) => (
-                                  <Modal>
-                                    <Close onClick={close}>&times;</Close>
-
-                                    <Content>
-                                      <CustomerBookingId>
-                                        {busList?.ticketTracking[0]?.booking_id}
-                                      </CustomerBookingId>
-                                      <Textarea
-                                        name=""
-                                        id=""
-                                        cols="30"
-                                        rows="4"
-                                        placeholder="comments"
-                                        onChange={(e) =>
-                                          setComments(e.target.value)
-                                        }
-                                      ></Textarea>
-                                      <PaymentList>
-                                        {allPaymentGateway?.map((item) => (
-                                          <li key={item.id}>
-                                            <Input
-                                              type="radio"
-                                              id={item?.name}
-                                              name="payment"
-                                              value={item?.name}
-                                              onChange={(e) =>
-                                                setSinglePayment(e.target.value)
-                                              }
-                                            />
-                                            <PaymentTitle htmlFor={item?.name}>
-                                              {item?.name}
-                                            </PaymentTitle>
-                                          </li>
-                                        ))}
-                                      </PaymentList>
-
-                                      <PaymentWrapper>
-                                        {!loading ? (
-                                          <PaymentBtn
-                                            onClick={() =>
-                                              handleSubmitPayment(
-                                                busList?.ticketTracking[0],
-                                                0
-                                              )
-                                            }
-                                          >
-                                            {languageData?.pay_single
-                                              ? languageData?.pay_single[
-                                                  webSettingData?.language
-                                                ]
-                                              : "pay_single"}
-                                          </PaymentBtn>
-                                        ) : (
-                                          <PaymentBtn>
-                                            <div
-                                              style={{
-                                                width: "60px",
-                                                display: "flex",
-                                                justifyContent: "center",
-                                                alignItems: "center",
-                                              }}
-                                            >
-                                              <Oval
-                                                visible={true}
-                                                height="20"
-                                                width="20"
-                                                color="#4fa94d"
-                                                ariaLabel="oval-loading"
-                                                wrapperStyle={{}}
-                                                wrapperClass=""
-                                              />
-                                            </div>
-                                          </PaymentBtn>
-                                        )}
-                                      </PaymentWrapper>
-                                    </Content>
-                                  </Modal>
-                                )}
-                              </StyledPopup>
-
-                              {busList?.ticketTracking.length > 1 && (
+                        {
+                          /* payment is taken at checkout; a ticket here is already paid or being confirmed */ false &&
+                            "paid" &&
+                            busList?.ticketTracking[0]?.payment_status !== "partial" &&
+                            busList?.ticketTracking[0]?.cancel_status === "0" &&
+                            busList?.ticketTracking[0]?.refund === "0" &&
+                            !reload && (
+                              <>
                                 <StyledPopup
                                   trigger={
                                     <PaymentButton
                                       onClick={() => handlePayment}
                                       btnBgColor={webSettingData?.buttoncolor}
-                                      btnBgHvColor={
-                                        webSettingData?.buttoncolorhover
-                                      }
-                                      btnTextColor={
-                                        webSettingData?.buttontextcolor
-                                      }
+                                      btnBgHvColor={webSettingData?.buttoncolorhover}
+                                      btnTextColor={webSettingData?.buttontextcolor}
                                     >
-                                      {languageData?.pay_for_both_tickets
-                                        ? languageData?.pay_for_both_tickets[
-                                            webSettingData?.language
-                                          ]
-                                        : "pay_for_both_tickets"}
+                                      {languageData?.pay_single ? languageData?.pay_single[webSettingData?.language] : "pay_single"}
                                     </PaymentButton>
                                   }
                                 >
@@ -697,61 +446,21 @@ const TicketTraking = ({ maxWidth }) => {
                                       <Close onClick={close}>&times;</Close>
 
                                       <Content>
-                                        <CustomerBookingId>
-                                          {
-                                            busList?.ticketTracking[0]
-                                              ?.booking_id
-                                          }
-                                        </CustomerBookingId>
-                                        <Textarea
-                                          name=""
-                                          id=""
-                                          cols="30"
-                                          rows="4"
-                                          placeholder="comments"
-                                          onChange={(e) =>
-                                            setComments(e.target.value)
-                                          }
-                                        ></Textarea>
+                                        <CustomerBookingId>{busList?.ticketTracking[0]?.booking_id}</CustomerBookingId>
+                                        <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
                                         <PaymentList>
                                           {allPaymentGateway?.map((item) => (
                                             <li key={item.id}>
-                                              <Input
-                                                type="radio"
-                                                id={item?.name}
-                                                name="payment"
-                                                value={item?.name}
-                                                onChange={(e) =>
-                                                  setSinglePayment(
-                                                    e.target.value
-                                                  )
-                                                }
-                                              />
-                                              <PaymentTitle
-                                                htmlFor={item?.name}
-                                              >
-                                                {item?.name}
-                                              </PaymentTitle>
+                                              <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
+                                              <PaymentTitle htmlFor={item?.name}>{item?.name}</PaymentTitle>
                                             </li>
                                           ))}
                                         </PaymentList>
 
                                         <PaymentWrapper>
                                           {!loading ? (
-                                            <PaymentBtn
-                                              onClick={() =>
-                                                handleSubmitPayment(
-                                                  busList?.ticketTracking[0],
-                                                  1
-                                                )
-                                              }
-                                            >
-                                              {languageData?.pay_for_both_tickets
-                                                ? languageData
-                                                    ?.pay_for_both_tickets[
-                                                    webSettingData?.language
-                                                  ]
-                                                : "pay_for_both_tickets"}
+                                            <PaymentBtn onClick={() => handleSubmitPayment(busList?.ticketTracking[0], 0)}>
+                                              {languageData?.pay_single ? languageData?.pay_single[webSettingData?.language] : "pay_single"}
                                             </PaymentBtn>
                                           ) : (
                                             <PaymentBtn>
@@ -763,15 +472,7 @@ const TicketTraking = ({ maxWidth }) => {
                                                   alignItems: "center",
                                                 }}
                                               >
-                                                <Oval
-                                                  visible={true}
-                                                  height="20"
-                                                  width="20"
-                                                  color="#4fa94d"
-                                                  ariaLabel="oval-loading"
-                                                  wrapperStyle={{}}
-                                                  wrapperClass=""
-                                                />
+                                                <Oval visible={true} height="20" width="20" color="#4fa94d" ariaLabel="oval-loading" wrapperStyle={{}} wrapperClass="" />
                                               </div>
                                             </PaymentBtn>
                                           )}
@@ -780,9 +481,64 @@ const TicketTraking = ({ maxWidth }) => {
                                     </Modal>
                                   )}
                                 </StyledPopup>
-                              )}
-                            </>
-                          )}
+
+                                {busList?.ticketTracking.length > 1 && (
+                                  <StyledPopup
+                                    trigger={
+                                      <PaymentButton
+                                        onClick={() => handlePayment}
+                                        btnBgColor={webSettingData?.buttoncolor}
+                                        btnBgHvColor={webSettingData?.buttoncolorhover}
+                                        btnTextColor={webSettingData?.buttontextcolor}
+                                      >
+                                        {languageData?.pay_for_both_tickets ? languageData?.pay_for_both_tickets[webSettingData?.language] : "pay_for_both_tickets"}
+                                      </PaymentButton>
+                                    }
+                                  >
+                                    {(close) => (
+                                      <Modal>
+                                        <Close onClick={close}>&times;</Close>
+
+                                        <Content>
+                                          <CustomerBookingId>{busList?.ticketTracking[0]?.booking_id}</CustomerBookingId>
+                                          <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
+                                          <PaymentList>
+                                            {allPaymentGateway?.map((item) => (
+                                              <li key={item.id}>
+                                                <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
+                                                <PaymentTitle htmlFor={item?.name}>{item?.name}</PaymentTitle>
+                                              </li>
+                                            ))}
+                                          </PaymentList>
+
+                                          <PaymentWrapper>
+                                            {!loading ? (
+                                              <PaymentBtn onClick={() => handleSubmitPayment(busList?.ticketTracking[0], 1)}>
+                                                {languageData?.pay_for_both_tickets ? languageData?.pay_for_both_tickets[webSettingData?.language] : "pay_for_both_tickets"}
+                                              </PaymentBtn>
+                                            ) : (
+                                              <PaymentBtn>
+                                                <div
+                                                  style={{
+                                                    width: "60px",
+                                                    display: "flex",
+                                                    justifyContent: "center",
+                                                    alignItems: "center",
+                                                  }}
+                                                >
+                                                  <Oval visible={true} height="20" width="20" color="#4fa94d" ariaLabel="oval-loading" wrapperStyle={{}} wrapperClass="" />
+                                                </div>
+                                              </PaymentBtn>
+                                            )}
+                                          </PaymentWrapper>
+                                        </Content>
+                                      </Modal>
+                                    )}
+                                  </StyledPopup>
+                                )}
+                              </>
+                            )
+                        }
                       </DownloadButtonWrapper>
                     </>
                   )}
@@ -803,157 +559,63 @@ const TicketTraking = ({ maxWidth }) => {
                         <div style={{ padding: "50px" }}>
                           <TicketHeaderWrapper>
                             <LeftSide>
-                              <Logo
-                                src={webSettingData?.headerlogo}
-                                alt="logo"
-                              />
+                              <Logo src={webSettingData?.headerlogo} alt="logo" />
                               <CompanyName>
                                 {" "}
-                                {busList?.ticketTracking[1]?.company_name} (
-                                {busList?.ticketTracking[1]?.company})
+                                {busList?.ticketTracking[1]?.company_name} ({busList?.ticketTracking[1]?.company})
                               </CompanyName>
                             </LeftSide>
 
                             <RightSide>
                               <li>
-                                <RightSideProperty>
-                                  {
-                                    languageData?.ticket_traking_page_name[
-                                      webSettingData?.language
-                                    ]
-                                  }
-                                </RightSideProperty>
-                                :{" "}
-                                <strong>
-                                  {busList?.ticketTracking[1]?.fullName}
-                                </strong>
+                                <RightSideProperty>{languageData?.ticket_traking_page_name[webSettingData?.language]}</RightSideProperty>: <strong>{busList?.ticketTracking[1]?.fullName}</strong>
                               </li>
                               <li>
-                                <RightSideProperty>
-                                  {
-                                    languageData?.ticket_traking_page_phone[
-                                      webSettingData?.language
-                                    ]
-                                  }
-                                </RightSideProperty>
-                                : {busList?.ticketTracking[1]?.mobile}
+                                <RightSideProperty>{languageData?.ticket_traking_page_phone[webSettingData?.language]}</RightSideProperty>: {busList?.ticketTracking[1]?.mobile}
                               </li>
                               <li>
-                                <RightSideProperty>
-                                  {
-                                    languageData
-                                      ?.ticket_traking_page_booking_id[
-                                      webSettingData?.language
-                                    ]
-                                  }
-                                </RightSideProperty>
-                                :{" "}
-                                <strong>
-                                  {busList?.ticketTracking[1]?.booking_id}
-                                </strong>
+                                <RightSideProperty>{languageData?.ticket_traking_page_booking_id[webSettingData?.language]}</RightSideProperty>:{" "}
+                                <strong>{busList?.ticketTracking[1]?.booking_id}</strong>
                               </li>
-                              <li>
-                                {getLocation(
-                                  busList?.ticketTracking[1],
-                                  boardingAndDroppingPoint
-                                )}
-                              </li>
-                              {busList?.ticketTracking[1]?.cancel_status ===
-                                "1" && (
+                              <li>{getLocation(busList?.ticketTracking[1], boardingAndDroppingPoint)}</li>
+                              {busList?.ticketTracking[1]?.cancel_status === "1" && busList?.ticketTracking[1]?.refund !== "1" && (
                                 <li>
                                   {" "}
-                                  {languageData?.status
-                                    ? languageData?.status[
-                                        webSettingData?.language
-                                      ]
-                                    : "status"}{" "}
-                                  :{" "}
-                                  {languageData?.canceled
-                                    ? languageData?.canceled[
-                                        webSettingData?.language
-                                      ]
-                                    : "canceled"}
+                                  {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Cancelled"}
                                 </li>
                               )}
                               {busList?.ticketTracking[1]?.refund === "1" && (
                                 <li>
                                   {" "}
-                                  {languageData?.status
-                                    ? languageData?.status[
-                                        webSettingData?.language
-                                      ]
-                                    : "status"}{" "}
-                                  :{" "}
-                                  {languageData?.refunded
-                                    ? languageData?.refunded[
-                                        webSettingData?.language
-                                      ]
-                                    : "refunded"}
+                                  {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Refunded"}
                                 </li>
                               )}
-                              {busList?.ticketTracking[1]?.cancel_status ===
-                                "0" &&
-                                busList?.ticketTracking[1]?.refund === "0" && (
-                                  <>
-                                    {busList?.ticketTracking[1]
-                                      ?.payment_status === "paid" && (
-                                      <li>
-                                        {" "}
-                                        {languageData?.status
-                                          ? languageData?.status[
-                                              webSettingData?.language
-                                            ]
-                                          : "status"}{" "}
-                                        :{" "}
-                                        {languageData?.paid
-                                          ? languageData?.paid[
-                                              webSettingData?.language
-                                            ]
-                                          : "paid"}
-                                      </li>
-                                    )}
-                                    {busList?.ticketTracking[1]
-                                      ?.payment_status === "unpaid" && (
-                                      <li>
-                                        {" "}
-                                        {languageData?.status
-                                          ? languageData?.status[
-                                              webSettingData?.language
-                                            ]
-                                          : "status"}{" "}
-                                        :{" "}
-                                        {languageData?.unpaid
-                                          ? languageData?.unpaid[
-                                              webSettingData?.language
-                                            ]
-                                          : "unpaid"}
-                                      </li>
-                                    )}
-                                    {busList?.ticketTracking[1]
-                                      ?.payment_status === "partial" && (
-                                      <li>
-                                        {" "}
-                                        {languageData?.status
-                                          ? languageData?.status[
-                                              webSettingData?.language
-                                            ]
-                                          : "status"}{" "}
-                                        :{" "}
-                                        {languageData?.partial_paid
-                                          ? languageData?.partial_paid[
-                                              webSettingData?.language
-                                            ]
-                                          : "partial_paid"}
-                                      </li>
-                                    )}
-                                  </>
-                                )}
+                              {false && (
+                                <>
+                                  {busList?.ticketTracking[1]?.payment_status === "paid" && (
+                                    <li>
+                                      {" "}
+                                      {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Booked"}
+                                    </li>
+                                  )}
+                                  {busList?.ticketTracking[1]?.payment_status === "unpaid" && (
+                                    <li>
+                                      {" "}
+                                      {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Processing"}
+                                    </li>
+                                  )}
+                                  {busList?.ticketTracking[1]?.payment_status === "partial" && (
+                                    <li>
+                                      {" "}
+                                      {languageData?.status ? languageData?.status[webSettingData?.language] : "status"} : {"Booked"}
+                                    </li>
+                                  )}
+                                </>
+                              )}
                             </RightSide>
                           </TicketHeaderWrapper>
 
-                          <TicketTrackingBody
-                            ticketTracking={busList?.ticketTracking[1]}
-                          />
+                          <TicketTrackingBody ticketTracking={busList?.ticketTracking[1]} />
                           {pathName && (
                             <TermAndConditionWrapper>
                               <PassengersCheckList shadow="false" />
@@ -964,46 +626,15 @@ const TicketTraking = ({ maxWidth }) => {
                     </div>
                     {pathName && (
                       <>
+                        <TicketActions bookingId={busList?.ticketTracking[1]?.booking_id} />
                         <DownloadButtonWrapper>
-                          <DownloadButton
-                            onClick={handlePrintRound}
-                            btnBgColor={webSettingData?.buttoncolor}
-                            btnBgHvColor={webSettingData?.buttoncolorhover}
-                            btnTextColor={webSettingData?.buttontextcolor}
-                          >
-                            {
-                              languageData?.ticket_traking_page_print_btn[
-                                webSettingData?.language
-                              ]
-                            }
-                          </DownloadButton>
-                          <DownloadButton
-                            onClick={() =>
-                              handleDownloadRound(
-                                busList?.ticketTracking[1]?.booking_id
-                              )
-                            }
-                            btnBgColor={webSettingData?.buttoncolor}
-                            btnBgHvColor={webSettingData?.buttoncolorhover}
-                            btnTextColor={webSettingData?.buttontextcolor}
-                          >
-                            {
-                              languageData?.ticket_traking_page_download_btn[
-                                webSettingData?.language
-                              ]
-                            }
-                          </DownloadButton>
                           <DownloadButton
                             onClick={handleCombinedPrint}
                             btnBgColor={webSettingData?.buttoncolor}
                             btnBgHvColor={webSettingData?.buttoncolorhover}
                             btnTextColor={webSettingData?.buttontextcolor}
                           >
-                            {languageData?.print_both
-                              ? languageData?.print_both[
-                                  webSettingData?.language
-                                ]
-                              : "print_both"}
+                            {languageData?.print_both ? languageData?.print_both[webSettingData?.language] : "print_both"}
                           </DownloadButton>
 
                           {width >= 768 && (
@@ -1013,147 +644,27 @@ const TicketTraking = ({ maxWidth }) => {
                               btnBgHvColor={webSettingData?.buttoncolorhover}
                               btnTextColor={webSettingData?.buttontextcolor}
                             >
-                              {languageData?.download_both
-                                ? languageData?.download_both[
-                                    webSettingData?.language
-                                  ]
-                                : "download_both"}
+                              {languageData?.download_both ? languageData?.download_both[webSettingData?.language] : "download_both"}
                             </DownloadButton>
                           )}
 
-                          {busList?.ticketTracking[1]?.payment_status !==
-                            "paid" &&
-                            busList?.ticketTracking[1]?.payment_status !==
-                              "partial" &&
-                            busList?.ticketTracking[1]?.cancel_status === "0" &&
-                            busList?.ticketTracking[1]?.refund === "0" &&
-                            !reload && (
-                              <>
-                                <StyledPopup
-                                  trigger={
-                                    <PaymentButton
-                                      onClick={() => handlePayment}
-                                      btnBgColor={webSettingData?.buttoncolor}
-                                      btnBgHvColor={
-                                        webSettingData?.buttoncolorhover
-                                      }
-                                      btnTextColor={
-                                        webSettingData?.buttontextcolor
-                                      }
-                                    >
-                                      {languageData?.pay_single
-                                        ? languageData?.pay_single[
-                                            webSettingData?.language
-                                          ]
-                                        : "pay_single"}
-                                    </PaymentButton>
-                                  }
-                                >
-                                  {(close) => (
-                                    <Modal>
-                                      <Close onClick={close}>&times;</Close>
-
-                                      <Content>
-                                        <CustomerBookingId>
-                                          {
-                                            busList?.ticketTracking[1]
-                                              ?.booking_id
-                                          }
-                                        </CustomerBookingId>
-                                        <Textarea
-                                          name=""
-                                          id=""
-                                          cols="30"
-                                          rows="4"
-                                          placeholder="comments"
-                                          onChange={(e) =>
-                                            setComments(e.target.value)
-                                          }
-                                        ></Textarea>
-                                        <PaymentList>
-                                          {allPaymentGateway?.map((item) => (
-                                            <li key={item.id}>
-                                              <Input
-                                                type="radio"
-                                                id={item?.name}
-                                                name="payment"
-                                                value={item?.name}
-                                                onChange={(e) =>
-                                                  setSinglePayment(
-                                                    e.target.value
-                                                  )
-                                                }
-                                              />
-                                              <PaymentTitle
-                                                htmlFor={item?.name}
-                                              >
-                                                {item?.name}
-                                              </PaymentTitle>
-                                            </li>
-                                          ))}
-                                        </PaymentList>
-
-                                        <PaymentWrapper>
-                                          {!loading ? (
-                                            <PaymentBtn
-                                              onClick={() =>
-                                                handleSubmitPayment(
-                                                  busList?.ticketTracking[1],
-                                                  0
-                                                )
-                                              }
-                                            >
-                                              {languageData?.pay_single
-                                                ? languageData?.pay_single[
-                                                    webSettingData?.language
-                                                  ]
-                                                : "pay_single"}
-                                            </PaymentBtn>
-                                          ) : (
-                                            <PaymentBtn>
-                                              <div
-                                                style={{
-                                                  width: "60px",
-                                                  display: "flex",
-                                                  justifyContent: "center",
-                                                  alignItems: "center",
-                                                }}
-                                              >
-                                                <Oval
-                                                  visible={true}
-                                                  height="20"
-                                                  width="20"
-                                                  color="#4fa94d"
-                                                  ariaLabel="oval-loading"
-                                                  wrapperStyle={{}}
-                                                  wrapperClass=""
-                                                />
-                                              </div>
-                                            </PaymentBtn>
-                                          )}
-                                        </PaymentWrapper>
-                                      </Content>
-                                    </Modal>
-                                  )}
-                                </StyledPopup>
-                                {busList?.ticketTracking.length > 1 && (
+                          {
+                            /* payment is taken at checkout; a ticket here is already paid or being confirmed */ false &&
+                              "paid" &&
+                              busList?.ticketTracking[1]?.payment_status !== "partial" &&
+                              busList?.ticketTracking[1]?.cancel_status === "0" &&
+                              busList?.ticketTracking[1]?.refund === "0" &&
+                              !reload && (
+                                <>
                                   <StyledPopup
                                     trigger={
                                       <PaymentButton
                                         onClick={() => handlePayment}
                                         btnBgColor={webSettingData?.buttoncolor}
-                                        btnBgHvColor={
-                                          webSettingData?.buttoncolorhover
-                                        }
-                                        btnTextColor={
-                                          webSettingData?.buttontextcolor
-                                        }
+                                        btnBgHvColor={webSettingData?.buttoncolorhover}
+                                        btnTextColor={webSettingData?.buttontextcolor}
                                       >
-                                        {languageData?.pay_for_both_tickets
-                                          ? languageData?.pay_for_both_tickets[
-                                              webSettingData?.language
-                                            ]
-                                          : "pay_for_both_tickets"}
+                                        {languageData?.pay_single ? languageData?.pay_single[webSettingData?.language] : "pay_single"}
                                       </PaymentButton>
                                     }
                                   >
@@ -1162,61 +673,21 @@ const TicketTraking = ({ maxWidth }) => {
                                         <Close onClick={close}>&times;</Close>
 
                                         <Content>
-                                          <CustomerBookingId>
-                                            {
-                                              busList?.ticketTracking[1]
-                                                ?.booking_id
-                                            }
-                                          </CustomerBookingId>
-                                          <Textarea
-                                            name=""
-                                            id=""
-                                            cols="30"
-                                            rows="4"
-                                            placeholder="comments"
-                                            onChange={(e) =>
-                                              setComments(e.target.value)
-                                            }
-                                          ></Textarea>
+                                          <CustomerBookingId>{busList?.ticketTracking[1]?.booking_id}</CustomerBookingId>
+                                          <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
                                           <PaymentList>
                                             {allPaymentGateway?.map((item) => (
                                               <li key={item.id}>
-                                                <Input
-                                                  type="radio"
-                                                  id={item?.name}
-                                                  name="payment"
-                                                  value={item?.name}
-                                                  onChange={(e) =>
-                                                    setSinglePayment(
-                                                      e.target.value
-                                                    )
-                                                  }
-                                                />
-                                                <PaymentTitle
-                                                  htmlFor={item?.name}
-                                                >
-                                                  {item?.name}
-                                                </PaymentTitle>
+                                                <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
+                                                <PaymentTitle htmlFor={item?.name}>{item?.name}</PaymentTitle>
                                               </li>
                                             ))}
                                           </PaymentList>
 
                                           <PaymentWrapper>
                                             {!loading ? (
-                                              <PaymentBtn
-                                                onClick={() =>
-                                                  handleSubmitPayment(
-                                                    busList?.ticketTracking[1],
-                                                    1
-                                                  )
-                                                }
-                                              >
-                                                {languageData?.pay_for_both_tickets
-                                                  ? languageData
-                                                      ?.pay_for_both_tickets[
-                                                      webSettingData?.language
-                                                    ]
-                                                  : "pay_for_both_tickets"}
+                                              <PaymentBtn onClick={() => handleSubmitPayment(busList?.ticketTracking[1], 0)}>
+                                                {languageData?.pay_single ? languageData?.pay_single[webSettingData?.language] : "pay_single"}
                                               </PaymentBtn>
                                             ) : (
                                               <PaymentBtn>
@@ -1228,15 +699,7 @@ const TicketTraking = ({ maxWidth }) => {
                                                     alignItems: "center",
                                                   }}
                                                 >
-                                                  <Oval
-                                                    visible={true}
-                                                    height="20"
-                                                    width="20"
-                                                    color="#4fa94d"
-                                                    ariaLabel="oval-loading"
-                                                    wrapperStyle={{}}
-                                                    wrapperClass=""
-                                                  />
+                                                  <Oval visible={true} height="20" width="20" color="#4fa94d" ariaLabel="oval-loading" wrapperStyle={{}} wrapperClass="" />
                                                 </div>
                                               </PaymentBtn>
                                             )}
@@ -1245,9 +708,63 @@ const TicketTraking = ({ maxWidth }) => {
                                       </Modal>
                                     )}
                                   </StyledPopup>
-                                )}
-                              </>
-                            )}
+                                  {busList?.ticketTracking.length > 1 && (
+                                    <StyledPopup
+                                      trigger={
+                                        <PaymentButton
+                                          onClick={() => handlePayment}
+                                          btnBgColor={webSettingData?.buttoncolor}
+                                          btnBgHvColor={webSettingData?.buttoncolorhover}
+                                          btnTextColor={webSettingData?.buttontextcolor}
+                                        >
+                                          {languageData?.pay_for_both_tickets ? languageData?.pay_for_both_tickets[webSettingData?.language] : "pay_for_both_tickets"}
+                                        </PaymentButton>
+                                      }
+                                    >
+                                      {(close) => (
+                                        <Modal>
+                                          <Close onClick={close}>&times;</Close>
+
+                                          <Content>
+                                            <CustomerBookingId>{busList?.ticketTracking[1]?.booking_id}</CustomerBookingId>
+                                            <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
+                                            <PaymentList>
+                                              {allPaymentGateway?.map((item) => (
+                                                <li key={item.id}>
+                                                  <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
+                                                  <PaymentTitle htmlFor={item?.name}>{item?.name}</PaymentTitle>
+                                                </li>
+                                              ))}
+                                            </PaymentList>
+
+                                            <PaymentWrapper>
+                                              {!loading ? (
+                                                <PaymentBtn onClick={() => handleSubmitPayment(busList?.ticketTracking[1], 1)}>
+                                                  {languageData?.pay_for_both_tickets ? languageData?.pay_for_both_tickets[webSettingData?.language] : "pay_for_both_tickets"}
+                                                </PaymentBtn>
+                                              ) : (
+                                                <PaymentBtn>
+                                                  <div
+                                                    style={{
+                                                      width: "60px",
+                                                      display: "flex",
+                                                      justifyContent: "center",
+                                                      alignItems: "center",
+                                                    }}
+                                                  >
+                                                    <Oval visible={true} height="20" width="20" color="#4fa94d" ariaLabel="oval-loading" wrapperStyle={{}} wrapperClass="" />
+                                                  </div>
+                                                </PaymentBtn>
+                                              )}
+                                            </PaymentWrapper>
+                                          </Content>
+                                        </Modal>
+                                      )}
+                                    </StyledPopup>
+                                  )}
+                                </>
+                              )
+                          }
                         </DownloadButtonWrapper>
                       </>
                     )}

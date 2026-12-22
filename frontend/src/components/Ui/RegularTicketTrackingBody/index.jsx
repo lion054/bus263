@@ -29,27 +29,19 @@ import {
 import { convertTo12HourFormat } from "../../../utils/time24converter";
 
 const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
-  const bookingTime =
-    regularBookingTraking?.created_at &&
-    convertTo12HourFormat(regularBookingTraking.created_at.split(" ")[1]);
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
+  const bookingTime = regularBookingTraking?.created_at && convertTo12HourFormat(regularBookingTraking.created_at.split(" ")[1]);
   const [boardingPoint, setBoardingPoint] = useState(null);
   const [droppingPoint, setDroppingPoint] = useState(null);
   const [standLists, setStandLists] = useState(null);
   // const [languageData, setLanguageData] = useState();
 
   useEffect(() => {
-    fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/boardings/${regularBookingTraking?.trip_id}`
-    )
+    fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/boardings/${regularBookingTraking?.trip_id}`)
       .then((res) => res.json())
       .then((data) => setBoardingPoint(data.data));
 
-    fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/droppings/${regularBookingTraking?.trip_id}`
-    )
+    fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/droppings/${regularBookingTraking?.trip_id}`)
       .then((res) => res.json())
       .then((data) => setDroppingPoint(data.data));
 
@@ -65,17 +57,13 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
 
   const PicktandName = (id) => {
     const findNumber = boardingPoint?.find((item) => item?.id === id);
-    const findName = standLists?.find(
-      (item) => item?.id === findNumber?.stand_id
-    );
+    const findName = standLists?.find((item) => item?.id === findNumber?.stand_id);
     return findName?.name;
   };
 
   const dropStandName = (id) => {
     const findNumber = droppingPoint?.find((item) => item?.id === id);
-    const findName = standLists?.find(
-      (item) => item?.id === findNumber?.stand_id
-    );
+    const findName = standLists?.find((item) => item?.id === findNumber?.stand_id);
     return findName?.name;
   };
 
@@ -83,47 +71,19 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
     <Wrapper>
       <JourneyDetails>
         <PickLocation>
-          <JourneyDetailsProperty>
-            {
-              languageData?.ticket_traking_page_pick_laction[
-                webSettingData?.language
-              ]
-            }{" "}
-          </JourneyDetailsProperty>
-          : {PicktandName(regularBookingTraking?.pick_stand_id)}
+          <JourneyDetailsProperty>{languageData?.ticket_traking_page_pick_laction[webSettingData?.language]} </JourneyDetailsProperty>: {PicktandName(regularBookingTraking?.pick_stand_id)}
         </PickLocation>
         <DropLocation>
-          <JourneyDetailsProperty>
-            {
-              languageData?.ticket_traking_page_drop_laction[
-                webSettingData?.language
-              ]
-            }{" "}
-          </JourneyDetailsProperty>
-          : {dropStandName(regularBookingTraking?.drop_stand_id)}
+          <JourneyDetailsProperty>{languageData?.ticket_traking_page_drop_laction[webSettingData?.language]} </JourneyDetailsProperty>: {dropStandName(regularBookingTraking?.drop_stand_id)}
         </DropLocation>
       </JourneyDetails>
 
       <Time>
         <BookingTime>
-          <TimeProperty>
-            {
-              languageData?.ticket_traking_page_booking_date[
-                webSettingData?.language
-              ]
-            }
-          </TimeProperty>
-          : {dateForm(regularBookingTraking?.created_at)}{" "}
+          <TimeProperty>{languageData?.ticket_traking_page_booking_date[webSettingData?.language]}</TimeProperty>: {dateForm(regularBookingTraking?.created_at)}{" "}
         </BookingTime>
         <JourneyTime>
-          <TimeProperty>
-            {
-              languageData?.ticket_traking_page_journey_date[
-                webSettingData?.language
-              ]
-            }
-          </TimeProperty>
-          : {dateForm(regularBookingTraking?.journeydata)}
+          <TimeProperty>{languageData?.ticket_traking_page_journey_date[webSettingData?.language]}</TimeProperty>: {dateForm(regularBookingTraking?.journeydata)}
         </JourneyTime>
       </Time>
       <div style={{ marginTop: "10px" }}>
@@ -171,25 +131,13 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
       )}
       <SeatAndAmount>
         <Seat>
-          <SeatProperty>
-            {
-              languageData?.ticket_traking_page_seat_number[
-                webSettingData?.language
-              ]
-            }
-          </SeatProperty>
+          <SeatProperty>{languageData?.ticket_traking_page_seat_number[webSettingData?.language]}</SeatProperty>
 
           <SeatNumber> {regularBookingTraking?.seatnumber}</SeatNumber>
         </Seat>
         di
         <AmountWrapper>
-          <AmountProperty>
-            {
-              languageData?.ticket_traking_page_ammount[
-                webSettingData?.language
-              ]
-            }
-          </AmountProperty>
+          <AmountProperty>{languageData?.ticket_traking_page_ammount[webSettingData?.language]}</AmountProperty>
 
           <Amount>
             {" "}
@@ -205,10 +153,7 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
                      webSettingData?.language
                   ]
                } */}
-          {languageData?.total_paid_luggage_fee
-            ? languageData?.total_paid_luggage_fee[webSettingData?.language]
-            : "total_paid_luggage_fee"}{" "}
-          ({regularBookingTraking?.paid_max_luggage_pcs} Pcs)
+          {languageData?.total_paid_luggage_fee ? languageData?.total_paid_luggage_fee[webSettingData?.language] : "total_paid_luggage_fee"} ({regularBookingTraking?.paid_max_luggage_pcs} Pcs)
         </div>
         <div>
           {webSettingData?.currency_symbol}
@@ -222,8 +167,7 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
                      webSettingData?.language
                   ]
                } */}
-          Total Special Luggage Fee (
-          {regularBookingTraking?.special_max_luggage_pcs} Pcs)
+          Total Special Luggage Fee ({regularBookingTraking?.special_max_luggage_pcs} Pcs)
         </div>
         <div>
           {webSettingData?.currency_symbol}
@@ -246,23 +190,14 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
       </Luggage>
 
       <Discount>
-        <div>
-          {" "}
-          {languageData?.ticket_traking_page_discount[webSettingData?.language]}
-        </div>
+        <div> {languageData?.ticket_traking_page_discount[webSettingData?.language]}</div>
         <div>
           {webSettingData?.currency_symbol}
           {regularBookingTraking?.discount}
         </div>
       </Discount>
       <TotalTax>
-        <div>
-          {
-            languageData?.ticket_traking_page_total_tax[
-              webSettingData?.language
-            ]
-          }
-        </div>
+        <div>{languageData?.ticket_traking_page_total_tax[webSettingData?.language]}</div>
         <div>
           {webSettingData?.currency_symbol}
           {regularBookingTraking?.totaltax}
@@ -278,11 +213,9 @@ const RegularTicketTrackingBody = ({ regularBookingTraking }) => {
           {regularBookingTraking?.grand_total}
         </div>
       </Total>
-      {regularBookingTraking?.payment_status === "unpaid" && (
+      {false && (
         <Due>
-          <div>
-            {languageData?.ticket_traking_page_due[webSettingData?.language]}
-          </div>
+          <div>{languageData?.ticket_traking_page_due[webSettingData?.language]}</div>
           <div>
             {" "}
             {webSettingData?.currency_symbol}

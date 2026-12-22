@@ -478,7 +478,7 @@ class Coach
         if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
             try {
                 $t = \Modules\Mobility\Libraries\Emails::busTicket($ref);
-                if ($t) Notify::rawEmail($email, $t['subject'], $t['html'], 'bus_ticket', $ref);
+                if ($t) Notify::rawEmail($email, $t['subject'], $t['html'], 'bus_ticket', $ref, $t['attachments'] ?? []);
             } catch (\Throwable $e) {
                 log_message('error', 'Counter e-ticket email: ' . $e->getMessage());
             }

@@ -76,7 +76,7 @@ function sendTicket($sendMail,$data)
 		// branded boarding-pass e-ticket; the old invoice template only if the booking can't be read
 		$t = null;
 		try { $t = $ref !== '' ? \Modules\Mobility\Libraries\Emails::busTicket($ref) : null; } catch (\Throwable $e) { log_message('error', 'E-ticket email: ' . $e->getMessage()); }
-		if ($t) return \Modules\Mobility\Libraries\Notify::rawEmail($sendMail, $t['subject'], $t['html'], 'bus_ticket', $ref);
+		if ($t) return \Modules\Mobility\Libraries\Notify::rawEmail($sendMail, $t['subject'], $t['html'], 'bus_ticket', $ref, $t['attachments'] ?? []);
 		$html = view("Modules\Ticket\Views\invoice/email", $data);
 		return \Modules\Mobility\Libraries\Notify::rawEmail($sendMail, 'Your bus ticket', $html, 'bus_ticket', $ref ?: null);
 	}

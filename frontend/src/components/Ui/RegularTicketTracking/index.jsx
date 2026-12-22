@@ -7,19 +7,7 @@ import { useReactToPrint } from "react-to-print";
 import { toast } from "react-toastify";
 import { getLocation } from "../../../helpers";
 
-import {
-  Close,
-  Content,
-  Input,
-  Modal,
-  PaymentBtn,
-  PaymentBtns,
-  PaymentList,
-  PaymentWrapper,
-  SinglePayment,
-  StyledPopup,
-  Textarea,
-} from "../../Ui/SingleTicket/SingleTicket.styles";
+import { Close, Content, Input, Modal, PaymentBtn, PaymentBtns, PaymentList, PaymentWrapper, SinglePayment, StyledPopup, Textarea } from "../../Ui/SingleTicket/SingleTicket.styles";
 
 import logo from "../../../assets/images/busLogo.png";
 import {
@@ -45,9 +33,7 @@ import StripeCheckoutBtn from "../PaymentGateway/StripeCheckoutBtn";
 import RegularTicketTrackingBody from "../RegularTicketTrackingBody";
 
 const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
   const [boardingAndDroppingPoint, setBoardingAndDroppingPoint] = useState([]);
   const history = useHistory();
   const pathName = history.location.pathname === "/ticket-tracking";
@@ -66,9 +52,7 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
   // const [languageData, setLanguageData] = useState();
 
   useEffect(() => {
-    setPassengerInformation(
-      JSON.parse(localStorage.getItem("passengerInformation"))
-    );
+    setPassengerInformation(JSON.parse(localStorage.getItem("passengerInformation")));
   }, []);
 
   // useEffect(() => {
@@ -136,9 +120,7 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
   };
 
   useEffect(() => {
-    const result = allPaymentGateway?.find(
-      (item) => item?.name === singlePayment
-    );
+    const result = allPaymentGateway?.find((item) => item?.name === singlePayment);
     if (result) {
       setPaymentMethod(result?.id);
     }
@@ -155,73 +137,34 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
                   <Logo src={logo} alt="logo" />
                   <CompanyName>
                     {" "}
-                    {regularBookingTraking?.company_name} (
-                    {regularBookingTraking?.company})
+                    {regularBookingTraking?.company_name} ({regularBookingTraking?.company})
                   </CompanyName>
                 </LeftSide>
 
                 <RightSide>
                   <li>
-                    <RightSideProperty>
-                      {
-                        languageData?.ticket_traking_page_name[
-                          webSettingData?.language
-                        ]
-                      }
-                    </RightSideProperty>
-                    : <strong>{regularBookingTraking?.fullName}</strong>
+                    <RightSideProperty>{languageData?.ticket_traking_page_name[webSettingData?.language]}</RightSideProperty>: <strong>{regularBookingTraking?.fullName}</strong>
                   </li>
                   <li>
-                    <RightSideProperty>
-                      {
-                        languageData?.ticket_traking_page_phone[
-                          webSettingData?.language
-                        ]
-                      }
-                    </RightSideProperty>
-                    : {regularBookingTraking?.mobile}
+                    <RightSideProperty>{languageData?.ticket_traking_page_phone[webSettingData?.language]}</RightSideProperty>: {regularBookingTraking?.mobile}
                   </li>
                   <li>
-                    <RightSideProperty>
-                      {
-                        languageData?.ticket_traking_page_booking_id[
-                          webSettingData?.language
-                        ]
-                      }
-                    </RightSideProperty>
-                    : <strong>{regularBookingTraking?.booking_id}</strong>
+                    <RightSideProperty>{languageData?.ticket_traking_page_booking_id[webSettingData?.language]}</RightSideProperty>: <strong>{regularBookingTraking?.booking_id}</strong>
                   </li>
-                  <li>
-                    {getLocation(
-                      regularBookingTraking,
-                      boardingAndDroppingPoint
-                    )}
-                  </li>
-                  {regularBookingTraking?.cancel_status === "1" && (
-                    <li>status: cancel</li>
+                  <li>{getLocation(regularBookingTraking, boardingAndDroppingPoint)}</li>
+                  {regularBookingTraking?.cancel_status === "1" && regularBookingTraking?.refund !== "1" && <li>status: Cancelled</li>}
+                  {regularBookingTraking?.refund === "1" && <li>status: Refunded</li>}
+                  {regularBookingTraking?.cancel_status === "0" && regularBookingTraking?.refund === "0" && (
+                    <>
+                      {regularBookingTraking?.payment_status === "paid" && <li>status: Booked</li>}
+                      {regularBookingTraking?.payment_status === "unpaid" && <li>status: Processing</li>}
+                      {regularBookingTraking?.payment_status === "partial" && <li>status: Booked</li>}
+                    </>
                   )}
-                  {regularBookingTraking?.refund === "1" && (
-                    <li>status: refunded</li>
-                  )}
-                  {regularBookingTraking?.cancel_status === "0" &&
-                    regularBookingTraking?.refund === "0" && (
-                      <>
-                        {regularBookingTraking?.payment_status === "paid" && (
-                          <li>status: paid</li>
-                        )}
-                        {regularBookingTraking?.payment_status === "unpaid" && (
-                          <li>status: unpaid</li>
-                        )}
-                        {regularBookingTraking?.payment_status ===
-                          "partial" && <li>status: partial</li>}
-                      </>
-                    )}
                 </RightSide>
               </TicketHeaderWrapper>
 
-              <RegularTicketTrackingBody
-                regularBookingTraking={regularBookingTraking}
-              />
+              <RegularTicketTrackingBody regularBookingTraking={regularBookingTraking} />
               {pathName && (
                 <TermAndConditionWrapper>
                   <PassengersCheckList shadow="false" />
@@ -239,29 +182,14 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
                 btnBgHvColor={webSettingData?.buttoncolorhover}
                 btnTextColor={webSettingData?.buttontextcolor}
               >
-                {
-                  languageData?.ticket_traking_page_print_btn[
-                    webSettingData?.language
-                  ]
-                }
+                {languageData?.ticket_traking_page_print_btn[webSettingData?.language]}
               </DownloadButton>
-              <DownloadButton
-                onClick={handleDownload}
-                btnBgColor={webSettingData?.buttoncolor}
-                btnBgHvColor={webSettingData?.buttoncolorhover}
-                btnTextColor={webSettingData?.buttontextcolor}
-              >
-                {
-                  languageData?.ticket_traking_page_download_btn[
-                    webSettingData?.language
-                  ]
-                }
+              <DownloadButton onClick={handleDownload} btnBgColor={webSettingData?.buttoncolor} btnBgHvColor={webSettingData?.buttoncolorhover} btnTextColor={webSettingData?.buttontextcolor}>
+                {languageData?.ticket_traking_page_download_btn[webSettingData?.language]}
               </DownloadButton>
 
-              {regularBookingTraking?.payment_status !== "paid" &&
-                regularBookingTraking?.cancel_status === "0" &&
-                regularBookingTraking?.refund === "0" &&
-                !reload && (
+              {
+                /* payment is taken at checkout */ false && regularBookingTraking?.cancel_status === "0" && regularBookingTraking?.refund === "0" && !reload && (
                   <StyledPopup
                     trigger={
                       <PaymentButton
@@ -279,38 +207,19 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
                         <Close onClick={close}>&times;</Close>
 
                         <Content>
-                          <CustomerBookingId>
-                            {regularBookingTraking?.booking_id}
-                          </CustomerBookingId>
-                          <Textarea
-                            name=""
-                            id=""
-                            cols="30"
-                            rows="4"
-                            placeholder="comments"
-                            onChange={(e) => setComments(e.target.value)}
-                          ></Textarea>
+                          <CustomerBookingId>{regularBookingTraking?.booking_id}</CustomerBookingId>
+                          <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
                           <PaymentList>
                             {allPaymentGateway?.map((item) => (
                               <li key={item.id}>
-                                <Input
-                                  type="radio"
-                                  id={item?.name}
-                                  name="payment"
-                                  value={item?.name}
-                                  onChange={(e) =>
-                                    setSinglePayment(e.target.value)
-                                  }
-                                />
+                                <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
                                 <label htmlFor={item?.name}>{item?.name}</label>
                               </li>
                             ))}
                           </PaymentList>
 
                           <PaymentWrapper>
-                            <PaymentBtn onClick={handleSubmitPayment}>
-                              payment
-                            </PaymentBtn>
+                            <PaymentBtn onClick={handleSubmitPayment}>payment</PaymentBtn>
                           </PaymentWrapper>
 
                           <PaymentBtns>
@@ -326,21 +235,9 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
                                   paydetail={comments}
                                   paidamount={regularBookingTraking?.paidamount}
                                   pay_method={paymentMethod}
-                                  email={
-                                    userProfileInfo?.login_email
-                                      ? userProfileInfo?.login_email
-                                      : passengerInformation?.login_email
-                                  }
-                                  phone={
-                                    userProfileInfo?.login_mobile
-                                      ? userProfileInfo?.login_mobile
-                                      : passengerInformation?.login_mobile
-                                  }
-                                  name={
-                                    userProfileInfo?.first_name
-                                      ? userProfileInfo?.first_name
-                                      : passengerInformation?.first_name
-                                  }
+                                  email={userProfileInfo?.login_email ? userProfileInfo?.login_email : passengerInformation?.login_email}
+                                  phone={userProfileInfo?.login_mobile ? userProfileInfo?.login_mobile : passengerInformation?.login_mobile}
+                                  name={userProfileInfo?.first_name ? userProfileInfo?.first_name : passengerInformation?.first_name}
                                   setReload={setReload}
                                 />
                               </SinglePayment>
@@ -372,7 +269,8 @@ const RegularTicketTracking = ({ regularBookingTraking, maxWidth }) => {
                       </Modal>
                     )}
                   </StyledPopup>
-                )}
+                )
+              }
             </DownloadButtonWrapper>
           </>
         )}

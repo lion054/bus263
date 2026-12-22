@@ -46,7 +46,7 @@ class Notify
         return self::rawEmail($to, $subject, self::layout($title, $intro, $lines, $button, $o), $event, $ref);
     }
 
-    public static function rawEmail(string $to, string $subject, string $html, string $event = 'email', ?string $ref = null): bool
+    public static function rawEmail(string $to, string $subject, string $html, string $event = 'email', ?string $ref = null, array $attachments = []): bool
     {
         $token = AppSettings::get('mailtrap_token');
         if ($token === '') return self::log('email', $to, $event, $ref, 'skipped', 'Mailtrap is not set up');
@@ -62,6 +62,8 @@ class Notify
             'category' => $event,
         ];
         if ($reply = AppSettings::get('mail_reply_to')) $body['reply_to'] = ['email' => $reply];
+        // PDFs (e-ticket, conditions): [['filename' => ..., 'content' => raw bytes], ...]
+        if ($attachments) $body['attachments'] = array_map(fn ($a) => ['filename' => $a['filename'], 'content' => base64_encode($a['content']), 'type' => $a['type'] ?? 'application/pdf', 'disposition' => 'attachment'], $attachments);
         // a copy of every email to the office (admin → Payments & messages), never to the same address twice
         $copy = array_values(array_filter(array_map('trim', explode(',', AppSettings::get('mail_bcc'))), fn ($b) => filter_var($b, FILTER_VALIDATE_EMAIL) && strcasecmp($b, $to) !== 0));
         if ($copy) $body['bcc'] = array_map(fn ($b) => ['email' => $b], array_slice($copy, 0, 5));
@@ -181,7 +183,7 @@ class Notify
     /** Readable text version of an HTML email: no CSS, no hidden preview padding, links kept. */
     public static function plainText(string $html): string
     {
-        $h = preg_replace(['#<style\b[^>]*>.*?</style>#is', '#<head\b[^>]*>.*?</head>#is', '#<div style="display:none[^>]*>.*?</div>#is'], '', $html);
+        $h = preg_replace(['#<script\b[^>]*>.*?</script>#is', '#<style\b[^>]*>.*?</style>#is', '#<head\b[^>]*>.*?</head>#is', '#<div style="display:none[^>]*>.*?</div>#is'], '', $html);
         $h = preg_replace('#<a\s[^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', '$2 ($1)', $h);
         $h = preg_replace('#<(br|/p|/tr|/h1|/h2|/div|/table)[^>]*>#i', "\n", $h);
         $h = preg_replace('#</td>#i', '  ', $h);

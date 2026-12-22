@@ -1,11 +1,6 @@
 import { useEffect, useState } from "react";
 import { useHistory } from "react-router-dom";
-import {
-  AccordionItem,
-  AccordionItemButton,
-  AccordionItemHeading,
-  AccordionItemPanel,
-} from "react-accessible-accordion";
+import { AccordionItem, AccordionItemButton, AccordionItemHeading, AccordionItemPanel } from "react-accessible-accordion";
 import { useDispatch, useSelector } from "react-redux";
 import { Rating } from "react-simple-star-rating";
 import { toast } from "react-toastify";
@@ -60,9 +55,7 @@ import { Oval } from "react-loader-spinner";
 AOS.init();
 
 const SingleTicket = ({ item, userProfileInfo, setReload }) => {
-  const { webSettingData, languageData } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData } = useSelector((state) => state.busLists);
   const [boardingAndDroppingPoint, setBoardingAndDroppingPoint] = useState([]);
   const [rating, setRating] = useState(0);
   const [values, setValues] = useState(null);
@@ -95,10 +88,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
     zip_code: "",
   });
 
-  const baseUrl =
-    typeof window !== "undefined" && window.location.origin
-      ? window.location.origin
-      : "http://localhost:3000";
+  const baseUrl = typeof window !== "undefined" && window.location.origin ? window.location.origin : "http://localhost:3000";
 
   useEffect(() => {
     fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/paymethods`)
@@ -107,9 +97,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
   }, []);
 
   useEffect(() => {
-    const result = allPaymentGateway?.find(
-      (item) => item?.name === singlePayment
-    );
+    const result = allPaymentGateway?.find((item) => item?.name === singlePayment);
     if (result) {
       setPaymentMethod(result?.id);
     }
@@ -147,10 +135,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
           .then((result) => {
             if (result?.status === "success") {
               setPassengerInformation(result?.data);
-              localStorage.setItem(
-                "userProfileInfo",
-                JSON.stringify(result?.data)
-              );
+              localStorage.setItem("userProfileInfo", JSON.stringify(result?.data));
             }
           });
       }, 1000);
@@ -163,9 +148,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
   };
 
   const getBoardingAndDropingPoint = async (params) => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/locations`
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/locations`);
     const result = await response.json();
     setBoardingAndDroppingPoint(result?.data);
   };
@@ -183,9 +166,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
 
   const handleView = async (id) => {
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`
-      );
+      const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`);
       const result = await response.json();
 
       if (result?.status === "success") {
@@ -220,16 +201,13 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
     formData.append("status", values?.status);
 
     try {
-      const response = await fetch(
-        `${process.env.REACT_APP_API_MODULE_DOMAIN}/ratings/create`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: formData,
-        }
-      );
+      const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/ratings/create`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
       const result = await response.json();
 
       if (result?.status === "success") {
@@ -265,16 +243,13 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
       };
 
       try {
-        const response = await fetch(
-          `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/laterpay`,
-          {
-            method: "POST",
-            body: JSON.stringify(bookingData),
-            headers: {
-              "Content-Type": "application/json", // Add this line
-            },
-          }
-        );
+        const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/laterpay`, {
+          method: "POST",
+          body: JSON.stringify(bookingData),
+          headers: {
+            "Content-Type": "application/json", // Add this line
+          },
+        });
         const result = await response.json();
 
         if (result?.status === "success") {
@@ -304,9 +279,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
   // }, []);
 
   const handleTicketTracking = async (id) => {
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/tickets/bookingid/${id}`);
     const result = await response.json();
 
     if (result?.status === "success") {
@@ -320,11 +293,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
     intent: "capture",
   };
 
-  console.log(
-    languageData?.review
-      ? languageData?.review[webSettingData?.language]
-      : "review"
-  );
+  console.log(languageData?.review ? languageData?.review[webSettingData?.language] : "review");
 
   return (
     <PayPalScriptProvider options={initPayPal}>
@@ -334,15 +303,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
             <Location>{getLocation(item, boardingAndDroppingPoint)}</Location>
 
             <TicketId>
-              <TicketBookingIdTitle>
-                {
-                  languageData?.tickets_page_booking_id[
-                    webSettingData?.language
-                  ]
-                }
-                :
-              </TicketBookingIdTitle>{" "}
-              {item?.booking_id}
+              <TicketBookingIdTitle>{languageData?.tickets_page_booking_id[webSettingData?.language]}:</TicketBookingIdTitle> {item?.booking_id}
             </TicketId>
           </FirstRow>
           <SecondRow>
@@ -351,99 +312,55 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
               <Time>{item?.startime}</Time>
             </DateAndTime>
             <ButtonWrapper>
-              {item?.refund === "0" &&
-                item?.review_status === 0 &&
-                item?.payment_status === "paid" &&
-                item?.cancel_status === "0" && (
+              {item?.refund === "0" && item?.review_status === 0 && item?.payment_status === "paid" && item?.cancel_status === "0" && (
+                <StyledPopup
+                  trigger={
+                    <Btn btnbgcolor={webSettingData?.buttoncolor} btnbghvcolor={webSettingData?.buttoncolorhover} btntextcolor={webSettingData?.buttontextcolor}>
+                      {languageData?.review ? languageData?.review[webSettingData?.language] : "review"}
+                    </Btn>
+                  }
+                  position="bottom center"
+                >
+                  {(close) => (
+                    <Modal>
+                      <Close onClick={close}>&times;</Close>
+
+                      <Content>
+                        <RatingWrapper>
+                          <label> {languageData?.rating ? languageData?.rating[webSettingData?.language] : "rating"}: </label>
+                          <Rating onClick={handleRating} ratingValue={rating} size={20} />
+                        </RatingWrapper>
+                        <CommentWrapper>
+                          <label htmlFor="comment">{languageData?.comment ? languageData?.comment[webSettingData?.language] : "comment"}:</label>
+                          <textarea
+                            id="comment"
+                            name="comment"
+                            rows="7"
+                            cols="50"
+                            value={values?.comment}
+                            onChange={(e) =>
+                              setValues({
+                                ...values,
+                                comment: e.target.value,
+                              })
+                            }
+                          ></textarea>
+                        </CommentWrapper>
+                        <Btn onClick={handleReviwSubmit} btnbgcolor={webSettingData?.buttoncolor} btnbghvcolor={webSettingData?.buttoncolorhover} btntextcolor={webSettingData?.buttontextcolor}>
+                          {languageData?.submit ? languageData?.submit[webSettingData?.language] : "submit"}
+                        </Btn>
+                      </Content>
+                    </Modal>
+                  )}
+                </StyledPopup>
+              )}
+
+              {
+                /* payment is taken at checkout */ false && item?.payment_status !== "partial" && item?.cancel_status === "0" && item?.refund === "0" && (
                   <StyledPopup
                     trigger={
-                      <Btn
-                        btnbgcolor={webSettingData?.buttoncolor}
-                        btnbghvcolor={webSettingData?.buttoncolorhover}
-                        btntextcolor={webSettingData?.buttontextcolor}
-                      >
-                        {languageData?.review
-                          ? languageData?.review[webSettingData?.language]
-                          : "review"}
-                      </Btn>
-                    }
-                    position="bottom center"
-                  >
-                    {(close) => (
-                      <Modal>
-                        <Close onClick={close}>&times;</Close>
-
-                        <Content>
-                          <RatingWrapper>
-                            <label>
-                              {" "}
-                              {languageData?.rating
-                                ? languageData?.rating[webSettingData?.language]
-                                : "rating"}
-                              :{" "}
-                            </label>
-                            <Rating
-                              onClick={handleRating}
-                              ratingValue={rating}
-                              size={20}
-                            />
-                          </RatingWrapper>
-                          <CommentWrapper>
-                            <label htmlFor="comment">
-                              {languageData?.comment
-                                ? languageData?.comment[
-                                    webSettingData?.language
-                                  ]
-                                : "comment"}
-                              :
-                            </label>
-                            <textarea
-                              id="comment"
-                              name="comment"
-                              rows="7"
-                              cols="50"
-                              value={values?.comment}
-                              onChange={(e) =>
-                                setValues({
-                                  ...values,
-                                  comment: e.target.value,
-                                })
-                              }
-                            ></textarea>
-                          </CommentWrapper>
-                          <Btn
-                            onClick={handleReviwSubmit}
-                            btnbgcolor={webSettingData?.buttoncolor}
-                            btnbghvcolor={webSettingData?.buttoncolorhover}
-                            btntextcolor={webSettingData?.buttontextcolor}
-                          >
-                            {languageData?.submit
-                              ? languageData?.submit[webSettingData?.language]
-                              : "submit"}
-                          </Btn>
-                        </Content>
-                      </Modal>
-                    )}
-                  </StyledPopup>
-                )}
-
-              {item?.payment_status !== "paid" &&
-                item?.payment_status !== "partial" &&
-                item?.cancel_status === "0" &&
-                item?.refund === "0" && (
-                  <StyledPopup
-                    trigger={
-                      <Btn
-                        onClick={() => handlePayment(item)}
-                        btnbgcolor={webSettingData?.buttoncolor}
-                        btnbghvcolor={webSettingData?.buttoncolorhover}
-                        btntextcolor={webSettingData?.buttontextcolor}
-                      >
-                        {
-                          languageData?.tickets_page_payment_btn[
-                            webSettingData?.language
-                          ]
-                        }
+                      <Btn onClick={() => handlePayment(item)} btnbgcolor={webSettingData?.buttoncolor} btnbghvcolor={webSettingData?.buttoncolorhover} btntextcolor={webSettingData?.buttontextcolor}>
+                        {languageData?.tickets_page_payment_btn[webSettingData?.language]}
                       </Btn>
                     }
                   >
@@ -453,42 +370,19 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
 
                         <Content>
                           <BookingId>{item?.booking_id}</BookingId>
-                          <Textarea
-                            name=""
-                            id=""
-                            cols="30"
-                            rows="4"
-                            placeholder="comments"
-                            onChange={(e) => setComments(e.target.value)}
-                          ></Textarea>
+                          <Textarea name="" id="" cols="30" rows="4" placeholder="comments" onChange={(e) => setComments(e.target.value)}></Textarea>
                           <PaymentList>
                             {allPaymentGateway?.map((item) => (
                               <li key={item?.id}>
-                                <Input
-                                  type="radio"
-                                  id={item?.name}
-                                  name="payment"
-                                  value={item?.name}
-                                  onChange={(e) =>
-                                    setSinglePayment(e.target.value)
-                                  }
-                                />
-                                <PaymentTitle htmlFor={item?.name}>
-                                  {item?.name}
-                                </PaymentTitle>
+                                <Input type="radio" id={item?.name} name="payment" value={item?.name} onChange={(e) => setSinglePayment(e.target.value)} />
+                                <PaymentTitle htmlFor={item?.name}>{item?.name}</PaymentTitle>
                               </li>
                             ))}
                           </PaymentList>
 
                           <PaymentWrapper>
                             {!loading ? (
-                              <PaymentBtn onClick={handleSubmitPayment}>
-                                {languageData?.payment
-                                  ? languageData?.payment[
-                                      webSettingData?.language
-                                    ]
-                                  : "payment"}
-                              </PaymentBtn>
+                              <PaymentBtn onClick={handleSubmitPayment}>{languageData?.payment ? languageData?.payment[webSettingData?.language] : "payment"}</PaymentBtn>
                             ) : (
                               <PaymentBtn>
                                 <div
@@ -499,15 +393,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
                                     alignItems: "center",
                                   }}
                                 >
-                                  <Oval
-                                    visible={true}
-                                    height="20"
-                                    width="20"
-                                    color="#4fa94d"
-                                    ariaLabel="oval-loading"
-                                    wrapperStyle={{}}
-                                    wrapperClass=""
-                                  />
+                                  <Oval visible={true} height="20" width="20" color="#4fa94d" ariaLabel="oval-loading" wrapperStyle={{}} wrapperClass="" />
                                 </div>
                               </PaymentBtn>
                             )}
@@ -516,7 +402,8 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
                       </Modal>
                     )}
                   </StyledPopup>
-                )}
+                )
+              }
 
               <Btn
                 onClick={() => handleTicketTracking(item?.booking_id)}
@@ -524,9 +411,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
                 btnbghvcolor={webSettingData?.buttoncolorhover}
                 btntextcolor={webSettingData?.buttontextcolor}
               >
-                {languageData?.invoice
-                  ? languageData?.invoice[webSettingData?.language]
-                  : "invoice"}
+                {languageData?.invoice ? languageData?.invoice[webSettingData?.language] : "invoice"}
               </Btn>
               <AccordionItemHeading>
                 <AccordionItemButton>
@@ -536,11 +421,7 @@ const SingleTicket = ({ item, userProfileInfo, setReload }) => {
                     btnbghvcolor={webSettingData?.buttoncolorhover}
                     btntextcolor={webSettingData?.buttontextcolor}
                   >
-                    {
-                      languageData?.tickets_page_view_btn[
-                        webSettingData?.language
-                      ]
-                    }
+                    {languageData?.tickets_page_view_btn[webSettingData?.language]}
                   </Btn>
                 </AccordionItemButton>
               </AccordionItemHeading>

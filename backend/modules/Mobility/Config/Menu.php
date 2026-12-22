@@ -16,6 +16,7 @@ $mobilityNew = \Config\Database::connect()->table('mobility_requests')->where('s
         <?php if ($mobilityNew) : ?><span class="badge bg-danger ms-2"><?php echo $mobilityNew ?></span><?php endif ?>
     </a>
     <ul class="nav-second-level">
+        <li><a href="<?php echo base_url('modules/backend/mobility/confirmations') ?>">Confirm bookings</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/requests') ?>">Booking requests<?php if ($mobilityNew) : ?> <span class="badge bg-danger"><?php echo $mobilityNew ?></span><?php endif ?></a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/cars') ?>">Rental cars</a></li>
         <li><a href="<?php echo base_url('modules/backend/mobility/trains') ?>">Train services</a></li>

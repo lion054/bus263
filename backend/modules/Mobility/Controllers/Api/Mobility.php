@@ -7,6 +7,7 @@ use CodeIgniter\API\ResponseTrait;
 use Modules\Mobility\Libraries\Mobility as Lib;
 use Modules\Mobility\Libraries\AppSettings;
 use Modules\Mobility\Libraries\Bookings;
+use Modules\Mobility\Libraries\Notify;
 
 /**
  * Public JSON API for Flights / Trains / Cars / Passes.
@@ -613,5 +614,77 @@ class Mobility extends BaseController
             'pickup' => $row->kind === 'pass' ? ($d['pickup'] ?? null) : null,
             'created_at' => $row->created_at, 'updated_at' => $row->updated_at,
         ]);
+    }
+
+    // ------------------------------------------------------------------ e-ticket
+
+    private function pdfResponse(string $bytes, string $name)
+    {
+        $how = $this->request->getGet('download') ? 'attachment' : 'inline';
+        return $this->response->setContentType('application/pdf')->setHeader('Content-Disposition', $how . '; filename="' . $name . '"')
+            ->setHeader('Cache-Control', 'private, max-age=300')->setHeader('X-Robots-Tag', 'noindex')->setBody($bytes);
+    }
+
+    private static function ref(?string $ref): ?string
+    {
+        $ref = strtoupper(preg_replace('/\.(pdf|ics)$/i', '', (string) $ref));
+        return preg_match('/^[A-Z0-9]{6,20}$/', $ref) ? $ref : null;
+    }
+
+    /** GET eticket/REF.pdf: the PDF e-ticket (?download=1 to save instead of open). */
+    public function eticketPdf($ref = null)
+    {
+        if ($r = $this->throttled('eticket_pdf_', 30)) return $r;
+        $ics = (bool) preg_match('/\.ics$/i', (string) $ref);
+        $ref = self::ref($ref);
+        $d = $ref ? \Modules\Mobility\Libraries\Emails::ticketData($ref) : null;
+        if (!$d) return $this->response->setStatusCode(404)->setJSON(['status' => 'failed', 'response' => 404, 'message' => 'No booking with that reference.']);
+        if ($ics) {
+            return $this->response->setContentType('text/calendar')->setHeader('Content-Disposition', 'attachment; filename="Bus263-Trip-' . $ref . '.ics"')
+                ->setHeader('X-Robots-Tag', 'noindex')->setBody(\Modules\Mobility\Libraries\Emails::ics($d));
+        }
+        return $this->pdfResponse(\Modules\Mobility\Libraries\TicketPdf::eticket($d), 'Bus263-E-Ticket-' . $ref . '.pdf');
+    }
+
+    /** GET eticket/REF/contacts: who to call about this trip (the coach company, then Bus263). */
+    public function eticketContacts($ref = null)
+    {
+        if ($r = $this->throttled('eticket_pdf_', 30)) return $r;
+        $ref = self::ref($ref);
+        $d = $ref ? \Modules\Mobility\Libraries\Emails::ticketData($ref) : null;
+        if (!$d) return $this->response->setStatusCode(404)->setJSON(['status' => 'failed', 'response' => 404, 'message' => 'No booking with that reference.']);
+        $coaches = [];
+        foreach ($d['legs'] as $l) {
+            if ($l['company'] !== '' && !isset($coaches[$l['company']])) $coaches[$l['company']] = ['name' => $l['company'], 'phone' => $l['company_phone'], 'email' => $l['company_email']];
+        }
+        $c = \Modules\Mobility\Libraries\Emails::contact();
+        $refs = array_values(array_filter(array_map(fn ($l) => $l['oref'] ? ['company' => $l['company'], 'ref' => $l['oref']] : null, $d['legs'])));
+        $refs = array_values(array_unique($refs, SORT_REGULAR));
+        $gcal = array_values(array_filter(array_map(fn ($l) => \Modules\Mobility\Libraries\Emails::gcal($d, $l) ?: null, $d['legs'])));
+        return $this->ok(['status' => $d['status'], 'ref' => $d['ref'], 'mainRef' => $d['mainRef'], 'mainRefLabel' => $d['mainRefLabel'], 'operatorRefs' => $refs, 'gcal' => $gcal, 'coaches' => array_values($coaches), 'support' => ['phone' => $c['phone'], 'whatsapp' => preg_replace('/\D/', '', $c['phone']), 'email' => $c['email'], 'hours' => $c['hours']]]);
+    }
+
+    public function conditionsPdf()
+    {
+        return $this->pdfResponse(\Modules\Mobility\Libraries\TicketPdf::conditions(), 'Bus263-Conditions-of-Travel.pdf');
+    }
+
+    /** POST eticket/REF/send {email}: email the e-ticket with its PDFs. Limited per visitor and per booking. */
+    public function sendEticket($ref = null)
+    {
+        if ($r = $this->throttled('eticket_send_', 3)) return $r;
+        $ref = self::ref($ref);
+        $in = $this->request->getJSON(true) ?: $this->request->getPost();
+        $to = trim((string) ($in['email'] ?? ''));
+        if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return $this->fail422('Enter a valid email address.', ['email' => 'Enter a valid email address.']);
+        $key = 'eticket_sends_' . md5((string) $ref);
+        $n = (int) cache()->get($key);
+        if ($n >= 10) return $this->fail422('This e-ticket has been sent many times today. Please try again tomorrow or contact us.');
+        $t = $ref ? \Modules\Mobility\Libraries\Emails::busTicket($ref) : null;
+        if (!$t) return $this->response->setStatusCode(404)->setJSON(['status' => 'failed', 'response' => 404, 'message' => 'No booking with that reference.']);
+        if (!Notify::emailReady()) return $this->fail422('Email is not available right now. Please download the PDF instead.');
+        cache()->save($key, $n + 1, DAY);
+        $ok = Notify::rawEmail($to, $t['subject'], $t['html'], 'eticket_resend', $ref, $t['attachments'] ?? []);
+        return $ok ? $this->ok(['sent' => true, 'email' => $to]) : $this->fail422('We could not send the email. Please try again or download the PDF.');
     }
 }

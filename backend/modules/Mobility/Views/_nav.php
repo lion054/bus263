@@ -1,6 +1,7 @@
 <?php /** Mobility section tabs */ $cur = $current ?? ''; ?>
 <ul class="nav nav-pills mb-3 flex-wrap gap-1">
     <li class="nav-item"><a class="nav-link <?= $cur === 'requests' ? 'active' : '' ?>" href="<?= base_url('modules/backend/mobility/requests') ?>"><i class="fas fa-inbox me-1"></i>Requests<?php if (!empty($newCount)) : ?> <span class="badge bg-danger"><?= $newCount ?></span><?php endif ?></a></li>
+    <li class="nav-item"><a class="nav-link <?= $cur === 'confirmations' ? 'active' : '' ?>" href="<?= base_url('modules/backend/mobility/confirmations') ?>"><i class="fas fa-ticket-alt me-1"></i>Confirm bookings</a></li>
     <?php foreach ($resources as $k => $res) : ?>
         <li class="nav-item"><a class="nav-link <?= $cur === $k ? 'active' : '' ?>" href="<?= base_url("modules/backend/mobility/$k") ?>"><i class="fas <?= $res['icon'] ?> me-1"></i><?= esc($res['title']) ?></a></li>
     <?php endforeach ?>

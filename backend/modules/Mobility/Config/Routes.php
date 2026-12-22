@@ -32,6 +32,11 @@ $routes->group('modules/api/v1/mobility', ['filter' => 'cors', 'namespace' => '\
     $routes->post('requests', 'Mobility::createRequest');
     $routes->get('requests/(:segment)', 'Mobility::showRequest/$1');
     $routes->post('requests/(:segment)/pay', 'Mobility::payRequest/$1');
+    // e-ticket: PDF (anyone with the booking reference, like ticket tracking) and send it to an email address
+    $routes->get('eticket/conditions.pdf', 'Mobility::conditionsPdf');
+    $routes->get('eticket/(:segment)/contacts', 'Mobility::eticketContacts/$1');
+    $routes->get('eticket/(:segment)', 'Mobility::eticketPdf/$1');
+    $routes->post('eticket/(:segment)/send', 'Mobility::sendEticket/$1');
     $routes->options('(:any)', static fn () => service('response')->setStatusCode(204));
 });
 
@@ -48,6 +53,8 @@ $routes->group('modules/backend/mobility', ['namespace' => '\Modules\Mobility\Co
     $routes->post('messages', 'Admin::saveMessages');
     $routes->get('route-requests', 'Admin::routeRequests');
     $routes->post('route-requests/(:num)', 'Admin::updateRoute/$1');
+    $routes->get('confirmations', 'Admin::confirmations');
+    $routes->post('confirmations/(:segment)', 'Admin::confirm/$1');
     $routes->get('settings', 'Admin::settings', ['as' => 'mobility-settings']);
     $routes->post('settings', 'Admin::saveSettings');
     $routes->get('stops', 'Admin::stops', ['as' => 'mobility-stops']);
