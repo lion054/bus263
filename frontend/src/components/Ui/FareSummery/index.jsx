@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { updateFareSummery } from "../../../redux/action/busAction";
+import { chosenCar, DepositNotice, setChosenCar } from "../BusCarBundle";
 import { Amount, BaseFare, DepartureAmmount, Discount, FareSummaryHeader, FareSummaryWrapper, SubTotalAmount, Summary, TotalAmount } from "./FareSummery.styles";
 
 const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
@@ -12,6 +13,13 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   const [bookingInfo, setBookingInfo] = useState(null);
   const [journeyInfo, setJourneyInfo] = useState(null);
   const [discount, setDiscount] = useState(null);
+  // Bus + Car: the car added on the results page, paid with the ticket
+  const [car, setCar] = useState(chosenCar);
+  useEffect(() => {
+    const on = () => setCar(chosenCar());
+    window.addEventListener("buscar", on);
+    return () => window.removeEventListener("buscar", on);
+  }, []);
   // const [languageData, setLanguageData] = useState();
 
   useEffect(() => {
@@ -521,6 +529,42 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
         </strong>
       </TotalAmount>
       {/* end TotalAmount */}
+      {car && (
+        <div className="m-fs-car" style={{ marginTop: 12, padding: "12px 14px", border: "1px solid #bbf7d0", borderRadius: 12, background: "#f0fdf4" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 14 }}>
+            <span>
+              <b>Car hire</b> · {car.name}
+              <br />
+              <small style={{ color: "#64748b" }}>
+                {car.company} · {car.city} · {car.days} day{car.days === 1 ? "" : "s"}
+              </small>
+            </span>
+            <b>
+              {`${webSettingData?.currency_code} `}
+              {Number(car.total).toFixed(2)}
+            </b>
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, paddingTop: 8, borderTop: "1px dashed #86efac", fontWeight: 800, fontSize: 16 }}>
+            <span>Bus + car total</span>
+            <span>
+              {`${webSettingData?.currency_code} `}
+              {(NewTotalAmount(getGrandTotalAmount(), discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00") + Number(car.total)).toFixed(2)}
+            </span>
+          </div>
+          <DepositNotice car={car} compact />
+          <a
+            href="#remove-car"
+            role="button"
+            onClick={(e) => {
+              e.preventDefault();
+              setChosenCar(null);
+            }}
+            style={{ display: "inline-block", marginTop: 8, color: "#64748b", fontSize: 13, textDecoration: "underline" }}
+          >
+            Remove car
+          </a>
+        </div>
+      )}
     </Summary>
   );
 };

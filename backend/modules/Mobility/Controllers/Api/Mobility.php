@@ -406,6 +406,33 @@ class Mobility extends BaseController
         ]]);
     }
 
+    /**
+     * Bus + Car: hold a car that is paid together with bus booking $busRef (one Finivex payment).
+     * Returns [ref, amount, summary, error]. Price-on-request cars cannot be bundled.
+     */
+    public function holdBundledCar(array $d, string $name, string $phone, string $email, string $busRef, string $ip = '', string $ua = ''): array
+    {
+        $bk = new Bookings();
+        $bk->expireHolds();
+        [$details, $summary, $estimate, $err] = $this->priceRequest('car', $d);
+        if ($err) return [null, 0, '', $err];
+        if (!empty($details['on_request']) || $estimate <= 0) return [null, 0, '', 'This car is priced on request, so it cannot be paid with the bus.'];
+        $details['bundle'] = $busRef;
+        $ref = $this->lib->newRef('car');
+        $db = \Config\Database::connect();
+        $db->table('mobility_requests')->insert([
+            'ref' => $ref, 'kind' => 'car', 'status' => 'pending', 'payment_status' => 'unpaid',
+            'hold_until' => date('Y-m-d H:i:s', time() + 60 * max(30, AppSettings::holdMinutes())),
+            'customer_name' => mb_substr($name, 0, 80) ?: 'Bus263 traveller', 'phone' => preg_replace('/[^\d+]/', '', $phone), 'email' => $email,
+            'summary' => mb_substr($summary, 0, 255), 'details' => json_encode($details), 'estimate' => $estimate, 'currency' => 'USD',
+            'admin_note' => "Bus + Car with bus booking $busRef", 'ip' => $ip, 'user_agent' => mb_substr($ua, 0, 255), 'created_at' => date('Y-m-d H:i:s'),
+        ]);
+        $row = $bk->find($ref);
+        $pid = $bk->providerFor($row);
+        if ($pid) $db->table('mobility_requests')->where('id', $row->id)->update(['provider_id' => $pid]);
+        return [$ref, round((float) $estimate, 2), $summary, null];
+    }
+
     /** Where Finivex sends the customer back: our tracking page for this booking. */
     private function callbackUrl(?string $wanted, string $ref): string
     {
@@ -627,7 +654,7 @@ class Mobility extends BaseController
 
     private static function ref(?string $ref): ?string
     {
-        $ref = strtoupper(preg_replace('/\.(pdf|ics)$/i', '', (string) $ref));
+        $ref = strtoupper(preg_replace('/\.(pdf|ics|pkpass)$/i', '', (string) $ref));
         return preg_match('/^[A-Z0-9]{6,20}$/', $ref) ? $ref : null;
     }
 
@@ -636,9 +663,15 @@ class Mobility extends BaseController
     {
         if ($r = $this->throttled('eticket_pdf_', 30)) return $r;
         $ics = (bool) preg_match('/\.ics$/i', (string) $ref);
+        $pkpass = (bool) preg_match('/\.pkpass$/i', (string) $ref);
         $ref = self::ref($ref);
         $d = $ref ? \Modules\Mobility\Libraries\Emails::ticketData($ref) : null;
         if (!$d) return $this->response->setStatusCode(404)->setJSON(['status' => 'failed', 'response' => 404, 'message' => 'No booking with that reference.']);
+        if ($pkpass) {
+            if (!\Modules\Mobility\Libraries\Wallet::appleReady()) return $this->response->setStatusCode(404)->setJSON(['status' => 'failed', 'response' => 404, 'message' => 'Apple Wallet passes are not available yet.']);
+            [$bytes, $name, $mime] = \Modules\Mobility\Libraries\Wallet::applePass($d);
+            return $this->response->setContentType($mime)->setHeader('Content-Disposition', 'attachment; filename="' . $name . '"')->setHeader('Cache-Control', 'no-store')->setBody($bytes);
+        }
         if ($ics) {
             return $this->response->setContentType('text/calendar')->setHeader('Content-Disposition', 'attachment; filename="Bus263-Trip-' . $ref . '.ics"')
                 ->setHeader('X-Robots-Tag', 'noindex')->setBody(\Modules\Mobility\Libraries\Emails::ics($d));
@@ -661,7 +694,7 @@ class Mobility extends BaseController
         $refs = array_values(array_filter(array_map(fn ($l) => $l['oref'] ? ['company' => $l['company'], 'ref' => $l['oref']] : null, $d['legs'])));
         $refs = array_values(array_unique($refs, SORT_REGULAR));
         $gcal = array_values(array_filter(array_map(fn ($l) => \Modules\Mobility\Libraries\Emails::gcal($d, $l) ?: null, $d['legs'])));
-        return $this->ok(['status' => $d['status'], 'ref' => $d['ref'], 'mainRef' => $d['mainRef'], 'mainRefLabel' => $d['mainRefLabel'], 'operatorRefs' => $refs, 'gcal' => $gcal, 'coaches' => array_values($coaches), 'support' => ['phone' => $c['phone'], 'whatsapp' => preg_replace('/\D/', '', $c['phone']), 'email' => $c['email'], 'hours' => $c['hours']]]);
+        return $this->ok(['status' => $d['status'], 'ref' => $d['ref'], 'mainRef' => $d['mainRef'], 'mainRefLabel' => $d['mainRefLabel'], 'operatorRefs' => $refs, 'gcal' => $gcal, 'wallet' => \Modules\Mobility\Libraries\Wallet::links($d), 'coaches' => array_values($coaches), 'cars' => $d['cars'] ?? [], 'support' => ['phone' => $c['phone'], 'whatsapp' => preg_replace('/\D/', '', $c['phone']), 'email' => $c['email'], 'hours' => $c['hours']]]);
     }
 
     public function conditionsPdf()

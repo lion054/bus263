@@ -11,6 +11,7 @@ import TravellerInformation from "../../components/Ui/TravellerInformation";
 import EmptyState from "../../components/Ui/EmptyState";
 import CheckoutTrip from "../../components/Ui/CheckoutTrip";
 import TripExtras, { atTime } from "../../components/Ui/TripExtras";
+import { DepositNotice } from "../../components/Ui/BusCarBundle";
 import checkoutLogo from "../../photo/bus-pav.jpg";
 import { trackEvent } from "../../lib/analytics";
 import { CheckoutBody, LeftSide, LeftSideHeader, LeftSideWrapper, RightSide, SpinnerWrapper } from "./Checkout.styles.js";
@@ -168,6 +169,7 @@ const Checkout = () => {
             <div className="m-co__layout">
               <div className="m-co__main">
                 <CheckoutTrip />
+                <DepositNotice />
                 <Contact
                   passengerInformation={passengerInformation}
                   setPassengerInformation={setPassengerInformation}

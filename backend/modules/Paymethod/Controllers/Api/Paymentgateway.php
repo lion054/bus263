@@ -926,6 +926,9 @@ class Paymentgateway extends BaseController
         $this->db->transComplete();
         if ($this->db->transStatus() === false) return [false, 'Could not save the payment'];
 
+        // Bus + Car: a car held with this bus booking was paid in the same payment
+        $this->settleBundledCars($bookingId, $amountPaid - $due, $meta);
+
         try {
             $ticketmailLibrary = new Ticketmail();
             $first = $tickets[0];
@@ -940,6 +943,27 @@ class Paymentgateway extends BaseController
             log_message('error', 'Bus ticket WhatsApp failed: ' . $e->getMessage());
         }
         return [true, 'Payment successful'];
+    }
+
+    /** Bus + Car: mark the cars held with bus booking $bookingId paid from what is $left of the payment. */
+    private function settleBundledCars(string $bookingId, float $left, array $meta): void
+    {
+        try {
+            $cars = $this->db->table('mobility_requests')->where('kind', 'car')->where('payment_status', 'unpaid')
+                ->where("JSON_UNQUOTE(JSON_EXTRACT(details, '$.bundle'))", $bookingId)->get()->getResult();
+            $bk = new \Modules\Mobility\Libraries\Bookings();
+            foreach ($cars as $car) {
+                $carDue = \Modules\Mobility\Libraries\Bookings::due($car);
+                if ($left + 0.01 < $carDue) {
+                    log_message('error', "Bus + Car $bookingId: payment does not cover car {$car->ref} ($carDue)");
+                    continue;
+                }
+                $bk->markPaid($car->ref, $carDue, ['reference' => trim(($meta['reference'] ?? '') . ' with ' . $bookingId)], false); // on the bus e-ticket
+                $left -= $carDue;
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Bus + Car settle failed: ' . $e->getMessage());
+        }
     }
 
     /** WhatsApp the passenger (and alert admin) once a bus ticket is paid. */

@@ -611,6 +611,17 @@ class Ticket extends BaseController
                             ->first();
 
                         if ($paymentMethod == 7) { // Finivex: EcoCash, OneMoney, InnBucks, Omari, Visa, Mastercard
+                            // Bus + Car: the car chosen with the bus is held and paid in the same payment
+                            $carRef = null; $carError = null; $carAmount = 0;
+                            $car = $this->request->getVar('car');
+                            if (is_string($car)) $car = json_decode($car, true);
+                            if (is_object($car)) $car = json_decode(json_encode($car), true);
+                            if (is_array($car) && !empty($car['car_id'])) {
+                                [$carRef, $carAmount, , $carError] = (new \Modules\Mobility\Controllers\Api\Mobility())->holdBundledCar(
+                                    $car, (string) ($passengerdetail->name ?? ''), (string) ($passengerdetail->phone ?? ''), (string) ($passengerdetail->email ?? ''), $rand,
+                                    (string) $this->request->getIPAddress(), (string) $this->request->getUserAgent());
+                                if ($carRef) $total_amount = round($total_amount + $carAmount, 2);
+                            }
                             $result = $paymentGateway->onlinePayment([
                                 'total_amount' => $total_amount,
                                 'tran_id'      => $rand,
@@ -618,8 +629,9 @@ class Ticket extends BaseController
                                 'cus_name'     => $passengerdetail->name ?? '',
                                 'cus_email'    => $passengerdetail->email ?? '',
                                 'cus_phone'    => $passengerdetail->phone ?? '',
-                                'description'  => 'Bus ticket ' . $rand,
+                                'description'  => 'Bus ticket ' . $rand . ($carRef ? ' + car ' . $carRef : ''),
                             ]);
+                            if ($carRef || $carError) $result['car'] = ['ref' => $carRef, 'amount' => $carAmount, 'error' => $carError, 'bus' => $rand];
                             return $this->response->setJSON($result);
                         }
 

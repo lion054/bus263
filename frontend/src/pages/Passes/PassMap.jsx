@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { CITY_COORDS, cityKey } from "../../lib/places";
+import touchFriendly from "../../lib/mapGestures";
 
 // OpenStreetMap: no key needed. Data © OpenStreetMap contributors.
 const TILES = process.env.REACT_APP_MAP_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -63,7 +64,8 @@ const PassMap = ({ cities, city, passes, routes, kombi = [], onPick }) => {
   useEffect(() => {
     if (!box.current || map.current) return;
     map.current = L.map(box.current, { zoomControl: false, scrollWheelZoom: false });
-    L.control.zoom({ position: "bottomright" }).addTo(map.current);
+    touchFriendly(map.current);
+    L.control.zoom({ position: L.Browser.mobile ? "topright" : "bottomright" }).addTo(map.current);
     L.tileLayer(TILES, { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     map.current.on("click", () => map.current.scrollWheelZoom.enable());

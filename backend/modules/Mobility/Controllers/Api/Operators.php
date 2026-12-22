@@ -380,7 +380,7 @@ class Operators extends BaseController
             'seats' => $seats, 'units' => $units, 'bags' => max(0, min(20, (int) ($in['bags'] ?? 2))), 'transmission' => $trans, 'image' => $image,
             'daily_rate' => $rate, 'chauffeur_daily_rate' => $num('chauffeur_daily_rate', 1000),
             'chauffeur_required' => filter_var($in['chauffeur_required'] ?? false, FILTER_VALIDATE_BOOLEAN) ? 1 : 0,
-            'one_way_fee' => $num('one_way_fee', 2000), 'deposit' => $num('deposit', 5000), 'locations' => implode(',', $locs),
+            'one_way_fee' => $num('one_way_fee', 2000), 'deposit' => max(200, $num('deposit', 5000)), // every car carries at least a $200 refundable deposit 'locations' => implode(',', $locs),
             'features' => mb_substr(trim((string) ($in['features'] ?? '')), 0, 255), 'updated_at' => $now,
         ];
         if (array_key_exists('active', $in)) $data['status'] = filter_var($in['active'], FILTER_VALIDATE_BOOLEAN) ? 1 : 0;

@@ -9,13 +9,7 @@ import exchangePhoto from "../../../assets/images/exchange.svg";
 import Icon from "../Icon";
 import MobilitySearch from "../MobilitySearch";
 import { dateForm, getDropLocation, getPicLocation } from "../../../helpers.js";
-import {
-  addBusName,
-  regularBookingInformation,
-  SearchInfoStore,
-  updateFareSummery,
-  setJourneyDepartureDate,
-} from "../../../redux/action/busAction.js";
+import { addBusName, regularBookingInformation, SearchInfoStore, updateFareSummery, setJourneyDepartureDate } from "../../../redux/action/busAction.js";
 import {
   BookingPageDate,
   BookingPageExchangePhoto,
@@ -34,9 +28,7 @@ const cap = (t = "") => t.charAt(0).toUpperCase() + t.slice(1);
 const toOpt = (item) => ({ value: item?.name, label: item?.name, id: item?.id, beyond: !!item?.beyond });
 
 const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
-  const { webSettingData, languageData, journeyDepartureDate } = useSelector(
-    (state) => state.busLists
-  );
+  const { webSettingData, languageData, journeyDepartureDate } = useSelector((state) => state.busLists);
 
   const [location, setLocation] = useState([]);
   const [journeyStartDate, setJourneyStartDate] = useState("");
@@ -66,13 +58,10 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
 
     dispatch(SearchInfoStore(searchInfo));
 
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`, {
+      method: "POST",
+      body: formData,
+    });
     const result = await response.json();
 
     if (result.status === "success") {
@@ -254,6 +243,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     const t = new URLSearchParams(qs).get("tab");
     return MODES.includes(t) ? t : null;
   };
+  const withCarRef = useRef(false);
   const [mode, setMode] = useState(() => tabFromUrl() || "bus"); // bus | flight | train | car | pass
   useEffect(() => {
     const t = tabFromUrl();
@@ -289,6 +279,9 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (mode !== "bus") return mobilityRef.current?.submit();
+    // "Bus + Car" pressed: the results also show cars at the destination for these dates
+    const withCar = withCarRef.current;
+    withCarRef.current = false;
     // Remove all old local storage data
     dispatch(regularBookingInformation(" "));
     dispatch(updateFareSummery(null));
@@ -309,17 +302,11 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     // localStorage.clear();
 
     const formData = new FormData();
-    const pickLocation = location.find(
-      (item) => item.id === values.pick_location
-    );
-    const dropLocation = location.find(
-      (item) => item.id === values.drop_location
-    );
+    const pickLocation = location.find((item) => item.id === values.pick_location);
+    const dropLocation = location.find((item) => item.id === values.drop_location);
 
     if (!pickLocation?.id && !dropLocation?.id) {
-      toast.error(
-        "Please select your pick up point and Please select your destination"
-      );
+      toast.error("Please select your pick up point and Please select your destination");
       return;
     } else if (pickLocation?.id === dropLocation?.id) {
       toast.error("Boarding point and destination must not be the same");
@@ -349,21 +336,29 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     dispatch(SearchInfoStore(searchInfo));
     dispatch(setJourneyDepartureDate(journeyStartDate));
     localStorage.setItem("searchInfo", JSON.stringify(searchInfo));
-
-
+    if (withCar) {
+      localStorage.setItem(
+        "busCar",
+        JSON.stringify({
+          dest: dropLocation?.id,
+          destName: dropLocation?.name || dropLocation?.label || "",
+          date: searchInfo.journeydate,
+          returnDate: tripType === "round" ? searchInfo.returnDate : null,
+        }),
+      );
+    } else {
+      localStorage.removeItem("busCar");
+    }
 
     // if (searchInfo?.journeydate === searchInfo?.returnDate) {
     //   toast.error("journey date and return date must not be the same");
     //   return;
     // }
 
-    const response = await fetch(
-      `${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`,
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
+    const response = await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist`, {
+      method: "POST",
+      body: formData,
+    });
 
     const result = await response.json();
 
@@ -375,19 +370,18 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
     } else {
       dispatch(addBusName(null));
       // No single bus covers it: look for two-bus connections before giving up
-      if (!directOnly) try {
-        const conn = await (
-          await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/connections`, { method: "POST", body: formData })
-        ).json();
-        if (conn?.status === "success" && conn.data?.length) {
-          localStorage.setItem(
-            "connectionResults",
-            JSON.stringify({ ...conn, from: pickLocation?.name || pickLocation?.label, to: dropLocation?.name || dropLocation?.label, journeydate: dateForm(journeyStartDate) })
-          );
-          history.push("/connections");
-          return;
-        }
-      } catch (e) {}
+      if (!directOnly)
+        try {
+          const conn = await (await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/connections`, { method: "POST", body: formData })).json();
+          if (conn?.status === "success" && conn.data?.length) {
+            localStorage.setItem(
+              "connectionResults",
+              JSON.stringify({ ...conn, from: pickLocation?.name || pickLocation?.label, to: dropLocation?.name || dropLocation?.label, journeydate: dateForm(journeyStartDate) }),
+            );
+            history.push("/connections");
+            return;
+          }
+        } catch (e) {}
       // Still nothing end to end: show how far buses get, and the part left to plan, on a map
       try {
         const cov = await (await fetch(`${process.env.REACT_APP_API_MODULE_DOMAIN}/triplist/coverage`, { method: "POST", body: formData })).json();
@@ -492,6 +486,15 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                   </div>
                 </div>
                 <div className="m-search__actions">
+                  <button
+                    type="submit"
+                    className="m-btn m-search__bundle"
+                    data-haptic="medium"
+                    onClick={() => (withCarRef.current = true)}
+                    style={{ background: "#fff", color: "#e60505", border: "2px solid #e60505", marginRight: 10, fontWeight: 800 }}
+                  >
+                    Bus + Car
+                  </button>
                   <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
                     <Icon name="search" /> Search
                   </button>
@@ -504,8 +507,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                 <MobilitySearch ref={mobilityRef} mode={mode} locations={location} />
                 <div className="m-search__actions">
                   <button type="submit" className="m-btn m-search__submit" data-haptic="medium">
-                    <Icon name="search" />{" "}
-                    {{ flight: "Search flights", train: "Find trains", car: "Find cars", pass: "See passes" }[mode]}
+                    <Icon name="search" /> {{ flight: "Search flights", train: "Find trains", car: "Find cars", pass: "See passes" }[mode]}
                   </button>
                 </div>
               </>
@@ -517,16 +519,14 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
             <BookingPageInnerForm className="m-bpf">
               <BookingPageLocation className="m-bpf__loc">
                 <span className="m-bpf__swap" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" />
+                  </svg>
                 </span>
                 <SearchLocation
                   classNamePrefix="rs"
                   styles={cursorStyles}
-                  placeholder={
-                    languageData?.search_form_from_input[
-                      webSettingData?.language
-                    ]
-                  }
+                  placeholder={languageData?.search_form_from_input[webSettingData?.language]}
                   options={pickLocation}
                   value={pickLocation[getPicLocation(pickLocation, values)]}
                   onChange={handleBoardingChange}
@@ -538,9 +538,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                 <SearchLocation
                   classNamePrefix="rs"
                   styles={cursorStyles}
-                  placeholder={
-                    languageData?.search_form_to_input[webSettingData?.language]
-                  }
+                  placeholder={languageData?.search_form_to_input[webSettingData?.language]}
                   options={dropLocation}
                   value={dropLocation[getDropLocation(dropLocation, values)]}
                   onChange={handleDroppingChange}
@@ -574,11 +572,7 @@ const SearchForm = ({ locationRef, searchInfo, setFilterBus }) => {
                 btntextcolor={webSettingData?.buttontextcolor}
                 type="submit"
               >
-                {
-                  languageData?.search_form_button_booking_page[
-                    webSettingData?.language
-                  ]
-                }
+                {languageData?.search_form_button_booking_page[webSettingData?.language]}
               </BookingPageSearchBtn>
             </BookingPageInnerForm>
           </div>

@@ -64,6 +64,12 @@ const Cars = () => {
   const m = state.meta;
   const short = (n = "") => n.split(",")[0];
   const close = useCallback(() => setPick(null), []);
+  // Bus + Car: the car chosen next to the bus results opens ready to book (?car=ID)
+  useEffect(() => {
+    if (!q.car || pick || !state.data?.length) return;
+    const c = state.data.find((x) => String(x.id) === String(q.car) && x.available);
+    if (c) setPick(c);
+  }, [q.car, state.data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Layout title={m ? `Car hire in ${short(m.pickup_name)}` : "Car hire"}>

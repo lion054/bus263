@@ -76,6 +76,14 @@ const Confirmation = () => {
   const back = p.get("status"); // from the payment page: success | failed
   const message = p.get("message");
   const isBus = /^TB/.test(id);
+  const carBooked = (() => {
+    try {
+      const c = JSON.parse(localStorage.getItem("busCarBooked") || "null");
+      return c && c.bus && String(id || "").startsWith(c.bus) ? c : null;
+    } catch (e) {
+      return null;
+    }
+  })();
   const { contactInfoData } = useSelector((s) => s.busLists);
   const sales = toWhatsApp(contactInfoData?.contact);
 
@@ -274,7 +282,18 @@ const Confirmation = () => {
                       ))}
                     </ul>
                   )}
-                  {b.stay && <TripExtras {...b.stay} title={`Staying in ${String(b.stay.destName || "").split(",")[0]}? Add a car or a city pass`} />}
+                  {isBus && carBooked && (
+                    <div style={{ margin: "0 0 16px", padding: "14px 16px", border: "1px solid #bbf7d0", borderRadius: 14, background: "#f0fdf4" }}>
+                      <b>🚗 Your car is booked with this trip</b>
+                      <p style={{ margin: "4px 0 8px", color: "#166534" }}>
+                        {carBooked.name} · {money(carBooked.total)} · paid in the same payment. Car reference <b>{carBooked.ref}</b>.
+                      </p>
+                      <Link className="m-btn m-btn--ghost" to={`/track-request?ref=${carBooked.ref}`}>
+                        View car booking
+                      </Link>
+                    </div>
+                  )}
+                  {b.stay && !(isBus && carBooked) && <TripExtras {...b.stay} title={`Staying in ${String(b.stay.destName || "").split(",")[0]}? Add a car or a city pass`} />}
                   {b.paid && b.paid_at && (
                     <p className="m-sheet__fine" style={{ marginTop: -8, marginBottom: 16 }}>
                       Paid {when(b.paid_at)}

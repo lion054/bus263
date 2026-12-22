@@ -131,6 +131,7 @@ class TicketPdf
         $money = fn ($v) => 'USD ' . number_format((float) $v, 2);
         $rows = [['Ticket fare', $money($d['fare'])]];
         if ($d['fee'] > 0) $rows[] = ['Booking fee', $money($d['fee'])];
+        foreach ($d['cars'] ?? [] as $c) $rows[] = ['Car hire · ' . self::e($c['car']), $money($c['amount'])];
         $rows[] = ['<b>Total</b>', '<b>' . $money($d['total']) . '</b>'];
         if ($d['method']) $rows[] = ['Payment', self::e($d['method'])];
         $rows[] = ['Date of purchase', date('j M Y', $d['purchased'])];
@@ -144,10 +145,46 @@ class TicketPdf
         // notes
         $html .= '<h2>Before you travel</h2><ul style="margin:0;padding-left:14px">' . implode('', array_map(fn ($n) => '<li style="margin-bottom:3px">' . self::e($n) . '</li>', Emails::travelNotes())) . '</ul>';
 
+        // Bus + Car: each car gets its own page, like a hotel voucher in a flight + hotel booking
+        foreach ($d['cars'] ?? [] as $c) $html .= self::carPage($d, $c);
+
         return self::render($html . '</body></html>');
     }
 
     /** Conditions of travel: the site's terms and refund policy, cached until either page changes. */
+    /** Car hire voucher page for a car booked with the bus (paid in the same payment). */
+    private static function carPage(array $d, array $c): string
+    {
+        $paid = !empty($c['paid']);
+        $pill = '<span style="background:' . ($paid ? '#dcfce7' : '#ffedd5') . ';color:' . ($paid ? '#15803d' : '#b45309') . ';font-weight:bold;font-size:8px;padding:3px 8px;border-radius:9px;letter-spacing:.06em">' . strtoupper($c['status']) . '</span>';
+        $when = fn ($t) => $t ? '<span style="font-size:13px;font-weight:bold">' . date('H:i', $t) . '</span><br>' . date('D j M Y', $t) : '-';
+        $h = '<div style="page-break-before:always"></div>'
+            . self::header('CAR HIRE', '<div class="muted" style="font-size:8px;margin-top:3px">With bus e-ticket ' . self::e($d['mainRef']) . '</div>');
+        $h .= '<table><tr><td style="width:55%"><div style="font-size:11px">Dear <b>' . self::e($d['name'] ?: 'traveller') . '</b>,</div>'
+            . '<div class="muted" style="margin-top:3px">Your car is waiting when your bus arrives.<br>Show this page and your driver\'s licence and ID at pick-up.</div></td>'
+            . '<td style="width:45%"><table class="box"><tr><td style="padding:9px 10px"><div class="lbl">Car hire ref</div><div style="font-family:\'DejaVu Sans Mono\',monospace;font-size:19px;font-weight:bold;letter-spacing:.1em">' . self::e($c['ref']) . '</div>'
+            . '<div class="muted" style="font-size:8px">Bus263 ref ' . self::e($d['ref']) . '</div></td>'
+            . '<td style="padding:9px 10px;text-align:right"><div class="lbl">Status</div><div style="margin-top:5px">' . $pill . '</div></td></tr></table></td></tr></table>';
+        $h .= '<h2>Your car</h2><table class="grid"><tr><th style="width:34%">Car / supplied by</th><th style="width:22%">Pick up</th><th style="width:22%">Return</th><th style="width:22%">Hire</th></tr>'
+            . '<tr><td><b style="font-size:11px">' . self::e($c['car']) . '</b>' . ($c['category'] ? '<br><span class="muted">' . self::e($c['category']) . ' or similar</span>' : '') . ($c['company'] ? '<br>' . self::e($c['company']) : '') . '</td>'
+            . '<td>' . $when($c['from']) . '<br><b>' . self::e($c['pickup']) . '</b></td>'
+            . '<td>' . $when($c['to']) . '<br><b>' . self::e($c['dropoff']) . '</b></td>'
+            . '<td><b>' . $c['days'] . ' day' . ($c['days'] === 1 ? '' : 's') . '</b><br>' . ($c['chauffeur'] ? 'With chauffeur' : 'Self-drive') . '</td></tr></table>';
+        $h .= '<h2>Driver</h2><table class="grid"><tr><th style="width:50%">Name</th><th style="width:50%">Mobile</th></tr><tr><td><b>' . self::e($d['name'] ?: 'Traveller') . '</b></td><td>' . self::e($d['phone'] ?: '-') . '</td></tr></table>';
+        $rows = [['Car hire', 'USD ' . number_format((float) $c['amount'], 2)], ['Payment', $paid ? 'Paid with bus e-ticket ' . self::e($d['mainRef']) . ' (one payment)' : 'Awaiting payment']];
+        if ($c['deposit'] > 0) $rows[] = ['Refundable deposit', 'USD ' . number_format((float) $c['deposit'], 2) . ' at pick-up'];
+        $h .= '<table style="margin-top:16px"><tr><td style="width:64%;padding-right:12px"><table class="box"><tr><th colspan="2">Payment</th></tr>'
+            . implode('', array_map(fn ($r) => '<tr><td class="muted" style="width:40%">' . $r[0] . '</td><td style="text-align:right">' . $r[1] . '</td></tr>', $rows)) . '<tr><td colspan="2" style="height:4px"></td></tr></table></td>'
+            . '<td style="width:36%;text-align:center">' . (($qr = self::qr($d['track'])) ? '<table class="box"><tr><td style="padding:10px;text-align:center"><img src="' . $qr . '" style="width:112px;height:112px"><div class="b" style="margin-top:4px">Scan for your trip</div><div class="muted" style="font-size:8px">Bus and car, live</div></td></tr></table>' : '') . '</td></tr></table>';
+        $h .= '<h2>At pick-up</h2><ul style="margin:0;padding-left:14px">' . implode('', array_map(fn ($n) => '<li style="margin-bottom:3px">' . self::e($n) . '</li>', [
+            'Bring your driver\'s licence, your ID or passport, and this page.',
+            $c['deposit'] > 0 ? 'The car company takes a refundable deposit at pick-up and returns it when the car comes back undamaged.' : 'The car company checks the car with you at pick-up: note any scratches before you drive off.',
+            'Return the car with the same fuel level, on time, to the return point above. Late returns may be charged.',
+            'If your bus is delayed, the car company will hold the car: WhatsApp us from your e-ticket page.',
+        ])) . '</ul>';
+        return $h;
+    }
+
     public static function conditions(): string
     {
         $db = \Config\Database::connect();

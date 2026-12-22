@@ -96,6 +96,7 @@ const TicketActions = ({ bookingId, summary }) => {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
   const [contacts, setContacts] = useState(null);
+  const [walletOpen, setWalletOpen] = useState(false);
   useEffect(() => {
     if (!bookingId) return;
     fetch(`${api}/mobility/eticket/${encodeURIComponent(bookingId)}/contacts`)
@@ -151,6 +152,14 @@ const TicketActions = ({ bookingId, summary }) => {
 
   const ics = `${api}/mobility/eticket/${encodeURIComponent(bookingId)}.ics`;
   const live = contacts && !["Cancelled", "Refunded"].includes(contacts.status);
+  const wallet = contacts?.wallet || {};
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const ios = /iPhone|iPad|iPod|Macintosh/.test(ua) && (/iPhone|iPad|iPod/.test(ua) || navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  // the phone's own wallet when it has one; on a computer, let them choose
+  const walletPick =
+    ios && wallet.apple ? wallet.apple : android && wallet.google ? wallet.google : wallet.apple && !wallet.google ? wallet.apple : wallet.google && !wallet.apple ? wallet.google : null;
+  const addToWallet = () => (walletPick ? (window.location.href = walletPick) : setWalletOpen((v) => !v));
   const tone = { Booked: ["#e8f7ee", "#15803d"], Processing: ["#fff4e5", "#b45309"], Cancelled: ["#fee2e2", "#b91c1c"], Refunded: ["#e0e7ff", "#3730a3"] }[contacts?.status] || ["#f1f5f9", "#0f172a"];
 
   return (
@@ -183,10 +192,29 @@ const TicketActions = ({ bookingId, summary }) => {
             📅 Add to calendar
           </Btn>
         )}
+        {live && (wallet.apple || wallet.google) && (
+          <Btn type="button" onClick={addToWallet} style={{ background: "#000", borderColor: "#000", color: "#fff" }}>
+            👛 Add to Wallet
+          </Btn>
+        )}
         <Btn as="a" wa href={`https://wa.me/?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">
           WhatsApp
         </Btn>
       </Bar>
+      {walletOpen && (
+        <Bar>
+          {wallet.apple && (
+            <Btn as="a" href={wallet.apple} style={{ background: "#000", borderColor: "#000", color: "#fff" }}>
+              Add to Apple Wallet
+            </Btn>
+          )}
+          {wallet.google && (
+            <Btn as="a" href={wallet.google} target="_blank" rel="noopener noreferrer" style={{ background: "#000", borderColor: "#000", color: "#fff" }}>
+              Add to Google Wallet
+            </Btn>
+          )}
+        </Bar>
+      )}
       {open && (
         <Form onSubmit={send}>
           <input type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -196,6 +224,25 @@ const TicketActions = ({ bookingId, summary }) => {
         </Form>
       )}
       {msg && <Note error={!msg.ok}>{msg.text}</Note>}
+      {contacts?.cars?.map((c) => (
+        <div key={c.ref} style={{ marginTop: 12, padding: "12px 14px", border: "1px solid #bbf7d0", borderRadius: 12, background: "#f0fdf4", fontSize: 14, lineHeight: 1.55 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".08em", textTransform: "uppercase", color: "#15803d" }}>Your car · {c.status}</div>
+          <b style={{ fontSize: 16 }}>{c.car}</b>
+          <div style={{ color: "#475569" }}>
+            {[c.company, c.category, c.chauffeur ? "with chauffeur" : "self-drive", `${c.days} day${c.days === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}
+          </div>
+          <div>
+            <b>Pick up</b> {c.pickup}
+            {c.from ? ` · ${new Date(c.from * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
+            <br />
+            <b>Return</b> {c.dropoff}
+            {c.to ? ` · ${new Date(c.to * 1000).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}
+          </div>
+          <div style={{ color: "#64748b", fontSize: 13 }}>
+            Car ref {c.ref} · ${Number(c.amount).toFixed(2)} paid with your ticket. Bring your driver&apos;s licence and ID.
+          </div>
+        </div>
+      ))}
       {contacts && (
         <Help>
           <h4>Help with this trip</h4>

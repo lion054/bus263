@@ -317,6 +317,10 @@ class Trip extends BaseController
                 $subTrip->available_seat = max(0, $liveAvail['available'] - (int) $subTrip->totalbooking);
                 $subTrip->live_seats = true;
             }
+            if ((int) $subTrip->available_seat <= 0) {
+                // sold out: search shows only departures with seats left
+                continue;
+            }
 
             if ($subTrip->status == 0) {
                 // subtrip is inactive

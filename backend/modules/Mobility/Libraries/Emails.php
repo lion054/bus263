@@ -173,6 +173,9 @@ class Emails
         $paid = array_sum(array_map(fn ($t) => (float) $t->paidamount, $rows));
         $fare = array_sum(array_map(fn ($t) => (float) $t->price - (float) $t->discount - (float) $t->roundtrip_discount, $rows));
         $fee = array_sum(array_map(fn ($t) => (float) ($t->booking_fee ?? 0), $rows));
+        $cars = self::bundledCars($bookingId);
+        $carTotal = array_sum(array_column($cars, 'amount'));
+        $carPaid = array_sum(array_map(fn ($c) => $c['paid'] ? $c['amount'] : 0, $cars));
         return self::finish([
             'ref' => $bookingId, 'name' => $name, 'fname' => explode(' ', $name)[0] ?: 'there',
             'email' => (string) ($first->login_email ?? ''), 'phone' => (string) ($first->passenger_phone ?: ($first->login_mobile ?? '')),
@@ -180,12 +183,33 @@ class Emails
             'cancelled' => (string) $first->cancel_status === '1' || (string) $first->refund === '1',
             // the four ticket statuses: Processing, Booked, Cancelled, Refunded
             'status' => (string) $first->refund === '1' ? 'Refunded' : ((string) $first->cancel_status === '1' ? 'Cancelled' : (!in_array(false, array_column($legs, 'booked'), true) ? 'Booked' : 'Processing')),
-            'fare' => $fare, 'fee' => $fee, 'total' => $fare + $fee, 'paid' => $paid,
+            'fare' => $fare, 'fee' => $fee, 'car' => $carTotal, 'total' => $fare + $fee + $carTotal, 'paid' => $paid + $carPaid, 'cars' => $cars,
             'method' => $first->gateway ? ucfirst((string) $first->gateway) : ((string) ($first->channel ?? '') === 'counter' ? 'Paid at the counter' : ''),
             'purchased' => strtotime((string) $first->created_at) ?: time(),
             'nok' => $first->nok_name ? $first->nok_name . ($first->nok_relationship ? ' (' . $first->nok_relationship . ')' : '') . ($first->nok_phone ? ', ' . $first->nok_phone : '') : '',
             'legs' => $legs,
         ]);
+    }
+
+    /** Bus + Car: cars booked and paid together with this bus booking (one payment, one e-ticket). */
+    public static function bundledCars(string $bookingId): array
+    {
+        $rows = \Config\Database::connect()->table('mobility_requests')->where('kind', 'car')->where('deleted_at', null)
+            ->where("JSON_UNQUOTE(JSON_EXTRACT(details, '$.bundle'))", $bookingId)->whereNotIn('status', ['cancelled', 'expired'])->get()->getResult();
+        $out = [];
+        foreach ($rows as $r) {
+            $x = json_decode((string) $r->details, true) ?: [];
+            $paid = in_array($r->payment_status, ['paid', 'refund_due', 'refunded'], true);
+            $out[] = [
+                'ref' => $r->ref, 'car' => (string) ($x['car'] ?? 'Car'), 'category' => (string) ($x['category'] ?? ''), 'company' => (string) ($x['company'] ?? ''),
+                'pickup' => explode(',', (string) ($x['pickup_name'] ?? ''))[0], 'dropoff' => explode(',', (string) ($x['dropoff_name'] ?? ''))[0],
+                'from' => strtotime((string) ($x['from'] ?? '')) ?: null, 'to' => strtotime((string) ($x['to'] ?? '')) ?: null,
+                'days' => (int) ($x['days'] ?? 0), 'chauffeur' => !empty($x['chauffeur']), 'deposit' => (float) ($x['deposit'] ?? 0),
+                'amount' => round((float) ($r->paid_amount ?: \Modules\Mobility\Libraries\Bookings::due($r)), 2), 'paid' => $paid,
+                'status' => $paid ? 'Booked' : 'Processing',
+            ];
+        }
+        return $out;
     }
 
     /** Links, exact times and how each leg relates to the next (connection, return) for ticket data. */
@@ -330,12 +354,22 @@ class Emails
                 $leg('CAG Travellers Coaches', 'Luxury coach', 'Harare', 'Gweru', 480, 210, 'CAG office, Rezende St', 'Gweru Main Rank', '9'),
                 $leg('CAG Travellers Coaches', 'Luxury coach', 'Gweru', 'Harare', 840, 210, 'Gweru Main Rank', 'CAG office, Rezende St', '21', 3),
             ],
+            'buscar' => [
+                $leg('Extra City Luxury', 'Luxury coach', 'Harare', 'Bulawayo', 390, 330, 'Extra City office, Samora Machel Ave', 'Extra City office, Fife St', '12'),
+                $leg('Extra City Luxury', 'Luxury coach', 'Bulawayo', 'Harare', 390, 330, 'Extra City office, Fife St', 'Extra City office, Samora Machel Ave', '14', 3),
+            ],
         ][$kind] ?? null;
-        if (!$legs) throw new \InvalidArgumentException('Sample is single, connecting or return');
-        $fare = ['single' => 25, 'connecting' => 40, 'return' => 30][$kind];
+        if (!$legs) throw new \InvalidArgumentException('Sample is single, connecting, return or buscar');
+        $fare = ['single' => 25, 'connecting' => 40, 'return' => 30, 'buscar' => 50][$kind];
+        $cars = $kind === 'buscar' ? [[
+            'ref' => 'CAR-7F3K9Q', 'car' => 'Toyota Corolla 2019', 'category' => 'Sedan', 'company' => 'Bulawayo Car Hire', 'pickup' => 'Bulawayo', 'dropoff' => 'Bulawayo',
+            'from' => $day + 14 * 3600, 'to' => $day + 3 * 86400 + 10 * 3600, 'days' => 3, 'chauffeur' => false, 'deposit' => 200, 'amount' => 135.0, 'paid' => true, 'status' => 'Booked',
+        ]] : [];
+        $carTotal = array_sum(array_column($cars, 'amount'));
         return self::finish([
+            'cars' => $cars, 'car' => $carTotal,
             'ref' => 'SAMPLE' . strtoupper(substr($kind, 0, 3)), 'name' => 'Tendai Moyo', 'fname' => 'Tendai', 'email' => '', 'phone' => '+263 77 123 4567',
-            'isPaid' => true, 'cancelled' => false, 'status' => 'Booked', 'fare' => $fare, 'fee' => count($legs), 'total' => $fare + count($legs), 'paid' => $fare + count($legs),
+            'isPaid' => true, 'cancelled' => false, 'status' => 'Booked', 'fare' => $fare, 'fee' => count($legs), 'total' => $fare + count($legs) + $carTotal, 'paid' => $fare + count($legs) + $carTotal,
             'method' => 'Finivex (EcoCash)', 'purchased' => time(), 'nok' => 'Rudo Moyo (Sister), +263 77 765 4321', 'legs' => $legs,
         ]);
     }
@@ -431,7 +465,8 @@ class Emails
         $price = array_values(array_filter([
             ['Fare' . (array_sum(array_column($d['legs'], 'pax')) > 1 ? ' (' . array_sum(array_column($d['legs'], 'pax')) . ' seats)' : ''), '$' . number_format($d['fare'], 2)],
             $d['fee'] > 0 ? ['Booking fee', '$' . number_format($d['fee'], 2)] : null,
-            ['Total', '$' . number_format($d['total'], 2)],
+            ...array_map(fn ($c) => ['Car hire · ' . $c['car'] . ' (' . $c['days'] . ' day' . ($c['days'] === 1 ? '' : 's') . ')', '$' . number_format($c['amount'], 2)], $d['cars'] ?? []),
+            ['Total' . (!empty($d['cars']) ? ' (one payment)' : ''), '$' . number_format($d['total'], 2)],
             $d['method'] ? ['Paid with', $d['method']] : null,
         ]));
 
@@ -452,7 +487,20 @@ class Emails
             . ($d['mainRef'] !== $d['ref'] ? '<br><span style="font-weight:600;letter-spacing:.04em;text-transform:none;color:#64748b">Bus263 ref ' . self::e($d['ref']) . '</span>' : '') . '</td>'
             . '<td align="right" style="padding:16px 22px;font-family:\'SFMono-Regular\',Menlo,Consolas,monospace;font-size:24px;font-weight:800;letter-spacing:.12em;color:#ffffff">' . self::e($d['mainRef']) . '</td></tr></table>'
             . $cards
+            . implode('', array_map(fn ($c) => '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #bbf7d0;border-radius:14px;margin:0 0 18px;background:#f0fdf4"><tr><td style="padding:16px 20px;font-family:' . $f . '">'
+                . '<p style="margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#15803d">Your car · ' . self::e($c['status']) . '</p>'
+                . '<p style="margin:0 0 4px;font-size:18px;font-weight:800;color:' . self::INK . '">' . self::e($c['car']) . '</p>'
+                . '<p style="margin:0 0 8px;font-size:14px;color:#334155">' . self::e(trim($c['company'] . ($c['category'] ? ' · ' . $c['category'] : '') . ($c['chauffeur'] ? ' · with chauffeur' : ' · self-drive'))) . '</p>'
+                . '<p style="margin:0;font-size:14px;line-height:1.6;color:#334155"><b>Pick up</b> ' . self::e($c['pickup']) . ($c['from'] ? ' · ' . date('D j M, H:i', $c['from']) : '')
+                . '<br><b>Return</b> ' . self::e($c['dropoff']) . ($c['to'] ? ' · ' . date('D j M, H:i', $c['to']) : '')
+                . '<br><span style="color:' . self::MUTED . '">Car ref ' . self::e($c['ref']) . ($c['deposit'] > 0 ? ' · refundable deposit $' . number_format($c['deposit'], 0) . ' paid to the car company at pick-up' : '') . '. Bring your driver\'s licence and ID.</span></p>'
+                . '</td></tr></table>', $d['cars'] ?? []))
             . '<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td>' . self::button('View or print e-ticket', $d['track']) . '</td><td width="10"></td><td>' . self::button('Download PDF', $d['pdf'], false) . '</td></tr></table>'
+            . (($w = Wallet::links($d)) && ($w['apple'] || $w['google'])
+                ? '<p style="margin:14px 0 0;font-family:' . $f . ';font-size:14px">' . implode(' &nbsp;·&nbsp; ', array_filter([
+                    $w['apple'] ? '<a href="' . self::e($w['apple']) . '" style="color:' . self::INK . ';font-weight:700;text-decoration:none">&#63743; Add to Apple Wallet</a>' : '',
+                    $w['google'] ? '<a href="' . self::e($w['google']) . '" target="_blank" style="color:' . self::INK . ';font-weight:700;text-decoration:none">Add to Google Wallet</a>' : '',
+                ])) . '</p>' : '')
             . ($contact ? $h2('Your contact details') . self::rows($contact) : '')
             . $h2('Payment summary') . self::rows($price)
             . $h2('Before you travel')
@@ -472,7 +520,7 @@ class Emails
         }
 
         return [
-            'subject' => 'Your e-ticket ' . $d['mainRef'] . ': ' . self::journey($d),
+            'subject' => 'Your e-ticket ' . $d['mainRef'] . ': ' . self::journey($d) . (!empty($d['cars']) ? ' + car' : ''),
             'html' => self::shell(self::markup($d) . $inner, 'Booking ' . $d['ref'] . ' · ' . implode(' · ', $summary) . '. Show this e-ticket when you board.'),
             'email' => $d['email'],
             'attachments' => $att,

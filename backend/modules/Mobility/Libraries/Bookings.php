@@ -116,7 +116,8 @@ class Bookings
     /**
      * Payment received (Finivex return or webhook). Safe to call twice. Returns [ok, message].
      */
-    public function markPaid(string $ref, float $amount, array $meta = []): array
+    /** $customer false: the customer gets this booking on another receipt (Bus + Car e-ticket), so only the partner and admin are told. */
+    public function markPaid(string $ref, float $amount, array $meta = [], bool $customer = true): array
     {
         $r = $this->find($ref);
         if (!$r) return [false, 'Unknown booking'];
@@ -146,7 +147,7 @@ class Bookings
         }
 
         $r = $this->find($ref);
-        $this->notifyPaid($r, $late);
+        $this->notifyPaid($r, $late, $customer);
         return [true, 'Payment successful'];
     }
 
@@ -169,7 +170,7 @@ class Bookings
         return $id ? $this->db->table('pass_operators')->where('id', $id)->get()->getRow() : null;
     }
 
-    public function notifyPaid(object $r, bool $late = false): void
+    public function notifyPaid(object $r, bool $late = false, bool $customer = true): void
     {
         $paid = '$' . number_format((float) $r->paid_amount, 2);
         $first = explode(' ', trim($r->customer_name))[0];
@@ -178,9 +179,11 @@ class Bookings
 
         $lines = array_merge($this->lines($r), [['Paid', $paid]]);
         if ($p) $lines[] = ['Your driver / company', $p->name . ' · ' . $p->phone];
-        Notify::email((string) $r->email, "Booking {$r->ref} is confirmed", 'Your booking is confirmed',
-            "Hi $first, thank you. We have received your payment and your booking is confirmed.", $lines, ['View your booking', $track], 'booking_confirmed', $r->ref);
-        Notify::whatsapp($r->phone, 'booking_confirmed', [$first, $r->ref, $r->summary, $paid, $track], $r->ref);
+        if ($customer) {
+            Notify::email((string) $r->email, "Booking {$r->ref} is confirmed", 'Your booking is confirmed',
+                "Hi $first, thank you. We have received your payment and your booking is confirmed.", $lines, ['View your booking', $track], 'booking_confirmed', $r->ref);
+            Notify::whatsapp($r->phone, 'booking_confirmed', [$first, $r->ref, $r->summary, $paid, $track], $r->ref);
+        }
 
         if ($p) {
             $share = '$' . number_format((float) $r->provider_share, 2);

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link, useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import L from "leaflet";
+import touchFriendly from "../../lib/mapGestures";
 import "leaflet/dist/leaflet.css";
 import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
@@ -88,7 +89,8 @@ const PlanMap = ({ plan, cov }) => {
   useEffect(() => {
     if (!box.current || map.current) return;
     map.current = L.map(box.current, { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
-    L.control.zoom({ position: "bottomright" }).addTo(map.current);
+    touchFriendly(map.current);
+    L.control.zoom({ position: L.Browser.mobile ? "topright" : "bottomright" }).addTo(map.current);
     L.tileLayer(process.env.REACT_APP_MAP_TILES || "https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
