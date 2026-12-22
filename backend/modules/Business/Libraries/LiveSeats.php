@@ -194,6 +194,67 @@ class LiveSeats
         ];
     }
 
+    /**
+     * An operator's real timetable for a route and date: [[time "H:i", arrive "H:i"|null, fare|null], …].
+     * Read-only pages only (search / departures / schedule list). Null when the operator has no feed.
+     */
+    /** Extra City trip_code prefixes: where the bus starts. */
+    private const EXTRACITY_ORIGINS = ['HRE' => 'Harare', 'BYO' => 'Bulawayo', 'VF' => 'Victoria Falls', 'VFA' => 'Victoria Falls', 'HW' => 'Hwange', 'HWA' => 'Hwange', 'GWE' => 'Gweru', 'GW' => 'Gweru', 'KWE' => 'Kwekwe', 'BB' => 'Beitbridge', 'MUT' => 'Mutare', 'MSV' => 'Masvingo'];
+
+    /**
+     * What the operator really runs between two places on a date: [['time' => '06:30', 'arrive' => '14:00', 'fare' => 20.0,
+     * 'origin' => 'Harare', 'origin_time' => '06:30' (Extra City only)], …], sorted, one per departure time; null for no feed.
+     */
+    public function timetable(string $src, string $from, string $to, string $date): ?array
+    {
+        $out = [];
+        if ($src === 'extracity') {
+            $res = $this->cached('ex_search_' . md5(strtolower("$from|$to|$date")), self::SEARCH_TTL, fn () => $this->get(self::EXTRACITY . '/trips/search', ['from' => $this->exName($from), 'to' => $this->exName($to), 'date' => $date]));
+            foreach ($res['data']['results'] ?? [] as $t) {
+                $d = ['time' => $t['boarding_time'], 'arrive' => $t['dropping_time'] ?? null, 'fare' => isset($t['fare_amount']) ? (float) $t['fare_amount'] : null];
+                // trip_code names the bus: "HRE0630" is the 06:30 from Harare, wherever you board it
+                if (preg_match('/^([A-Z]+)(\d{2})(\d{2})$/', (string) ($t['trip_code'] ?? ''), $m) && isset(self::EXTRACITY_ORIGINS[$m[1]])) {
+                    $d['origin'] = self::EXTRACITY_ORIGINS[$m[1]];
+                    $d['origin_time'] = $m[2] . ':' . $m[3];
+                }
+                $out[] = $d;
+            }
+        } elseif ($src === 'cag') {
+            $routeId = self::cagId($from) . '_' . self::cagId($to);
+            if (!preg_match('/^[a-z_]+$/', $routeId)) return [];
+            $res = $this->cached('cag_dep_' . md5("$routeId|$date"), self::SEARCH_TTL, fn () => $this->get(self::CAG . '/departures', ['routeId' => $routeId, 'travelDate' => $date]));
+            $fare = $res['data']['route']['fare'] ?? null;
+            foreach ($res['data']['departures'] ?? [] as $d) if (empty($d['isUnavailable'])) $out[] = ['time' => $d['departureTime'], 'arrive' => $d['arrivalTime'] ?? null, 'fare' => $fare !== null ? (float) $fare : null];
+        } elseif (isset(self::DANDIRA[$src])) {
+            foreach ($this->dandiraDepartures($src, $from, $to, $date) as $d) $out[] = ['time' => $d['time'], 'arrive' => $d['arrive'] ?? null, 'fare' => $d['fare'] ?: null];
+        } else {
+            return null;
+        }
+        // drop duplicates (two coaches on one departure)
+        $seen = [];
+        $out = array_values(array_filter($out, function ($d) use (&$seen) {
+            $k = $d['time'] . '|' . ($d['origin'] ?? '') . ($d['origin_time'] ?? '');
+            if (isset($seen[$k])) return false;
+            return $seen[$k] = true;
+        }));
+        usort($out, fn ($a, $b) => strcmp($a['time'], $b['time']));
+        return $out;
+    }
+
+    /** CAG's fare for every route it sells: "harare_gweru" => 15. */
+    public function cagFares(): array
+    {
+        $res = $this->cached('cag_routes', 3600, fn () => $this->get(self::CAG . '/routes', []));
+        $out = [];
+        foreach ($res['data']['routes'] ?? [] as $r) if (isset($r['routeId'], $r['fare'])) $out[$r['routeId']] = (float) $r['fare'];
+        return $out;
+    }
+
+    public static function cagRouteId(string $from, string $to): string
+    {
+        return self::cagId($from) . '_' . self::cagId($to);
+    }
+
     // ------------------------------------------------------------------ Extra City
 
     private function exName(string $place): string
@@ -332,9 +393,10 @@ class LiveSeats
             $out = [];
             foreach (preg_split('/<label class="rw-card rw-trip">/', $html) as $block) {
                 if (!preg_match('/name="schedule"[^>]*value="([^"]+)"/', $block, $v) || !preg_match('/rw-time">(\d{1,2}:\d{2})<small>Departs/', $block, $t)) continue;
+                preg_match('/rw-time">(\d{1,2}:\d{2})<small>Arrives/', $block, $arr);
                 preg_match('/USD\s*([\d.]+)/', $block, $f);
                 preg_match('/rw-coach">Coach<br>([^<]+)/', $block, $c);
-                $out[] = ['time' => $t[1], 'schedule' => $v[1], 'fare' => (float) ($f[1] ?? 0), 'coach' => trim($c[1] ?? '')];
+                $out[] = ['time' => $t[1], 'arrive' => $arr[1] ?? null, 'schedule' => $v[1], 'fare' => (float) ($f[1] ?? 0), 'coach' => trim($c[1] ?? '')];
             }
             return $out;
         });
