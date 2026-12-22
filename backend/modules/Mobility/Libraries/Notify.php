@@ -25,6 +25,8 @@ class Notify
         'payout_sent'       => ['Hi {{1}}, we have paid you {{2}} by {{3}}, reference {{4}}. Thank you for driving with Bus263.', 'Partner, when a payout is recorded'],
         'bus_ticket_paid'   => ['Hi {{1}}, your bus ticket {{2}} is paid: {{3}}. Show your e-ticket or this message when boarding. Ticket: {{4}}', 'Customer, after a bus ticket payment'],
         'route_running'     => ['Good news {{1}}: a verified driver now runs {{2}} at {{3}}. Book your seat before it fills: {{4}}', 'Riders who asked for a route, when a driver takes seats'],
+        'trip_reminder'     => ['Hi {{1}}, a reminder: your {{2}} is on {{3}}. Be at {{4}} 30 minutes early with your ID. Your booking: {{5}}', 'Customer, the day before they travel'],
+        'trip_boarding'     => ['Hi {{1}}, your {{2}} bus to {{3}} leaves at {{4}} from {{5}}. Please be there 30 minutes early with your ID. E-ticket: {{6}}', 'Customer, 3 hours before their bus leaves'],
         'admin_alert'       => ['Bus263 alert: {{1}}', 'Admin, new paid bookings and partner sign-ups'],
     ];
 
