@@ -59,6 +59,7 @@ const BusSeatMap = ({
   );
 
   const [seats, setSeats] = useState([]);
+  const [live, setLive] = useState(null);
   const [selectSeat, setSelectSeat] = useState(false);
   const [seatSelectionError, setSeatSelectionError] = useState("");
   const seatNumberRef = useRef(null);
@@ -81,6 +82,7 @@ const BusSeatMap = ({
         router.push("/");
       } else {
         setSeats(result?.seatlayout);
+        setLive(result?.live || null);
       }
     }
   };
@@ -282,6 +284,13 @@ const BusSeatMap = ({
 
         <div className="m-seatkey">
           <b>Choose your seats</b>
+          {live && (
+            <p className="m-seatlive">
+              <span className="m-seatlive__dot" aria-hidden="true" />
+              Real {live.operator} seat map and seat numbers · {live.available} free · updated {live.age_min < 1 ? "just now" : `${live.age_min} min ago`}
+              {live.stale ? " (couldn't reach the operator, last known)" : ""}
+            </p>
+          )}
           <ul>
             <li><i className="is-free" /> Free</li>
             <li><i className="is-taken" /> Taken</li>

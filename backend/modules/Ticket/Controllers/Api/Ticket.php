@@ -1000,12 +1000,26 @@ class Ticket extends BaseController
             $seatRows['rowData'][] = $rowData;
         }
 
+        // The real bus from the operator's own booking system: its seat numbering, layout and sold seats.
+        $live = null;
+        $liveSeats = new \Modules\Business\Libraries\LiveSeats();
+        $ctx = $liveSeats->legContext((int) $subtripInfo->trip_id, (int) $subtripInfo->pick_location_id, (int) $subtripInfo->drop_location_id);
+        if ($ctx) {
+            $snap = $liveSeats->forTrip($ctx[0], $ctx[1], $ctx[2], $journeyDate, $ctx[3]);
+            if ($snap) {
+                $seatRows = \Modules\Business\Libraries\LiveSeats::layout($snap, $bookSeat);
+                $totalseatnumber = $snap['total'];
+                $live = ['operator' => $snap['operator'], 'depart' => $snap['depart'], 'available' => $snap['available'], 'updated' => date('c', $snap['fetched_at']), 'age_min' => (int) floor((time() - $snap['fetched_at']) / 60), 'stale' => $snap['stale']];
+            }
+        }
+
         $data = [
             'status' => "success",
             'response' => 200,
             'layout' =>  $getFleetDetails->layout,
             'seatlayout' => $seatRows,
             'totalseat' => $totalseatnumber,
+            'live' => $live,
         ];
 
         return $this->response->setJSON($data);

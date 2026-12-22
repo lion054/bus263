@@ -60,6 +60,17 @@ class TemporaryBook extends BaseController
         )->getResult();
 
         try {
+            // seats the operator has just sold on its own system (live feed) can't be held here
+            $sub = $this->temporaryBookModel->db->table('subtrips')->select('trip_id, pick_location_id, drop_location_id')->where('id', (int) $subtrip_id)->get()->getRow();
+            if ($sub) {
+                $liveSeats = new \Modules\Business\Libraries\LiveSeats();
+                $ctx = $liveSeats->legContext((int) $sub->trip_id, (int) $sub->pick_location_id, (int) $sub->drop_location_id);
+                $snap = $ctx ? $liveSeats->forTrip($ctx[0], $ctx[1], $ctx[2], date('Y-m-d', strtotime((string) $journey_date)), $ctx[3]) : null;
+                if ($snap && ($gone = array_values(array_intersect($seat_nameArr, $snap['booked'])))) {
+                    throw new TicketExceptions(sprintf('Seat %s was just sold by %s. Please pick another seat.', implode(', ', $gone), $snap['operator']));
+                }
+            }
+
             if (!empty($check) && is_array($check)) {
                 // build booked seats 
                 $bookByOtherSeats = array();

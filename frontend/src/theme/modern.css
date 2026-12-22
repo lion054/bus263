@@ -2697,3 +2697,7 @@ body.m-noscroll { overflow: hidden; }
 .pi__opt small { font-size: 12.5px; color: #7a8190; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pi__opt.is-hi { background: #f4f5f8; }
 .pi__opt.is-hi svg { color: var(--brand, #e50914); }
+
+/* Seat picker: live seat map from the operator */
+.m-seatlive { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 12.5px; color: #4b5260; line-height: 1.4; }
+.m-seatlive__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 4px rgba(22, 163, 74, .15); }

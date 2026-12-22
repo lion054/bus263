@@ -310,6 +310,14 @@ class Trip extends BaseController
                 continue;
             }
 
+            // seats left from the operator's own booking system (real bus), less what we sold
+            $ctx = $this->liveSeats()->legContext((int) $subTrip->trip_id, (int) $subTrip->pick_location_id, (int) $subTrip->drop_location_id);
+            $liveAvail = $ctx ? $this->liveSeats()->availableFor($ctx[0], $ctx[1], $ctx[2], date('Y-m-d', strtotime($journeyDate)), $ctx[3]) : null;
+            if ($liveAvail) {
+                $subTrip->available_seat = max(0, $liveAvail['available'] - (int) $subTrip->totalbooking);
+                $subTrip->live_seats = true;
+            }
+
             if ($subTrip->status == 0) {
                 // subtrip is inactive
                 $data['inactive'][] = $subTrip;
@@ -398,6 +406,12 @@ class Trip extends BaseController
             ];
         }
         return $out;
+    }
+
+    private function liveSeats(): \Modules\Business\Libraries\LiveSeats
+    {
+        static $l = null;
+        return $l ??= new \Modules\Business\Libraries\LiveSeats();
     }
 
     /** location_id => minutes after the trip leaves its origin (table trip_stop_times). */
