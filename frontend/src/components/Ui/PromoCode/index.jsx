@@ -6,17 +6,17 @@ import {
   Apply,
   ApplyButton,
   ApplyHeader,
-  ApplySubHeader,
   ApplyWrapper,
   Container,
 } from "./PromoCode.styles";
 import { setCoupon } from "../../../redux/action/busAction";
 
 const PromoCode = ({ setDiscountValue }) => {
-  const { webSettingData, languageData } = useSelector(
+  const { webSettingData } = useSelector(
     (state) => state.busLists
   );
   const [promoCode, setPromoCode] = useState("");
+  const [open, setOpen] = useState(false);
   const [journeyDate, setJourneyDate] = useState(null);
   const [journeyInfo, setJourneyInfo] = useState(null);
   const [bookingInfo, setBookingInfo] = useState(null);
@@ -87,34 +87,23 @@ const PromoCode = ({ setDiscountValue }) => {
     }
   };
 
+  if (!open) {
+    return (
+      <button type="button" className="m-promo-link" onClick={() => setOpen(true)}>
+        Have a promo code?
+      </button>
+    );
+  }
+
   return (
-    <Container>
+    <Container className="m-promo">
       <Apply>
-        <ApplyHeader>
-          {languageData?.side_bar_dicount_title[webSettingData?.language]}
-        </ApplyHeader>
-        <ApplySubHeader>
-          {languageData?.side_bar_dicount_sub_title[webSettingData?.language]}
-        </ApplySubHeader>
-        {/* <ApplySubHeader>Redeem</ApplySubHeader> */}
+        <ApplyHeader>Promo code</ApplyHeader>
         <form onSubmit={handleSubmit}>
           <ApplyWrapper>
-            <TextField
-              id="promo_code"
-              value={promoCode}
-              type="text"
-              onChange={handleChange}
-              placeholder={
-                languageData?.side_bar_promo_code_text[webSettingData?.language]
-              }
-            />
-            <ApplyButton
-              type="submit"
-              btnbgcolor={webSettingData?.buttoncolor}
-              btnbghvcolor={webSettingData?.buttoncolorhover}
-              btntextcolor={webSettingData?.buttontextcolor}
-            >
-              {languageData?.side_bar_promo_code_btn[webSettingData?.language]}
+            <TextField id="promo_code" value={promoCode} type="text" onChange={handleChange} placeholder="Enter code" autoFocus />
+            <ApplyButton type="submit" btnbgcolor={webSettingData?.buttoncolor} btnbghvcolor={webSettingData?.buttoncolorhover} btntextcolor={webSettingData?.buttontextcolor}>
+              Apply
             </ApplyButton>
           </ApplyWrapper>
         </form>

@@ -1,12 +1,13 @@
 import moment from "moment";
 import { OperatorBrand } from "../../../lib/operators";
 import StopList from "../BusNames/StopList";
+import { hhmm, minutesOf } from "../BusFilters";
 
 const dur = (h) => {
   const m = Math.round(Number(h || 0) * 60);
   return m ? `${Math.floor(m / 60)}h${m % 60 ? ` ${String(m % 60).padStart(2, "0")}m` : ""}` : "";
 };
-const clean = (t) => String(t || "").replace(/^0/, "");
+const clean = (t) => (/^\s*\d{1,2}:\d{2}\s*([AP]M)?\s*$/i.test(String(t || "")) ? hhmm(minutesOf(String(t).trim())) : String(t || ""));
 
 const Leg = ({ info, label }) => {
   const s = info?.summary;
@@ -19,7 +20,7 @@ const Leg = ({ info, label }) => {
         <div className="m-trip__meta">
           {label && <span className="m-trip__tag">{label}</span>}
           <b>{s.company}</b>
-          <span>{s.date ? moment(s.date).format("dddd, D MMMM YYYY") : ""}</span>
+          <span>{s.date ? moment(s.date).format("ddd D MMM YYYY") : ""}</span>
         </div>
       </header>
 
@@ -29,7 +30,12 @@ const Leg = ({ info, label }) => {
         <div className="m-trip__end"><b>{clean(s.end)}</b><span>{last}</span></div>
       </div>
 
-      <StopList stops={s.stops} />
+      {s.stops?.length > 2 && (
+        <details className="m-trip__stops">
+          <summary>{s.stops.length - 2} stop{s.stops.length - 2 > 1 ? "s" : ""} on the way</summary>
+          <StopList stops={s.stops} />
+        </details>
+      )}
 
       <dl className="m-trip__facts">
         <div><dt>Boarding</dt><dd>{s.boarding?.name || "—"}{s.boarding?.time && <small>{clean(s.boarding.time)}</small>}</dd></div>

@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import { getPlan } from "../../lib/tripExtras";
-import { BusFilters, SortBar, applyFiltersAndSort, EMPTY_FILTERS } from "../../components/Ui/BusFilters";
+import { BusFilters, SortBar, applyFiltersAndSort, activeCount, EMPTY_FILTERS } from "../../components/Ui/BusFilters";
 import { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
 import { useHistory } from "react-router";
@@ -94,6 +94,15 @@ const Booking = () => {
   const legBuses = useMemo(() => (connLeg ? (filterBus || []).filter((b) => Number(b.tripid ?? b.trip_id) === Number(connLeg.trip_id)) : filterBus), [filterBus, connLeg]);
   const visibleBuses = useMemo(() => applyFiltersAndSort(legBuses, filters, sortBy), [legBuses, filters, sortBy]);
   const currency = webSettingData?.currency_symbol || "$";
+  // one "Cheapest" and one "Fastest" badge across the day's buses (not on every $20 bus)
+  const badgeOf = useMemo(() => {
+    const out = {};
+    const add = (b, label) => b && (out[b.id] = [...(out[b.id] || []), label]);
+    add(applyFiltersAndSort(legBuses, EMPTY_FILTERS, "cheapest")[0], "Cheapest");
+    add(applyFiltersAndSort(legBuses, EMPTY_FILTERS, "fastest")[0], "Fastest");
+    return out;
+  }, [legBuses]);
+  const nActive = activeCount(filters);
   useEffect(() => {
     setFilters(EMPTY_FILTERS);
   }, [searchInfo]);
@@ -480,24 +489,31 @@ const Booking = () => {
                       ) : (
                         <>
                           {filterBus?.length > 0 && (
-                            <div className="m-res-head m-res-head--mobile">
-                              <div className="m-res-head__row">
-                                <strong>
-                                  {visibleBuses.length} of {legBuses.length} buses
-                                </strong>
-                                <button type="button" className="m-flt-toggle" onClick={() => setShowFilters(true)}>
-                                  Filters
-                                  {filters.companies.length + filters.windows.length + (filters.direct ? 1 : 0) + (filters.maxPrice != null ? 1 : 0) + (filters.maxHours != null ? 1 : 0) > 0
-                                    ? " •"
-                                    : ""}
-                                </button>
+                            <>
+                              <div className="m-chips">
+                                <SortBar
+                                  buses={legBuses}
+                                  sortBy={sortBy}
+                                  setSortBy={setSortBy}
+                                  currency={currency}
+                                  before={
+                                    <button type="button" className={`m-chips__flt${nActive ? " is-on" : ""}`} onClick={() => setShowFilters(true)}>
+                                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                                        <path d="M4 6h16M7 12h10M10 18h4" />
+                                      </svg>
+                                      Filters{nActive ? ` · ${nActive}` : ""}
+                                    </button>
+                                  }
+                                />
                               </div>
-                              <SortBar buses={filterBus} sortBy={sortBy} setSortBy={setSortBy} currency={currency} />
-                            </div>
+                              <p className="m-res-count">
+                                {visibleBuses.length === legBuses.length ? `${legBuses.length} buses` : `${visibleBuses.length} of ${legBuses.length} buses`} · fares per adult
+                              </p>
+                            </>
                           )}
                           {showFilters && (
                             <div className="m-flt-sheet" role="dialog" aria-modal="true" aria-label="Filters" onClick={(e) => e.target === e.currentTarget && setShowFilters(false)}>
-                              <BusFilters buses={filterBus} filters={filters} setFilters={setFilters} resultCount={visibleBuses.length} currency={currency} onClose={() => setShowFilters(false)} />
+                              <BusFilters buses={legBuses} filters={filters} setFilters={setFilters} resultCount={visibleBuses.length} currency={currency} onClose={() => setShowFilters(false)} />
                             </div>
                           )}
                           {filterBus?.length > 0 && visibleBuses.length === 0 && (
@@ -509,7 +525,7 @@ const Booking = () => {
                             </div>
                           )}
                           {visibleBuses.map((item, index) => (
-                            <MobileBusName setFirstJourneyDateCheck={setFirstJourneyDateCheck} setRoundCheck={setRoundCheck} tripData={item} key={item.id} fleet={fleet} />
+                            <MobileBusName setFirstJourneyDateCheck={setFirstJourneyDateCheck} setRoundCheck={setRoundCheck} tripData={item} key={item.id} fleet={fleet} badges={badgeOf[item.id] || []} />
                           ))}
                         </>
                       )}

@@ -2,17 +2,28 @@ import { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { updateFareSummery } from "../../../redux/action/busAction";
-import ExtrasSummary from "../ExtrasSummary";
-import { Amount, BaseFare, DepartureAmmount, Discount, FareSummaryHeader, FareSummaryWrapper, SubTotalAmount, Summary, TotalAmount } from "./FareSummery.styles";
+import { DepositNotice } from "../ExtrasSummary";
+import { getExtras, onExtras, removeExtra } from "../../../lib/tripExtras";
+import { mobilityConfig, withPayFee } from "../../../lib/mobility";
+import { Summary } from "./FareSummery.styles";
 
 const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   const dispatch = useDispatch();
 
-  const { webSettingData, languageData } = useSelector((state) => state.busLists);
+  const { webSettingData } = useSelector((state) => state.busLists);
   const [taxApi, setTaxApi] = useState([]);
   const [bookingInfo, setBookingInfo] = useState(null);
   const [journeyInfo, setJourneyInfo] = useState(null);
   const [discount, setDiscount] = useState(null);
+  const [extras, setExtras] = useState(getExtras);
+  const [feePct, setFeePct] = useState(0);
+  const [why, setWhy] = useState(null);
+  useEffect(() => onExtras(() => setExtras(getExtras())), []);
+  useEffect(() => {
+    mobilityConfig()
+      .then((c) => setFeePct(Number(c?.pay_fee_pct) || 0))
+      .catch(() => {});
+  }, []);
   // const [languageData, setLanguageData] = useState();
 
   useEffect(() => {
@@ -313,216 +324,115 @@ const FareSummery = ({ discountValue, subTripid, setSubtripid }) => {
   }, [bookingInfo, journeyInfo, discountValue, subTripid, taxApi?.tax_type]);
   // test end
 
-  const NewTotalAmount = (totalbl, discountbl) => {
-    let NewBalance = totalbl - discountbl;
-
-    // if (NewBalance < totalbl) {
-    //   return Number(`00`);
-    // } else {
-    //   return NewBalance;
-    // }
-    return NewBalance;
+  // ---- Price details, Airbnb style: what each part costs, every fee named, one total ----
+  const sym = webSettingData?.currency_symbol || "$";
+  const cur = webSettingData?.currency_code || "USD";
+  const m = (v) => `${sym}${Number(v || 0).toFixed(2)}`;
+  const round = !!journeyInfo?.isRoundTrip;
+  const conn = !!journeyInfo?.connection;
+  const legs = (round ? [journeyInfo, bookingInfo] : [bookingInfo]).filter(Boolean);
+  const paxText = (x) => {
+    const n = (k) => Number(x?.[k] || 0);
+    const bits = [];
+    if (n("aseat")) bits.push(`${n("aseat")} adult${n("aseat") > 1 ? "s" : ""}`);
+    if (n("cseat")) bits.push(`${n("cseat")} child${n("cseat") > 1 ? "ren" : ""}`);
+    if (n("spseat")) bits.push(`${n("spseat")} special`);
+    return bits.join(", ") || "1 adult";
   };
+  const legLabel = (i) => (conn ? `Bus ${i + 1}` : round ? (i === 0 ? "Outbound" : "Return") : "");
+  const fareRow = (x, i) => {
+    const fare = fareOnly(x);
+    const only = !Number(x?.cseat || 0) && !Number(x?.spseat || 0) && Number(x?.aseat || 0) > 0;
+    const n = Number(x?.aseat || 1);
+    const what = only ? `${m(fare / n)} × ${paxText(x)}` : `Bus fare · ${paxText(x)}`;
+    return { key: `leg${i}`, label: legLabel(i) ? `${legLabel(i)}: ${what}` : what, amount: fare };
+  };
+  const luggage = legs.reduce((a, x) => a + Number(x?.luggageInfo?.luggageCost || 0), 0);
+  const taxes = taxApi?.tax_type === "exclusive" ? tax(round ? journeyInfo?.totalprice : bookingInfo?.totalprice) + (round ? taxReturn(bookingInfo?.totalprice) : 0) : 0;
+  const busGross = Number(getGrandTotalAmount() || 0);
+  const disc = Number(discount?.discount || 0);
+  const busNet = Math.max(0, busGross - disc);
+  const rows = legs.map(fareRow);
+  // fold rounding into the last fare line so the lines always add up to the total
+  const shown = rows.reduce((a, r) => a + r.amount, 0) + luggage + taxes + feeTotal;
+  if (rows.length && Math.abs(busGross - shown) >= 0.005) rows[rows.length - 1].amount += busGross - shown;
+  const extrasSum = extras.reduce((a, x) => a + Number(x.amount || 0), 0);
+  const subtotal = busNet + extrasSum;
+  const payTotal = withPayFee(subtotal, feePct);
+  const payFee = Math.round((payTotal - subtotal) * 100) / 100;
 
   return (
-    <Summary className="m-fs">
-      <FareSummaryWrapper>
-        <FareSummaryHeader>{languageData?.side_bar_fare_summery_title[webSettingData?.language]}</FareSummaryHeader>
-        <div
-          style={{
-            display: "flex",
-            marginTop: "10px",
-            gap: "15px",
-            marginBottom: "15px",
-          }}
-        >
-          <div>
-            <div>
-              {journeyInfo?.isRoundTrip ? (journeyInfo?.aseat == "" ? "0" : `${journeyInfo?.aseat}`) : bookingInfo?.aseat}{" "}
-              {languageData?.adult ? languageData?.adult[webSettingData?.language] : "adult"}
-            </div>
-            <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.cseat : bookingInfo?.cseat) > 0 ? "" : "m-hide"}>
-              {journeyInfo?.isRoundTrip ? (journeyInfo?.cseat == "" ? "0" : `${journeyInfo?.cseat}`) : bookingInfo?.cseat}{" "}
-              {languageData?.child ? languageData?.child[webSettingData?.language] : "child"}
-            </div>
-            <div className={Number(journeyInfo?.isRoundTrip ? journeyInfo?.spseat : bookingInfo?.spseat) > 0 ? "" : "m-hide"}>
-              {journeyInfo?.isRoundTrip ? (journeyInfo?.spseat == "" ? "0" : `${journeyInfo?.spseat}`) : bookingInfo?.spseat}{" "}
-              {languageData?.special ? languageData?.special[webSettingData?.language] : "special"}
-            </div>
-          </div>
-
-          <div>
-            {journeyInfo?.isRoundTrip && !journeyInfo?.connection ? (
-              <>
-                <div>
-                  {bookingInfo?.aseat == "" ? "0" : `${bookingInfo?.aseat}`} {languageData?.adult ? languageData?.adult[webSettingData?.language] : "adult"}
-                </div>
-                <div>
-                  {bookingInfo?.cseat == "" ? "0" : `${bookingInfo?.cseat}`} {languageData?.children ? languageData?.children[webSettingData?.language] : "children"}
-                </div>
-                <div>
-                  {bookingInfo?.spseat == "" ? "0" : `${bookingInfo?.spseat}`} {languageData?.special ? languageData?.special[webSettingData?.language] : "special"}
-                </div>{" "}
-              </>
-            ) : (
-              ""
-            )}
-          </div>
-        </div>
-      </FareSummaryWrapper>
-      {/* end fareSummary */}
-
-      <Amount>
-        <DepartureAmmount>
-          <BaseFare>
-            <div>{journeyInfo?.connection ? "Bus 1 fare" : languageData?.side_bar_base_fare_title[webSettingData?.language]}</div>
-
-            {taxApi?.tax_type === "exclusive" ? (
-              <>
-                {journeyInfo?.isRoundTrip ? (
-                  <strong>
-                    {`${webSettingData?.currency_code} `}
-                    {journeyInfo && journeyInfo?.totalprice ? fareOnly(journeyInfo).toFixed(2) : "0.00"}
-                  </strong>
-                ) : (
-                  <strong>
-                    {`${webSettingData?.currency_code} `}
-                    {bookingInfo && bookingInfo?.totalprice ? fareOnly(bookingInfo).toFixed(2) : "0.00"}
-                  </strong>
-                )}
-              </>
-            ) : (
-              <>
-                {journeyInfo?.isRoundTrip ? (
-                  <strong>
-                    {`${webSettingData?.currency_code} `}
-                    {journeyInfo && journeyInfo?.totalprice ? Number(fareOnly(journeyInfo) - tax(journeyInfo?.totalprice)).toFixed(2) : "0.00"}
-                  </strong>
-                ) : (
-                  <strong>
-                    {`${webSettingData?.currency_code} `}
-                    {bookingInfo && bookingInfo?.totalprice ? Number(fareOnly(bookingInfo) - taxReturn(bookingInfo?.totalprice)).toFixed(2) : "0.00"}
-                  </strong>
-                )}
-              </>
-            )}
-          </BaseFare>
-
-          {webSettingData?.luggage_service && (
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <p>{languageData?.luggage_cost ? languageData?.luggage_cost[webSettingData?.language] : "luggage_cost"} </p>
-
-              {journeyInfo?.isRoundTrip ? (
-                <strong>{`${webSettingData?.currency_code} ${(journeyInfo?.luggageInfo?.luggageCost || 0).toFixed(2)}`}</strong>
-              ) : (
-                <strong>{`${webSettingData?.currency_code} ${(bookingInfo?.luggageInfo?.luggageCost || 0)?.toFixed(2)}`}</strong>
-              )}
-            </div>
-          )}
-
-          <BaseFare>
-            <div>{languageData?.side_bar_tax_title[webSettingData?.language]}</div>
-            {journeyInfo?.isRoundTrip ? (
-              <strong>
-                {`${webSettingData?.currency_code} `}
-                {tax(journeyInfo?.totalprice).toFixed(2)}
-              </strong>
-            ) : (
-              <strong>
-                {`${webSettingData?.currency_code} `}
-                {tax(bookingInfo?.totalprice).toFixed(2)}
-              </strong>
-            )}
-          </BaseFare>
-          {feeTotal > 0 && (
-            <BaseFare>
-              <div>Booking fee</div>
-              <strong>
-                {`${webSettingData?.currency_code} `}
-                {feeTotal.toFixed(2)}
-              </strong>
-            </BaseFare>
-          )}
-        </DepartureAmmount>
-        {journeyInfo?.isRoundTrip && (
-          <>
-            <BaseFare>
-              <div>
-                <p> {journeyInfo?.connection ? "Bus 2 fare" : languageData?.side_bar_return_ticket_fare_title[webSettingData?.language]}</p>
-              </div>
-              {taxApi?.tax_type === "exclusive" ? (
-                <strong>
-                  {`${webSettingData?.currency_code} `}
-                  {bookingInfo && bookingInfo?.totalprice ? fareOnly(bookingInfo).toFixed(2) : "0.00"}
-                </strong>
-              ) : (
-                <strong>
-                  {`${webSettingData?.currency_code} `}
-                  {bookingInfo && bookingInfo?.totalprice ? Number(fareOnly(bookingInfo) - tax(bookingInfo?.totalprice)).toFixed(2) : "0.00"}
-                </strong>
-              )}
-            </BaseFare>
-          </>
+    <Summary className="m-fs m-pd" id="price-details">
+      <h3 className="m-pd__title">Price details</h3>
+      <ul className="m-pd__list">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <span>{r.label}</span>
+            <b>{m(r.amount)}</b>
+          </li>
+        ))}
+        {extras.map((x) => (
+          <li key={x.id}>
+            <span>
+              {x.title}
+              <button type="button" className="m-pd__rm" onClick={() => removeExtra(x.id)}>
+                Remove
+              </button>
+            </span>
+            <b>{m(x.amount)}</b>
+          </li>
+        ))}
+        {luggage > 0 && (
+          <li>
+            <span>Extra luggage</span>
+            <b>{m(luggage)}</b>
+          </li>
         )}
-        {webSettingData?.luggage_service
-          ? journeyInfo?.isRoundTrip && (
-              <BaseFare>
-                <div>
-                  <p>{journeyInfo?.connection ? "Bus 2 luggage" : "Return luggage"} </p>
-                </div>
-                <strong>
-                  {" "}
-                  {`${webSettingData?.currency_code} `}
-                  {bookingInfo?.luggageInfo?.luggageCost ? bookingInfo?.luggageInfo?.luggageCost.toFixed(2) : "0.00"}
-                </strong>
-              </BaseFare>
-            )
-          : ""}
-        {journeyInfo?.isRoundTrip && (
-          <BaseFare>
-            <div>
-              <p> {journeyInfo?.connection ? "Bus 2 tax" : languageData?.side_bar_return_ticket_tax_title[webSettingData?.language]}</p>
-            </div>
-
-            <strong>
-              {" "}
-              {`${webSettingData?.currency_code} `}
-              {taxReturn(bookingInfo?.totalprice).toFixed(2)}
-            </strong>
-          </BaseFare>
-        )}{" "}
-      </Amount>
-      {/* end amount */}
-
-      <SubTotalAmount>
-        <div>{languageData?.side_bar_sub_total_ammount_title[webSettingData?.language]}</div>
-        <strong>
-          {`${webSettingData?.currency_code} `}
-          {Number(getGrandTotalAmount()).toFixed(2)}
-        </strong>
-      </SubTotalAmount>
-      <Discount>
-        <div>{languageData?.side_bar_total_discount[webSettingData?.language]}</div>
-        <strong>
-          {`${webSettingData?.currency_code} `}
-          {discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00"}
-        </strong>
-      </Discount>
-      <TotalAmount>
-        <div>{languageData?.side_bar_total_ammount[webSettingData?.language]}</div>
-        <strong>
-          {`${webSettingData?.currency_code} `}
-          {NewTotalAmount(getGrandTotalAmount(), discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00").toFixed(2)}
-        </strong>
-      </TotalAmount>
-      {/* end TotalAmount */}
-      <ExtrasSummary busTotal={NewTotalAmount(getGrandTotalAmount(), discount?.discount ? Number(discount?.discount).toFixed(2) : "0.00")} currency={webSettingData?.currency_code || "USD"} />
+        {taxes > 0 && (
+          <li>
+            <span>Taxes</span>
+            <b>{m(taxes)}</b>
+          </li>
+        )}
+        {feeTotal > 0 && (
+          <li>
+            <span>
+              <button type="button" className="m-pd__info" aria-expanded={why === "fee"} onClick={() => setWhy(why === "fee" ? null : "fee")}>
+                Bus263 booking fee
+              </button>
+              {why === "fee" && <small className="m-pd__why">Helps us run Bus263 and pay the bus company, so you can book a seat online at any time. The bus company gets its full fare.</small>}
+            </span>
+            <b>{m(feeTotal)}</b>
+          </li>
+        )}
+        {disc > 0 && (
+          <li className="is-save">
+            <span>Promo discount</span>
+            <b>−{m(disc)}</b>
+          </li>
+        )}
+        {payFee > 0 && (
+          <li>
+            <span>
+              <button type="button" className="m-pd__info" aria-expanded={why === "pay"} onClick={() => setWhy(why === "pay" ? null : "pay")}>
+                Payment processing
+              </button>
+              {why === "pay" && <small className="m-pd__why">Charged by our payment provider for EcoCash, OneMoney, InnBucks, Omari and cards ({feePct}%).</small>}
+            </span>
+            <b>{m(payFee)}</b>
+          </li>
+        )}
+      </ul>
+      <div className="m-pd__total">
+        <span>Total ({cur})</span>
+        <b>{m(payTotal)}</b>
+      </div>
+      {extras.length > 0 && (
+        <a className="m-pd__change" href="/extras">
+          Change transfers, passes or car
+        </a>
+      )}
+      <DepositNotice compact />
     </Summary>
   );
 };

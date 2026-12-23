@@ -1,11 +1,9 @@
 import React, { useEffect } from "react";
 import { setSeo } from "../../lib/seo";
-import { toWhatsApp } from "../../lib/mobility";
-import { useSelector } from "react-redux";
 import { useHistory, useLocation } from "react-router-dom";
 import Footer from "../../components/Ui/Footer";
 import HeaderBottom from "../../components/Ui/Header/HeaderBottom";
-import Icon, { WhatsAppGlyph } from "../../components/Ui/Icon";
+import Icon from "../../components/Ui/Icon";
 import "./style.css";
 
 const Layout = (props) => {
@@ -20,11 +18,11 @@ const Layout = (props) => {
     className,
     ...others
   } = props;
-  const { contactInfoData, webSettingData } = useSelector((s) => s.busLists);
   const history = useHistory();
   const { pathname } = useLocation();
-  const wa = toWhatsApp(contactInfoData?.contact);
   const showDock = pathname === "/" || pathname === "/work" || pathname === "/blog";
+  // booking steps: nothing floating over seats, totals or the pay button
+  const isFlow = ["/booking", "/extras", "/checkout", "/connections"].includes(pathname);
 
   useEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0);
@@ -46,7 +44,7 @@ const Layout = (props) => {
   };
 
   return (
-    <main className={`m-page ${className || ""}`} {...others}>
+    <main className={`m-page ${isFlow ? "is-flow " : ""}${className || ""}`} {...others}>
       <HeaderBottom userProfileInfo={userProfileInfo} isLoading={isLoading} />
 
       {children}
@@ -59,18 +57,6 @@ const Layout = (props) => {
             <Icon name="search" /> Find a bus
           </button>
         </div>
-      )}
-      {wa && (
-        <a
-          className="m-wa"
-          href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${webSettingData?.apptitle || ""}, I need help with a booking.`)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Chat on WhatsApp"
-          data-haptic="medium"
-        >
-          <WhatsAppGlyph />
-        </a>
       )}
     </main>
   );

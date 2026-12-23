@@ -345,6 +345,12 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         )}
         {/* end seat no */}
 
+        <div className="m-fare__dock">
+        {selectedSeatNumbers?.length > 0 && (
+          <div className="m-fare__picked">
+            Seat{selectedSeatNumbers.length > 1 ? "s" : ""} <b>{selectedSeatNumbers.map((seat) => seat.seat_no).join(", ")}</b>
+          </div>
+        )}
         <div className="m-fare">
           <div className="m-fare__row">
             <span>{Number(totalSelectSeat) > 0 ? `${totalSelectSeat} seat${Number(totalSelectSeat) > 1 ? "s" : ""}` : "Seats"}</span>
@@ -372,7 +378,7 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
         </div>
         {/* end FareDetails */}
 
-        <TaxText>{languageData?.booking_page_tax_message[webSettingData?.language]}</TaxText>
+        <TaxText className="m-fare__tax">{languageData?.booking_page_tax_message[webSettingData?.language]}</TaxText>
         {/* end TaxText */}
 
         <BookingBtn
@@ -383,8 +389,9 @@ const BusSeat = ({ tripData, setFirstJourneyDateCheck }) => {
           btnbghvcolor={webSettingData?.buttoncolorhover}
           btntextcolor={webSettingData?.buttontextcolor}
         >
-          {languageData?.booking_page_Proccess_to_book_btn[webSettingData?.language]}
+          {selectedSeatNumbers?.length > 0 ? "Continue" : "Choose a seat"}
         </BookingBtn>
+        </div>
         {/* end Button */}
       </div>
     </BusSeatWrapper>

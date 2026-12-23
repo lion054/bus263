@@ -7,6 +7,7 @@ import Container from "../../bootstrap/Container";
 import Layout from "../../bootstrap/Layout";
 import Icon from "../../components/Ui/Icon";
 import { addBusName, SearchInfoStore, setJourneyDepartureDate } from "../../redux/action/busAction";
+import { hhmm, minutesOf } from "../../components/Ui/BusFilters";
 
 const short = (n = "") => n.split(",")[0];
 const dur = (min) => {
@@ -52,6 +53,7 @@ const Connections = () => {
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(null);
   const userProfileInfo = JSON.parse(localStorage.getItem("userProfileInfo") || "null");
+  const [phone] = useState(() => window.innerWidth <= 768);
 
   const sym = webSettingData?.currency_symbol || "$";
   const money = (v) => `${sym}${Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -107,6 +109,207 @@ const Connections = () => {
 
   if (!all.length) return null;
   const { from, to, journeydate } = state;
+
+  if (phone) {
+    const t24 = (t) => hhmm(minutesOf(t));
+    const legMin = (l) => Math.round((new Date(l.arrives_at) - new Date(l.departs_at)) / 6e4);
+    const tops = Object.fromEntries(SORTS.map((x) => [x.id, progressKey([...all].sort(x.fn)[0])]));
+    return (
+      <Layout title="Connecting buses" userProfileInfo={userProfileInfo}>
+        <div className="m-tripbar">
+          <a className="m-tripbar__back" href="/" aria-label="Back to home">
+            ‹
+          </a>
+          <button type="button" className="m-tripbar__main" onClick={() => history.push("/#search")}>
+            <b>
+              {short(from)} → {short(to)}
+            </b>
+            <span>{ymdLabel(journeydate)} · 1 change</span>
+          </button>
+          <button type="button" className="m-tripbar__edit" onClick={() => history.push("/#search")}>
+            Edit
+          </button>
+        </div>
+        <Container>
+          <div className="m-chips">
+            <div className="m-sort" role="tablist" aria-label="Sort results">
+              {SORTS.map((x) => (
+                <button key={x.id} type="button" role="tab" aria-selected={sort === x.id} className={`m-sort__tab${sort === x.id ? " is-on" : ""}`} onClick={() => setSort(x.id)}>
+                  <span className="m-sort__label">{x.label}</span>
+                  <span className="m-sort__meta">{stats[x.id]}</span>
+                </button>
+              ))}
+              {WAITS.map((w) => (
+                <button key={w.id} type="button" className={`m-chips__flt${maxWait === w.id ? " is-on" : ""}`} onClick={() => setMaxWait(w.id)}>
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="m-res-count">
+            No direct bus this day · {list.length} trip{list.length === 1 ? "" : "s"} with one change · fares per adult
+          </p>
+
+          {list.map((c) => {
+            const key = progressKey(c);
+            const [a, b] = c.legs;
+            const isOpen = open === key;
+            const span = new Date(b.arrives_at) - new Date(a.departs_at);
+            const hubAt = ((new Date(a.arrives_at) - new Date(a.departs_at)) / span) * 100;
+            const hubOut = ((new Date(b.departs_at) - new Date(a.departs_at)) / span) * 100;
+            const plus = dayShift(a.departs_at, b.arrives_at);
+            const badges = [tops.best === key && "Best", tops.cheap === key && "Cheapest", tops.fast === key && "Fastest"].filter(Boolean);
+            const cos = a.company === b.company ? [a.company] : [a.company, b.company];
+            return (
+              <div key={key} className={`m-rc m-cx${isOpen ? " is-info" : ""}`}>
+                <article className="m-rc__card" role="button" tabIndex={0} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : key)} onKeyDown={(e) => e.key === "Enter" && setOpen(isOpen ? null : key)}>
+                  {badges.length > 0 && (
+                    <div className="m-rc__badges">
+                      {badges.map((x) => (
+                        <span key={x} className={`m-rc__badge is-${x.toLowerCase()}`}>
+                          {x}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="m-rc__main">
+                    <div className="m-rc__times">
+                      <div className="m-rc__t">
+                        <b>{t24(a.departs)}</b>
+                        <span>{short(a.from)}</span>
+                      </div>
+                      <div className="m-rc__line">
+                        <em>{dur(c.total_minutes)}</em>
+                        <i className="m-cx__track" aria-hidden="true">
+                          <span style={{ left: `${hubAt}%`, width: `${Math.max(4, hubOut - hubAt)}%` }} />
+                        </i>
+                        <small>1 change</small>
+                      </div>
+                      <div className="m-rc__t is-end">
+                        <b>
+                          {t24(b.arrives)}
+                          {plus && <sup>{plus}</sup>}
+                        </b>
+                        <span>{short(b.to)}</span>
+                      </div>
+                    </div>
+                    <div className="m-rc__price">
+                      <b>{money(c.total_fare)}</b>
+                      <small>both buses</small>
+                    </div>
+                  </div>
+                  <div className="m-cx__change">
+                    <span aria-hidden="true">⇄</span> Change in <b>{short(c.hub.name)}</b> · {dur(c.layover_minutes)} wait{dayShift(a.arrives_at, b.departs_at) ? " · overnight" : ""}
+                  </div>
+                  <footer className="m-rc__foot">
+                    <span className="m-cx__logos">
+                      {cos.map((co) => (
+                        <OperatorBrand key={co} company={co} size="sm" showName={false} />
+                      ))}
+                    </span>
+                    <span className="m-rc__op">
+                      <b>{cos.join(" + ")}</b>
+                      <small>{c.available_seat} seats left on the first bus</small>
+                    </span>
+                    <span className="m-rc__more">{isOpen ? "Less" : "Details"}</span>
+                  </footer>
+                </article>
+
+                {isOpen && (
+                  <div className="m-rc__info m-cx__itin">
+                    <ol className="m-cx__steps">
+                      <li className="is-stop">
+                        <b>{t24(a.departs)}</b>
+                        <div>
+                          <b>{short(a.from)}</b>
+                          <span>{day(a.departs_at)}</span>
+                        </div>
+                      </li>
+                      <li className="is-ride">
+                        <span>{dur(legMin(a))}</span>
+                        <div>
+                          <OperatorBrand company={a.company} size="sm" showName={false} />
+                          <p>
+                            <b>Bus 1 · {a.company}</b>
+                            <small>
+                              {a.fleet} · {money(a.adult_fair)}
+                            </small>
+                          </p>
+                        </div>
+                      </li>
+                      <li className="is-stop">
+                        <b>{t24(a.arrives)}</b>
+                        <div>
+                          <b>{short(a.to)}</b>
+                          <span>{day(a.arrives_at)}</span>
+                        </div>
+                      </li>
+                      <li className="is-wait">
+                        <span>{dur(c.layover_minutes)}</span>
+                        <div>
+                          <p>
+                            <b>Change buses in {short(c.hub.name)}</b>
+                            <small>Self-transfer: the buses may leave from different stations, so allow time to get across town.</small>
+                          </p>
+                        </div>
+                      </li>
+                      <li className="is-stop">
+                        <b>{t24(b.departs)}</b>
+                        <div>
+                          <b>{short(b.from)}</b>
+                          <span>{day(b.departs_at)}</span>
+                        </div>
+                      </li>
+                      <li className="is-ride">
+                        <span>{dur(legMin(b))}</span>
+                        <div>
+                          <OperatorBrand company={b.company} size="sm" showName={false} />
+                          <p>
+                            <b>Bus 2 · {b.company}</b>
+                            <small>
+                              {b.fleet} · {money(b.adult_fair)}
+                            </small>
+                          </p>
+                        </div>
+                      </li>
+                      <li className="is-stop is-last">
+                        <b>
+                          {t24(b.arrives)}
+                          {plus && <sup>{plus}</sup>}
+                        </b>
+                        <div>
+                          <b>{short(b.to)}</b>
+                          <span>{day(b.arrives_at)}</span>
+                        </div>
+                      </li>
+                    </ol>
+                    <div className="m-cx__book">
+                      <div>
+                        <b>{money(c.total_fare)}</b>
+                        <span>both buses, per adult</span>
+                      </div>
+                      <button type="button" className="m-cx__btn" onClick={() => bookConnection(c)} disabled={!!busy}>
+                        {busy === key ? "Loading…" : "Choose seats"}
+                      </button>
+                    </div>
+                    <p className="m-cx__note">You pick seats on bus 1, then bus 2, and pay once. You get an e-ticket for each bus.</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {!list.length && (
+            <div className="m-res-empty">
+              <b>No trips with a wait that short</b>
+              <button type="button" onClick={() => setMaxWait(0)}>
+                Show all
+              </button>
+            </div>
+          )}
+        </Container>
+      </Layout>
+    );
+  }
 
   return (
     <Layout title="Connecting buses" userProfileInfo={userProfileInfo}>

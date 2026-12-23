@@ -12,6 +12,7 @@ import EmptyState from "../../components/Ui/EmptyState";
 import CheckoutTrip from "../../components/Ui/CheckoutTrip";
 import TripExtras, { atTime } from "../../components/Ui/TripExtras";
 import { DepositNotice } from "../../components/Ui/ExtrasSummary";
+import { getPlan } from "../../lib/tripExtras";
 import checkoutLogo from "../../photo/bus-pav.jpg";
 import { trackEvent } from "../../lib/analytics";
 import { CheckoutBody, LeftSide, LeftSideHeader, LeftSideWrapper, RightSide, SpinnerWrapper } from "./Checkout.styles.js";
@@ -163,16 +164,20 @@ const Checkout = () => {
           <div className="m-co__wrap">
             <nav className="m-co__progress" aria-label="Booking progress">
               <span className="is-done">Seats</span>
-              <span className="is-done">
-                <Link to="/extras">Extras</Link>
-              </span>
+              {getPlan() !== "bus" && (
+                <span className="is-done">
+                  <Link to="/extras">Extras</Link>
+                </span>
+              )}
               <span className="is-now">Details &amp; payment</span>
               <span>E-ticket</span>
             </nav>
             <div className="m-co__layout">
               <div className="m-co__main">
-                <CheckoutTrip />
-                <DepositNotice />
+                <div className="m-co__top">
+                  <CheckoutTrip />
+                  <DepositNotice />
+                </div>
                 <Contact
                   passengerInformation={passengerInformation}
                   setPassengerInformation={setPassengerInformation}

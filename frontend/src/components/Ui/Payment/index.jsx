@@ -13,6 +13,7 @@ import StripeCheckoutBtn from "../PaymentGateway/StripeCheckoutBtn";
 import { ButtonWrapper, CancelButton, Label, PaymentAndButton, PaymentButton, PaymentInput, PaymentMethod, PaymentUl, SinglePayment } from "./Payment.styles";
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { mobilityConfig, withPayFee } from "../../../lib/mobility";
+import { extrasTotal } from "../../../lib/tripExtras";
 
 const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, paymentGateway, setpaymentGateway, passengerInformation, allBookingInformation, setLoading }) => {
   // payment gateway fee passed on to the customer (Finivex 2%), shown before they pay
@@ -217,7 +218,8 @@ const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, payment
   };
 
   const symbol = webSettingData?.currency_symbol || "$";
-  const amount = Number(allBookingInformation?.totalprice);
+  // bus + any transfer, pass or car added on /extras: the server charges them in the same payment
+  const amount = Number(allBookingInformation?.totalprice) + extrasTotal();
   const online = paymentGateway === "finivex";
   const payTotal = online ? withPayFee(amount, feePct) : amount;
   const payFee = Math.round((payTotal - amount) * 100) / 100;
@@ -232,7 +234,7 @@ const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, payment
   };
   const METHOD = {
     finivex: {
-      label: "Mobile money or card",
+      label: "Payment method",
       hint: "EcoCash, OneMoney, InnBucks, Omari, Visa, Mastercard",
       badges: ["EcoCash", "Visa", "Mastercard", "InnBucks", "Omari", "OneMoney"],
     },
@@ -294,15 +296,16 @@ const Payment = ({ handleSubmitPayment, paymentStutas, setPaymentStutas, payment
         })}
       </div>
 
-      {online && payFee > 0 && Number.isFinite(amount) && (
-        <div className="m-pay__fee">
+      {Number.isFinite(amount) && amount > 0 && (
+        <div className="m-pay__total">
           <span>
-            Booking {symbol}
-            {amount.toFixed(2)} + payment fee ({feePct}%) {symbol}
-            {payFee.toFixed(2)}
+            Total ({webSettingData?.currency_code || "USD"})
+            <a href="#price-details" onClick={(e) => { e.preventDefault(); document.getElementById("price-details")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              {payFee > 0 ? "Includes all fees · price details" : "Price details"}
+            </a>
           </span>
           <b>
-            You pay {symbol}
+            {symbol}
             {payTotal.toFixed(2)}
           </b>
         </div>
