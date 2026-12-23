@@ -248,7 +248,8 @@ const Connections = () => {
                         <span>{dur(c.layover_minutes)}</span>
                         <div>
                           <p>
-                            <b>Change buses in {short(c.hub.name)}</b>
+                            <b>Change buses in {short(c.hub.name)} · {dur(c.layover_minutes)} wait{dayShift(a.arrives_at, b.departs_at) ? " (overnight)" : ""}</b>
+                            <small>Arrive {t24(a.arrives)}, next bus leaves {t24(b.departs)}.</small>
                             <small>Self-transfer: the buses may leave from different stations, so allow time to get across town.</small>
                           </p>
                         </div>
