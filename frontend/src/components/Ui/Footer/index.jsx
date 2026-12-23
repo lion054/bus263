@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import android from "../../../assets/images/android.png";
 import apple from "../../../assets/images/ios-1.png";
 import Container from "../../../bootstrap/Container/";
-import Icon from "../Icon";
 
 const withScheme = (link = "") => (/^https?:\/\//i.test(link) ? link : `https://${link}`);
 
@@ -28,7 +27,7 @@ const socialIcon = (link = "") => {
 };
 
 function Footer() {
-  const { webSettingData, contactInfoData, appDataAction, languageData } = useSelector((s) => s.busLists);
+  const { webSettingData, appDataAction, languageData } = useSelector((s) => s.busLists);
   const lang = webSettingData?.language;
   const t = (key, fallback) => languageData?.[key]?.[lang] || fallback;
   const [social, setSocial] = useState([]);
@@ -48,9 +47,6 @@ function Footer() {
   const droid = appDataAction?.button_two_status != 0 && appDataAction?.button_two_link; // eslint-disable-line eqeqeq
   const year = new Date().getFullYear();
 
-  const phone = contactInfoData?.contact ? contactInfoData.contact.replace(/[^\d+]/g, "") : "";
-  const wa = phone.replace(/^\+/, "");
-
   return (
     <footer className="m-foot">
       <Container>
@@ -61,8 +57,7 @@ function Footer() {
           </div>
           <div className="m-foot__ctaBtns">
             <Link to="/#search" className="m-foot__primary">Find a bus</Link>
-            {phone && <a className="m-foot__ghost" href={`tel:${phone}`}>Call us</a>}
-            {wa && <a className="m-foot__ghost" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+            <a href="/bus" className="m-foot__ghost">All routes</a>
           </div>
         </div>
 
@@ -120,21 +115,6 @@ function Footer() {
             <Link to="/privacy">{t("footer_top_privacy_button", "Privacy")}</Link>
           </nav>
 
-          <div className="m-foot__col m-foot__contact">
-            <h4>Help, 7 days</h4>
-            {contactInfoData?.contact && (
-              <a href={`tel:${phone}`}><Icon name="phone" /> {contactInfoData.contact}</a>
-            )}
-            {contactInfoData?.email && (
-              <a href={`mailto:${contactInfoData.email}`}><Icon name="mail" /> {contactInfoData.email}</a>
-            )}
-            {contactInfoData?.opentime && (
-              <span><Icon name="clock" /> {contactInfoData.opentime}</span>
-            )}
-            {contactInfoData?.address && (
-              <span><Icon name="pin" /> {contactInfoData.address}</span>
-            )}
-          </div>
         </div>
 
         <div className="m-foot__bottom">

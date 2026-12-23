@@ -301,12 +301,15 @@ class Emails
     {
         $esc = fn ($s) => str_replace(["\\", ';', ',', "\n"], ['\\\\', '\\;', '\\,', '\\n'], (string) $s);
         $host = parse_url(AppSettings::siteUrl(), PHP_URL_HOST) ?: 'bus.co.zw';
-        $out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bus263//E-ticket//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+        $out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bus263//E-ticket//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Bus263'];
+        // calendars show the trip as organised by Bus263
+        $organiser = 'ORGANIZER;CN=Bus263:mailto:' . AppSettings::get('mail_from_email', 'bookings@bus.co.zw');
         foreach ($d['legs'] as $i => $l) {
             if ($l['start'] === null) continue;
             $out = array_merge($out, [
                 'BEGIN:VEVENT',
                 'UID:' . $d['ref'] . '-' . ($i + 1) . '@' . $host,
+                $organiser,
                 'DTSTAMP:' . gmdate('Ymd\THis\Z'),
                 'DTSTART:' . gmdate('Ymd\THis\Z', $l['start']),
                 'DTEND:' . gmdate('Ymd\THis\Z', $l['end']),
